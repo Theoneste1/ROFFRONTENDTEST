@@ -4,12 +4,13 @@
  * "Find a submission" (`/admin/tests/submissions`; owner 2026-11-28; tests.reassignSubmission: Administrators and Super
  * Administrators): submitted answers across every test — search by student name, username, student ID, paper code or
  * test name; filter by programme, level and status — each with "Reassign" to correct its test and/or level. A table on
- * wide screens, a stacked list on phones (no sideways scrolling).
+ * wide screens, a stacked list on phones (no sideways scrolling). "Submission report" opens the report builder with the
+ * test-submissions source and its correction columns chosen (custom reports; "Corrected only" as a quick filter).
  */
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { FileBarChart, Search } from "lucide-react";
 import { submissionReassignmentApi, type ReassignResult, type ReassignableRow, type SubmissionStatus } from "@/lib/api/test-submissions";
 import { useSession } from "@/lib/auth/session";
 import { queryKeys } from "@/lib/query/keys";
@@ -84,6 +85,18 @@ function Finder() {
     <PageFrame
       title="Find a submission"
       description="Correct an answer that was submitted under the wrong programme (subject) or level. The student does not submit again."
+      actions={
+        <>
+          <Link href="/admin/custom-reports/new?source=SUBMISSIONS&preset=submissions" data-testid="submission-report-link"
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-dark">
+            <FileBarChart className="h-4 w-4" aria-hidden="true" /> Submission report
+          </Link>
+          <Link href="/admin/custom-reports/new?source=SUBMISSIONS&preset=corrections" data-testid="corrections-report-link"
+            className="inline-flex items-center rounded-full border border-brand bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-brand-light">
+            Corrected only
+          </Link>
+        </>
+      }
     >
       <nav aria-label="Breadcrumb" className="-mt-4 mb-4 text-xs text-slate-700">
         <Link href="/admin/tests" className="text-brand hover:underline">Tests</Link> › Find a submission

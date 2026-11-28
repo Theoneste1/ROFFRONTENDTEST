@@ -1,14 +1,18 @@
 "use client";
 
-/** A saved report on live data: its rows (only those the viewer may see), export, edit, share and delete as allowed. */
+/**
+ * A saved report on live data: a summary (counts by the source's summary fields, e.g. submissions by status, subject,
+ * level, school and corrected), its rows (only those the viewer may see), CSV / Excel / PDF downloads (download
+ * level), edit, share and delete as allowed.
+ */
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, Pencil, Share2, Trash2 } from "lucide-react";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage, isApiError } from "@/lib/api/errors";
-import { customReportsApi } from "@/lib/reports/custom-reports";
-import { useDeleteReport, useReport, useReportRun } from "@/lib/queries/custom-reports";
+import { customReportsApi, topCounts, type ExportFormat, type ReportSummary } from "@/lib/reports/custom-reports";
+import { useDeleteReport, useReport, useReportRun, useReportSummary } from "@/lib/queries/custom-reports";
 import { formatDateTime } from "@/lib/format";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { ConfirmDialog, btnDanger, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
@@ -23,10 +27,11 @@ export default function ReportViewer({ id, base }: { id: string; base: string })
   const remove = useDeleteReport();
   const [sharing, setSharing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [exporting, setExporting] = useState<"csv" | "xlsx" | null>(null);
+  const summary = useReportSummary(id, report.isSuccess);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  async function exportAs(format: "csv" | "xlsx") {
+  async function exportAs(format: ExportFormat) {
     setExporting(format);
     setProblem(null);
     try {
@@ -61,6 +66,7 @@ export default function ReportViewer({ id, base }: { id: string; base: string })
             <>
               <button type="button" className={btnSecondary} disabled={!!exporting} onClick={() => void exportAs("csv")} data-testid="export-csv"><Download className="h-3.5 w-3.5" aria-hidden="true" /> {exporting === "csv" ? "Exporting…" : "CSV"}</button>
               <button type="button" className={btnSecondary} disabled={!!exporting} onClick={() => void exportAs("xlsx")} data-testid="export-xlsx"><Download className="h-3.5 w-3.5" aria-hidden="true" /> {exporting === "xlsx" ? "Exporting…" : "Excel"}</button>
+              <button type="button" className={btnSecondary} disabled={!!exporting} onClick={() => void exportAs("pdf")} data-testid="export-pdf"><Download className="h-3.5 w-3.5" aria-hidden="true" /> {exporting === "pdf" ? "Exporting…" : "PDF"}</button>
             </>
           )}
           {r.myAccess.edit && <Link href={`${base}/${id}/edit`} className={btnSecondary} data-testid="edit-report"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit</Link>}
@@ -68,7 +74,9 @@ export default function ReportViewer({ id, base }: { id: string; base: string })
           {r.myAccess.manage && <button type="button" className={btnDanger} onClick={() => setDeleting(true)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete</button>}
         </div>
       </div>
+      {!r.myAccess.download && <p className="mb-3 text-xs text-gray-600" data-testid="report-view-only">You can view this report; downloading is not allowed.</p>}
       {problem && <div className="mb-3"><Alert tone="error">{problem}</Alert></div>}
+      {summary.data && summary.data.groups.length > 0 && <SummaryPanel summary={summary.data} />}
       {run.isPending ? <LoadingBlock /> : run.isError ? <ErrorState error={run.error} onRetry={() => run.refetch()} /> : <ReportTable data={run.data} page={page} onPage={setPage} busy={run.isFetching} />}
       {sharing && <ShareDialog reportId={id} onClose={() => setSharing(false)} />}
       {deleting && (
@@ -76,5 +84,38 @@ export default function ReportViewer({ id, base }: { id: string; base: string })
           onClose={() => setDeleting(false)} onConfirm={async () => { await remove.mutateAsync(id); router.replace(base); }} />
       )}
     </div>
+  );
+}
+
+/** The total and one compact card per summary group (its top values; the rest counted as "more"). */
+function SummaryPanel({ summary }: { summary: ReportSummary }) {
+  return (
+    <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm" aria-labelledby="report-summary-title" data-testid="report-summary">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id="report-summary-title" className="text-sm font-bold text-gray-900">Summary</h2>
+        <p className="text-xs text-gray-600"><span className="text-lg font-bold text-brand" data-testid="report-summary-total">{summary.total.toLocaleString("en")}</span> row{summary.total === 1 ? "" : "s"} in all</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {summary.groups.map((g) => {
+          const { shown, more } = topCounts(g.counts);
+          return (
+            <div key={g.key} className="min-w-0 rounded-xl border border-gray-200 p-3" data-testid={`report-summary-${g.key}`}>
+              <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">{g.label}</h3>
+              {shown.length === 0 ? <p className="text-xs text-gray-600">—</p> : (
+                <ul className="space-y-1 text-xs">
+                  {shown.map((c) => (
+                    <li key={c.value} className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 break-words text-gray-800">{c.value || "—"}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-gray-900">{c.count.toLocaleString("en")}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {more > 0 && <p className="mt-1.5 text-[11px] text-gray-500">and {more} more</p>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
