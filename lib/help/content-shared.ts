@@ -129,3 +129,16 @@ export const userGuide: HelpTopic = {
   ],
   tips: ["Each section has a link of its own: copy it from the address bar to point someone to it."],
 };
+
+export const markingGuide: HelpTopic = {
+  id: "marking-guide",
+  paths: ["/student/marking-guide", "/teacher/marking-guide", "/mentor/marking-guide", "/admin/marking-guide"],
+  title: "Marking guide",
+  summary: "How a test is marked question by question: what the Head Coach does, what a coach does, with the whole process and a screenshot of each step.",
+  steps: [
+    "Open it from the user guide (Marking guide), or from How marking works on the Marking page and on a test's Question marking tab.",
+    "Head Coaches: Part 1 (set up the marking) and Part 3 (review and decide). Coaches: Part 2 (mark your questions).",
+    "If something goes wrong, the table at the end explains each message and what to do.",
+  ],
+  tips: ["The screenshots come from a test environment: every name, paper code and answer in them is invented."],
+};

@@ -13,6 +13,8 @@
  *   - Super Administrators: correct a question's wording or the questions' structure after marking started (reason).
  * Staff see names (not blind). Every action carries the status and cycle seen; someone faster → "changed a moment ago".
  */
+import { portalPath } from "@/lib/auth/role-rules";
+import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -76,7 +78,8 @@ export default function QuestionMarkingPanel({ testId, testStatus }: { testId: s
           <span className="font-semibold" data-testid="qm-mode-value">{MODE_LABEL[o.test.markingMode]}</span>
           {byQuestion
             ? " — each question of each paper is marked on its own, by the coaches you choose for that question."
-            : " — each paper is marked whole by one coach (Markers & distribution, Review)."}
+            : " — each paper is marked whole by one coach (Markers & distribution, Review)."}{" "}
+          <Link href={portalPath(role, "marking-guide")} className="font-semibold text-brand underline-offset-2 hover:underline" data-testid="qm-guide-link">How marking works</Link>
         </p>
         {canManage && (o.modeLocked ? (
           <p className="text-sm text-gray-600">Marking has started, so the mode can no longer change.</p>
