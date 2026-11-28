@@ -4,15 +4,16 @@
  * Build or edit a custom report: name and description, the source, the columns (chosen and ordered), filters and a
  * sort; preview on live data (only the rows the viewer may see), then save. Builders (reports.build) choose from every
  * field of the source; a user with Edit access but without reports.build changes the name, description and the order
- * of the columns already chosen (the field catalogue is for builders).
+ * of the columns already chosen (the field catalogue is for builders). A preset (`?source=SUBMISSIONS&preset=…`, from
+ * "Find a submission") starts a new report with its source and columns chosen.
  */
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Lock, Plus, Star, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import {
-  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, customReportsApi, definitionProblems, needsValue, opsFor, saveProblems, templateDefinition,
-  type CustomReport, type FieldType, type FilterOp, type ReportDefinition, type ReportPage, type ReportSource,
+  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, customReportsApi, definitionProblems, hasCorrectedOnly, needsValue, opsFor, saveProblems, templateDefinition,
+  withCorrectedOnly, type CustomReport, type FieldType, type FilterOp, type ReportDefinition, type ReportPage, type ReportSource,
 } from "@/lib/reports/custom-reports";
 import { useReportCatalogue, useReports, useSaveReport } from "@/lib/queries/custom-reports";
 import { useSession } from "@/lib/auth/session";
@@ -58,7 +59,9 @@ function ValueInput({ type, values, op, value, onChange, fieldKey }: { type: Fie
   return <input className={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} maxLength={200} />;
 }
 
-export default function ReportBuilder({ report, base, builder, start }: { report?: CustomReport; base: string; builder: boolean; start?: CustomReport }) {
+type Preset = { name: string; description: string; definition: ReportDefinition };
+
+export default function ReportBuilder({ report, base, builder, start, preset }: { report?: CustomReport; base: string; builder: boolean; start?: CustomReport; preset?: Preset | null }) {
   const router = useRouter();
   const catalogue = useReportCatalogue(builder);
   const save = useSaveReport(report?.id);
@@ -68,10 +71,10 @@ export default function ReportBuilder({ report, base, builder, start }: { report
   const saved = useReports(builder && !report);
   const savedTemplates = (saved.data ?? []).filter((r) => r.isTemplate);
   const [asTemplate, setAsTemplate] = useState(report?.isTemplate ?? false);
-  const [name, setName] = useState(report?.name ?? "");
-  const [description, setDescription] = useState(report?.description ?? start?.description ?? "");
+  const [name, setName] = useState(report?.name ?? (start ? "" : preset?.name) ?? "");
+  const [description, setDescription] = useState(report?.description ?? start?.description ?? preset?.description ?? "");
   const from = report ?? start;
-  const [d, setD] = useState<ReportDefinition>(from ? { source: from.source, columns: from.columns, filters: from.filters, sort: from.sort } : EMPTY);
+  const [d, setD] = useState<ReportDefinition>(from ? { source: from.source, columns: from.columns, filters: from.filters, sort: from.sort } : preset ? preset.definition : EMPTY);
   const [preview, setPreview] = useState<ReportPage | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -221,6 +224,12 @@ export default function ReportBuilder({ report, base, builder, start }: { report
       {builder && source && (
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <h2 className="mb-3 text-sm font-bold text-gray-900">Filters</h2>
+          {source.fields.some((x) => x.key === "corrected" && x.filterable) && (
+            <label className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand-light px-3 py-1 text-xs font-semibold text-brand" data-testid="filter-corrected-only">
+              <input type="checkbox" className="h-4 w-4 accent-brand" checked={hasCorrectedOnly(d)} onChange={(e) => change(withCorrectedOnly(d, e.target.checked))} />
+              Corrected only
+            </label>
+          )}
           {d.filters.length === 0 && <p className="mb-2 text-xs text-gray-600">No filter: every row you may see.</p>}
           <ul className="flex flex-col gap-2">
             {d.filters.map((f, i) => {

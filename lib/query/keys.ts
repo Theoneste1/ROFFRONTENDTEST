@@ -288,6 +288,8 @@ export const queryKeys = {
     one: (id: string) => ["custom-reports", "one", id] as const,
     run: (id: string, page: number) => ["custom-reports", "run", id, page] as const,
     grants: (id: string) => ["custom-reports", "grants", id] as const,
+    summary: (id: string) => ["custom-reports", "summary", id] as const,
+    accessLog: (id: string) => ["custom-reports", "access-log", id] as const,
   },
   tableLayout: (table: string) => ["table-layout", table] as const,
   registrationData: {
