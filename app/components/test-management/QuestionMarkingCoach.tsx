@@ -101,7 +101,8 @@ function QuestionQueue() {
       <h2 id="qm-queue-title" className="text-lg font-bold text-gray-900">By question</h2>
       <p className="mt-1 text-sm text-gray-600">
         Take one question of one paper at a time. You see the whole paper and mark only that question. You can hold {MAX_ACTIVE} at once; a question you
-        leave for more than {LOCK_MINUTES} minutes goes back to the list.
+        leave for more than {LOCK_MINUTES} minutes goes back to the list.{" "}
+        <Link href="/mentor/marking-guide" className="font-semibold text-brand underline-offset-2 hover:underline" data-testid="qm-guide-link">How marking works</Link>
       </p>
       {problem && <div className="mt-3"><Notice tone="error" onClose={() => setProblem(null)}>{problem}</Notice></div>}
       {view && (

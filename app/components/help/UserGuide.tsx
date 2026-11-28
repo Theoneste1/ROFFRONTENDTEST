@@ -65,6 +65,13 @@ export default function UserGuide() {
             testId="user-guide-support"
             className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[0.8125rem] font-semibold text-brand-950 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           />
+          <Link
+            href={guidePagePath(reader).replace(/\/guide$/, "/marking-guide")}
+            data-testid="user-guide-marking"
+            className="inline-flex items-center gap-2 rounded-full border border-white/40 px-3.5 py-1.5 text-[0.8125rem] font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            Marking guide (Head Coaches and coaches)
+          </Link>
         </div>
       </header>
 
