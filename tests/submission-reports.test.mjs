@@ -123,3 +123,11 @@ test("a viewer without field types shows timestamps in Kigali time; other text u
   assert.equal(cellText("2026-11-28"), "2026-11-28");
   assert.equal(cellText("Senior"), "Senior");
 });
+
+test("report cells: codes as words when the column is a fixed value; other text unchanged", async () => {
+  const { cellText } = await import("@/lib/reports/custom-reports");
+  assert.equal(cellText("MARKING_IN_PROGRESS", "enum"), "Marking in progress");
+  assert.equal(cellText("SUBMITTED", "enum"), "Submitted");
+  assert.equal(cellText("SUBMITTED", "text"), "SUBMITTED");
+  assert.equal(cellText("Test School", "enum"), "Test School");
+});

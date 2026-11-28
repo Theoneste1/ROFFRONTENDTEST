@@ -73,7 +73,8 @@ export interface CustomReport extends ReportDefinition {
 }
 export interface ReportPage {
   report?: { id: string; name: string };
-  columns: Array<{ key: string; label: string }>;
+  /** `type`: newer backends say each column's type (codes then show as words, dates in Kigali time). */
+  columns: Array<{ key: string; label: string; type?: FieldType }>;
   rows: Array<Array<string | number | boolean | null>>;
   meta: Page<unknown>["meta"];
 }
@@ -376,6 +377,8 @@ export function cellText(v: string | number | boolean | null, type?: FieldType):
   }
   // A saved report's viewer has no field types: a timestamp is shown as a Kigali date and time, not raw ISO text.
   if (!type && typeof v === "string" && ISO_MOMENT.test(v)) return kigaliDateTime(v);
+  // A fixed value (a code such as MARKING_IN_PROGRESS): as words, the way the PDF and Excel files show it.
+  if (type === "enum" && typeof v === "string" && /^[A-Z][A-Z0-9_]*$/.test(v)) return v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
   return String(v);
 }
 
