@@ -13,14 +13,14 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { BookOpen, ChevronDown, CircleHelp, LogOut, Settings, UserRound } from "lucide-react";
+import { BookOpen, ChevronDown, CircleHelp, ClipboardCheck, LogOut, Settings, UserRound } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { accountTitle, profileMenuItems, type ProfileMenuKey } from "@/lib/accounts/profile-menu";
 import { avatarLabel, displayName } from "@/lib/accounts/avatar";
 import { Spinner } from "@/app/components/ui/feedback";
 import { AvatarBadge } from "@/app/components/account/UserAvatar";
 
-const ICON: Record<ProfileMenuKey, typeof UserRound> = { profile: UserRound, settings: Settings, guide: BookOpen, help: CircleHelp, logout: LogOut };
+const ICON: Record<ProfileMenuKey, typeof UserRound> = { profile: UserRound, settings: Settings, guide: BookOpen, markingGuide: ClipboardCheck, help: CircleHelp, logout: LogOut };
 
 export default function ProfileMenu() {
   const { user, logout } = useSession();
