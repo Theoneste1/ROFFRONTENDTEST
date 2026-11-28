@@ -147,7 +147,36 @@ const T = "/admin/tests";
 const M = "/admin/test-markers";
 const id_ = (id: string) => encodeURIComponent(id);
 
+/** Administrator corrections (owner 2026-11-28): any setting and the whole question list, at any stage. */
+export interface CorrectionChanges {
+  title?: string; subjectId?: string; division?: string; answerFormat?: TestDetailsInput["answerFormat"];
+  opensAt?: string; closesAt?: string; maxMarks?: number;
+  /** The whole list in its new order: existing questions by id, new ones without. */
+  questions?: Array<{ id?: string; prompt: string; maxMarks: number }>;
+}
+export interface CorrectionPreview {
+  changes: Array<{ field: string; label: string; before: unknown; after: unknown }>;
+  submissions: number;
+  markingStarted: boolean;
+  markingFinished: number;
+  statuses: Record<string, number>;
+  significant: boolean;
+  reasonRequired: boolean;
+  rescale: null | {
+    questions: Array<{ questionId: string; order: number; from: number; to: number; marked: number }>;
+    decisions: number; papers: number; published: number;
+    sample: Array<{ submissionId: string; publicCode: string; status: string; before: number | null; after: number | null }>;
+  };
+  effects: string[];
+  blockers: Array<{ code: string; message: string; count: number }>;
+}
+
 export const testsApi = {
+  /** What a correction would change and affect (Administrators; nothing is written). */
+  previewCorrection: (id: string, body: CorrectionChanges) => api<CorrectionPreview>(`${T}/${id_(id)}/corrections/preview`, { method: "POST", body }),
+  /** Apply a correction (Administrators). After submissions: a reason and confirm: true. */
+  correct: (id: string, body: CorrectionChanges & { reason?: string; confirm?: boolean }) =>
+    api<TestDetail>(`${T}/${id_(id)}/corrections`, { method: "POST", body }),
   /** The whole question list at once (owner 2026-11-27). After submissions: Super Administrators, with a reason, before marking. */
   setQuestions: (id: string, body: { questions: QuestionInput[]; reason?: string }) =>
     api<TestDetail>(`${T}/${id}/questions`, { method: "PUT", body }),

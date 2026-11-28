@@ -45,6 +45,8 @@ import DistributionPanel from "./DistributionPanel";
 import ReviewPanel from "./ReviewPanel";
 import HistoryPanel from "./HistoryPanel";
 import QuestionMarkingPanel from "./QuestionMarkingPanel";
+import EditTestDialog from "./EditTestDialog";
+import { canCorrectTests } from "@/lib/test-management/corrections";
 import { staffTabVisible as qmTabVisible } from "@/lib/test-management/question-marking";
 import { TESTS_DISTRIBUTE, TESTS_REVIEW, markingTabVisible } from "@/lib/test-management/marking";
 import { TESTS_PUBLISH_RESULTS, TESTS_VIEW_RANKINGS, TESTS_VIEW_RESULTS, resultsTabVisible } from "@/lib/test-management/results";
@@ -69,6 +71,7 @@ function Detail({ id, base, initialTab }: { id: string; base: string; initialTab
   const [tab, setTab] = useState<Tab>(initialTab ?? "details");
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"publish" | "unpublish" | "delete" | null>(null);
+  const [editing, setEditing] = useState(false);
   const canManage = actionAllowed(TESTS_MANAGE, permissionsStatus, can);
   const canMarkers = actionAllowed(TESTS_MANAGE_MARKERS, permissionsStatus, can);
   const { detection } = useBackendCapabilities();
@@ -122,6 +125,9 @@ function Detail({ id, base, initialTab }: { id: string; base: string; initialTab
       description={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={t.status} /> {t.subject.name} · <LevelName code={t.division} /> · {t.maxMarks} marks</span>}
       actions={canManage && (
         <>
+          {canCorrectTests(role) && (
+            <button type="button" className={btnPrimary} onClick={() => setEditing(true)} data-testid="edit-test">Edit test</button>
+          )}
           {t.status === "DRAFT" ? (
             <>
               <button type="button" className={btnPrimary} onClick={() => setConfirm("publish")} data-testid="publish-test">Publish</button>
@@ -137,15 +143,18 @@ function Detail({ id, base, initialTab }: { id: string; base: string; initialTab
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All tests
       </Link>
       {notice && <Notice tone="success" onClose={() => setNotice(null)}>{notice}</Notice>}
+      {editing && <EditTestDialog test={t} onClose={() => setEditing(false)} onSaved={(x) => { setEditing(false); void apply(x, "The test was changed."); }} />}
       {locked && (
         <Notice tone="info">
-          Students have submitted ({t.submissionCount}): the subject, division, answer format, opening time, deadline, marks, questions and paper are
-          locked, and the test can no longer be unpublished or deleted. Give later deadlines with extensions. The title, question wording and marking guide can still change.
+          {canCorrectTests(role)
+            ? <>Students have submitted ({t.submissionCount}). As an Administrator you can still change every setting and the questions with <b>Edit test</b>: you see what the change affects before saving, and give a reason. The test can no longer be unpublished or deleted.</>
+            : <>Students have submitted ({t.submissionCount}): the subject, division, answer format, opening time, deadline, marks, questions and paper are
+              locked, and the test can no longer be unpublished or deleted. Give later deadlines with extensions. The title, question wording and marking guide can still change.</>}
         </Notice>
       )}
       <Tabs tabs={tabs} value={tab} onChange={setTab}>
         {tab === "details" && <DetailsTab test={t} canManage={canManage} onSaved={(x) => apply(x, "The details were saved.")} />}
-        {tab === "questions" && <QuestionsTab test={t} canManage={canManage} onChanged={apply} superAdminCorrection={locked && role === "SUPER_ADMIN"} />}
+        {tab === "questions" && <QuestionsTab test={t} canManage={canManage} onChanged={apply} superAdminCorrection={locked && canCorrectTests(role)} />}
         {tab === "files" && <FilesTab test={t} canManage={canManage} onChanged={apply} />}
         {tab === "submissions" && canSubmissions && <SubmissionsPanel testId={t.id} />}
         {tab === "extensions" && canExtensions && <ExtensionsPanel test={t} />}
