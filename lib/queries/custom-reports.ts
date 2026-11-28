@@ -20,6 +20,13 @@ export function useReportRun(id: string, page: number) {
 export function useReportGrants(id: string) {
   return useQuery({ queryKey: queryKeys.reports.grants(id), queryFn: () => customReportsApi.grants(id) });
 }
+/** Counts by the source's summary fields (submission reports); older backends: an error the viewer ignores. */
+export function useReportSummary(id: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.reports.summary(id), queryFn: () => customReportsApi.summary(id), enabled, retry: false });
+}
+export function useReportAccessLog(id: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.reports.accessLog(id), queryFn: () => customReportsApi.accessLog(id), enabled });
+}
 
 export function useSaveReport(id?: string) {
   const qc = useQueryClient();
@@ -39,6 +46,20 @@ export function useSetGrants(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (grants: GrantInput[]) => customReportsApi.setGrants(id, grants),
-    onSuccess: (data) => qc.setQueryData(queryKeys.reports.grants(id), data),
+    onSuccess: (data) => {
+      qc.setQueryData(queryKeys.reports.grants(id), data);
+      void qc.invalidateQueries({ queryKey: queryKeys.reports.accessLog(id) });
+    },
+  });
+}
+/** Revoke one grant now (kept as history). */
+export function useRevokeGrant(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (grantId: string) => customReportsApi.revokeGrant(id, grantId),
+    onSuccess: (data) => {
+      qc.setQueryData(queryKeys.reports.grants(id), data);
+      void qc.invalidateQueries({ queryKey: queryKeys.reports.accessLog(id) });
+    },
   });
 }

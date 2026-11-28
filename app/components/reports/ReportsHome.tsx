@@ -9,7 +9,7 @@ import { Plus } from "lucide-react";
 import { hasFeature } from "@/lib/api/capabilities";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { levelsText } from "@/lib/reports/custom-reports";
+import { levelsText, presetFor } from "@/lib/reports/custom-reports";
 import { useReport, useReports } from "@/lib/queries/custom-reports";
 import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { btnPrimary } from "@/app/admin/components/adminUi";
@@ -20,6 +20,7 @@ const SOURCE_TEXT: Record<string, string> = {
   STUDENTS: "Students", COACHES: "Coaches", TEACHERS: "Teachers", USERS: "All users", SCHOOLS: "Schools", SCHOOL_TEACHERS: "School teachers",
   TEST_RESULTS: "Test results", ASSIGNMENT_GRADES: "Assignment grades", ENROLMENTS: "Course enrolments", TEACHER_APPLICATIONS: "Teacher applications",
   COACH_APPLICATIONS: "Coach applications", BANKING: "Banking information", PROGRAMME_MEMBERS: "Programmes and members", SUBSCRIBERS: "News subscribers", ACTIVITY: "Activity log",
+  SUBMISSIONS: "Test submissions",
 };
 
 function Frame({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
@@ -80,11 +81,12 @@ export function ReportsList({ base }: { base: string }) {
   );
 }
 
-export function NewReport({ base }: { base: string }) {
+/** `source` + `preset` (e.g. SUBMISSIONS + corrections, from "Find a submission"): the report starts from that preset. */
+export function NewReport({ base, source, preset }: { base: string; source?: string; preset?: string }) {
   const { builder } = useAccess();
   return (
     <Frame title="New report">
-      {builder ? <ReportBuilder base={base} builder /> : <EmptyState title="You cannot build reports" description="Only report builders create reports." />}
+      {builder ? <ReportBuilder base={base} builder preset={presetFor(source, preset)} /> : <EmptyState title="You cannot build reports" description="Only report builders create reports." />}
     </Frame>
   );
 }

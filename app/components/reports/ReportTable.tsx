@@ -25,7 +25,7 @@ export default function ReportTable({ data, types, page, onPage, busy }: { data:
               data.rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((v, j) => (
-                    <td key={j} className="px-3 py-2 text-gray-800">{cellText(v, types?.[data.columns[j].key])}</td>
+                    <td key={j} className="px-3 py-2 text-gray-800">{cellText(v, types?.[data.columns[j].key] ?? data.columns[j].type)}</td>
                   ))}
                 </tr>
               ))
