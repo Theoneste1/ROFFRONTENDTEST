@@ -15,6 +15,7 @@ import FileButton from "@/app/components/ui/FileButton";
 import { ADMIN_ASSIGNMENT_STATUS, AdminPage, AssignmentBadge, Card, ConfirmDialog, Modal, Notice, btnPrimary, btnSecondary, type NoteRule } from "../../components/adminUi";
 import { humanizeAction } from "../../components/auditText";
 import SubmissionsSection from "./SubmissionsSection";
+import EditAssignmentDialog from "./EditAssignmentDialog";
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -140,6 +141,7 @@ export default function AdminAssignmentDetail({ assignmentId }: { assignmentId: 
   const report = useAssignmentReport(assignment.data ? { courseId: assignment.data.courseId, divisionId: assignment.data.divisionId, status: assignment.data.status } : {});
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [reopen, setReopen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
@@ -172,6 +174,7 @@ export default function AdminAssignmentDetail({ assignmentId }: { assignmentId: 
     >
       {back}
       {notice && <Notice onClose={() => setNotice(null)}>{notice}</Notice>}
+      {editing && <EditAssignmentDialog a={a} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setNotice("The assignment was changed."); void assignment.refetch(); void history.refetch(); }} />}
       {a.status === "PENDING_APPROVAL" && deadlinePassed && (
         <div className="mb-4">
           <Alert tone="info">The deadline has passed, so this assignment cannot be published. Return it to the coach to set a new deadline.</Alert>
@@ -216,8 +219,11 @@ export default function AdminAssignmentDetail({ assignmentId }: { assignmentId: 
         <div className="space-y-6">
           <Card className="p-6">
             <h2 className="text-base font-bold text-gray-900 mb-1">Actions</h2>
-            <p className="text-xs text-gray-600 mb-4">Administrators approve, publish and close assignments. Only the coach can change their content.</p>
+            <p className="text-xs text-gray-600 mb-4">Administrators approve, publish and close assignments, and can correct any setting with Edit assignment (you see what it affects before saving).</p>
             <div className="flex flex-col gap-2">
+              {a.status !== "ARCHIVED" && (
+                <button type="button" onClick={() => setEditing(true)} className={btnPrimary} data-testid="edit-assignment">Edit assignment</button>
+              )}
               {actions.map((c) => (
                 <button key={c.action} type="button" onClick={() => setConfirm(c)} className={c.action === "publish" ? btnPrimary : btnSecondary}>
                   {ICON[c.action]} {c.label}
