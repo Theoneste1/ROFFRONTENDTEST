@@ -53,14 +53,14 @@ export default function StudentProfileHeader({ student: s, actions }: { student:
         <Photo s={s} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 break-words" data-testid="profile-name">{s.firstName} {s.lastName}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 break-words" data-testid="profile-name">{s.nameHidden ? `@${s.username}` : `${s.firstName} ${s.lastName}`}</h1>
             {status && (
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${s.accountStatus === "ACTIVE" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`} data-testid="profile-status">
                 {status}
               </span>
             )}
           </div>
-          <p className="text-sm text-gray-600">@{s.username}</p>
+          {!s.nameHidden && <p className="text-sm text-gray-600">@{s.username}</p>}
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-left md:grid-cols-3">
             <Fact label="Country">{s.country ? countryName(s.country) : "—"}</Fact>
             <Fact label="School" testId="profile-school">{s.school?.name ?? "—"}</Fact>

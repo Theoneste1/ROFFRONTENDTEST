@@ -2,7 +2,10 @@
 
 import { initialsSource } from '@/lib/leaderboard/initials';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useSession } from '@/lib/auth/session';
+import { studentProfileHref } from '@/lib/accounts/student-overview';
+import { portalPath } from '@/lib/auth/role-rules';
 import { useEntryAbove, useLeaderboard, useMyRank, useSchoolLeaderboard } from '@/lib/queries/community';
 import { formatNumber } from '@/lib/format';
 import type { LeaderboardEntry } from '@/lib/api/types';
@@ -30,6 +33,14 @@ function StudentPicture({ entry, className = '' }: { entry: LeaderboardEntry; cl
   return <AvatarBadge user={{ id: entry.id, firstName: first, lastName: last, avatarUrl: entry.avatarUrl }} size="sm" className={className} />;
 }
 
+
+/** The name, linked to the student's profile (owner 2026-11-29: students open other students' profiles; usernames only). */
+function ProfileName({ entry, className = '' }: { entry: LeaderboardEntry; className?: string }) {
+  const { user } = useSession();
+  const href = entry.isMe ? portalPath(user?.role, 'profile') : studentProfileHref(user?.role, entry.id);
+  if (!href) return <span className={className}>{entry.displayName}</span>;
+  return <Link href={href} className={`${className} hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded`} data-testid="leaderboard-profile-link">{entry.displayName}</Link>;
+}
 
 /** A school that has not confirmed the student yet. */
 function NotVerified() {
@@ -133,7 +144,7 @@ function StudentsBoard() {
                     #{entry.rank}
                   </span>
                   <h3 className="font-bold text-slate-800 text-base">
-                    {entry.displayName}
+                    <ProfileName entry={entry} />
                     {entry.isMe && ' (You)'}
                   </h3>
                   {entry.school && <p className="text-[11px] text-slate-600">{entry.school.name}{entry.school.verified === false && <NotVerified />}</p>}
@@ -205,7 +216,7 @@ function StudentsBoard() {
                   <StudentPicture entry={row} className="shrink-0" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="truncate">{row.displayName}</span>
+                      <ProfileName entry={row} className="truncate" />
                       {row.isMe && <span className="bg-indigo-900 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">You</span>}
                     </div>
                     {/* Phones: the school and the level under the name. */}
