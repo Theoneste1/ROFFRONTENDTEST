@@ -287,7 +287,7 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
   onDone: (d: ReviewDetail, m: string) => Promise<void>; onClose: () => void; onConflict: () => Promise<void>;
 }) {
   const ids = useId();
-  const { can, permissionsStatus } = useSession();
+  const { can, permissionsStatus, user } = useSession();
   const canChoose = actionAllowed(TESTS_ADJUST_MARKS, permissionsStatus, can);
   const canReassign = actionAllowed(TESTS_DISTRIBUTE, permissionsStatus, can);
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -300,7 +300,9 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
   }, [d]);
   const submitted = columns.filter((m) => m.status === "SUBMITTED" || m.status === "APPROVED");
   const markers = submitted.filter((m) => m.kind !== "ADJUSTMENT");
-  const a = d.actions;
+  // Head Coach marking (owner 2026-11-29): nobody approves, returns or chooses their own marking (403 OWN_MARKING).
+  const ownMarking = !!user && markers.some((m) => m.marker.id === user.id);
+  const a = ownMarking ? { ...d.actions, approve: false, return: false, choose: false } : d.actions;
   const firstCoach = d.assignments.find((x) => x.current && x.kind === "FIRST")?.coach.id;
   const secondCoach = d.assignments.find((x) => x.current && x.kind === "SECOND")?.coach.id;
   const choiceNeeded = submitted.some((m) => m.kind === "SECOND") && !d.finalMarkingId;
@@ -310,6 +312,7 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
 
   // Why a decision is not on offer now (plain words; the backend has the last word).
   const why: string[] = [];
+  if (ownMarking) why.push("You marked this paper yourself, so you cannot approve, return or change its marks. Another Head Coach of the subject or an Administrator reviews it.");
   if (a.approve && choiceNeeded) why.push(canChoose ? "Choose a mark first: there is a second marking. Then approve." : "There is a second marking: the subject's Head Coach chooses the mark before it can be approved.");
   if (a.choose && !canChoose) why.push("Only the subject's Head Coach can choose or adjust the mark.");
   if (d.status === "ASSIGNED" || d.status === "MARKING_IN_PROGRESS") why.push("The coach is still marking this paper: there is nothing to decide yet.");
