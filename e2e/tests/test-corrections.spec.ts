@@ -94,6 +94,17 @@ test("Administrator: Edit test after submissions — review the impact, reason, 
   });
 });
 
+test("after submissions, an Administrator's question buttons (pencil, add) open Edit test instead of refusing", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto(`/admin/tests/${testId}?tab=questions`);
+  await page.getByTestId("tab-questions").click();
+  await expect(page.getByTestId("admin-edit-questions")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("add-question")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit question 1" }).click();
+  await expect(page.getByTestId("edit-test-form")).toBeVisible();
+  await expect(page.getByText(/question marks can no longer change/)).toHaveCount(0);
+});
+
 test("on a phone the Edit test dialog fits the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "admin");
