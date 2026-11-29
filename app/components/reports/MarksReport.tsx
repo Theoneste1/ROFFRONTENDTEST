@@ -1,0 +1,314 @@
+"use client";
+
+/**
+ * Programme marks report (owner 2026-11-29). Choose Mathematics, Physics or Computing; then the test(s) and filters;
+ * choose and order the student information columns (or a saved layout); preview; export Excel or PDF, for the whole
+ * test or one student. The server computes every mark, total, state and statistic with the same rules for the preview
+ * and both files: "—" when a question has no final approved mark, 0 only for an approved zero, and a total only when
+ * every question is approved.
+ */
+import { Fragment, useMemo, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { marksReportsApi, type MarksFilters, type MarksRequest, type MarksTemplate } from "@/lib/api/marks-reports";
+import { saveFile } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/errors";
+import { DASH, STATE_BADGE, compatibleTests, infoText, markText, moveColumn, toggleColumn } from "@/lib/reports/marks-report";
+import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
+import { PageFrame } from "@/app/components/ui/PageFrame";
+
+const btn = "inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50";
+const primary = `${btn} bg-[#00428C] text-white hover:bg-[#00336d]`;
+const secondary = `${btn} border border-gray-300 bg-white text-gray-800 hover:bg-gray-50`;
+const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
+const label = "block text-xs font-semibold text-gray-700";
+const kigaliDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric" });
+
+export default function MarksReport() {
+  const qc = useQueryClient();
+  const [programmeId, setProgrammeId] = useState<string | null>(null);
+  const [testIds, setTestIds] = useState<string[]>([]);
+  const [filters, setFilters] = useState<MarksFilters>({});
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const [showStatus, setShowStatus] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
+  const [page, setPage] = useState(1);
+  const [templateId, setTemplateId] = useState("");
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+
+  const base = useQuery({ queryKey: ["marks-report", "options"], queryFn: () => marksReportsApi.options() });
+  const opts = useQuery({ queryKey: ["marks-report", "options", programmeId], queryFn: () => marksReportsApi.options(programmeId!), enabled: !!programmeId });
+  const o = opts.data;
+  // The chosen columns; until the user changes them, the default layout.
+  const columns = chosen ?? base.data?.defaultColumns ?? [];
+  const setColumns = (next: string[] | ((cur: string[]) => string[])) => setChosen(typeof next === "function" ? next(columns) : next);
+
+  const chosenTests = useMemo(() => (o?.tests ?? []).filter((t) => testIds.includes(t.id)), [o, testIds]);
+  const compatible = compatibleTests(chosenTests);
+  const request: MarksRequest | null = programmeId && testIds.length && compatible
+    ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails }, page, limit: 50 } : null;
+  const report = useQuery({ queryKey: ["marks-report", "report", request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
+
+  const pickProgramme = (id: string) => { setProgrammeId(id); setTestIds([]); setFilters({}); setPage(1); setTemplateId(""); setNotice(null); };
+  const setFilter = (k: keyof MarksFilters, v: string) => { setFilters((f) => ({ ...f, [k]: v || undefined })); setPage(1); };
+  const applyTemplate = (t: MarksTemplate | undefined) => {
+    setTemplateId(t?.id ?? "");
+    if (!t) return;
+    setColumns(t.columns);
+    setShowStatus(t.options.showStatus ?? true);
+    setShowDetails(t.options.showDetails ?? false);
+  };
+
+  const exportFile = useMutation({
+    mutationFn: (x: { format: "xlsx" | "pdf"; submissionId?: string }) => marksReportsApi.export({ ...request!, ...x }),
+    onSuccess: (file) => saveFile(file),
+    onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
+  });
+  const saveTemplate = useMutation({
+    mutationFn: (x: { name: string; id?: string }) => marksReportsApi.saveTemplate({ name: x.name, programmeId: programmeId!, columns, options: { showStatus, showDetails } }, x.id),
+    onSuccess: async (t) => { setTemplateId(t.id); setNotice({ tone: "success", text: `Layout "${t.name}" saved.` }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", programmeId] }); },
+    onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
+  });
+  const deleteTemplate = useMutation({
+    mutationFn: (id: string) => marksReportsApi.deleteTemplate(id),
+    onSuccess: async () => { setTemplateId(""); setNotice({ tone: "success", text: "Layout deleted." }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", programmeId] }); },
+    onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
+  });
+  const currentTemplate = o?.templates?.find((t) => t.id === templateId);
+  const askName = (suggested: string) => {
+    const name = window.prompt("Name of this layout (e.g. Mathematics — Detailed Student Report)", suggested)?.trim();
+    return name && name.length >= 3 ? name : null;
+  };
+
+  if (base.isPending) return <PageFrame title="Marks reports"><LoadingBlock /></PageFrame>;
+  if (base.isError) return <PageFrame title="Marks reports"><ErrorState error={base.error} title="Couldn't load the reports" onRetry={() => base.refetch()} /></PageFrame>;
+  const allColumns = base.data.columns;
+  const colLabel = (k: string) => allColumns.find((c) => c.key === k)?.label ?? k;
+  const r = report.data;
+
+  return (
+    <PageFrame title="Marks reports" description="Question-by-question marks of every student who submitted, for one programme at a time. Unmarked or not yet approved questions show —; a total appears only when every question is approved.">
+      {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
+
+      {/* 1. Programme */}
+      <section className="mb-5" aria-label="Programme">
+        <p className={label}>1. Programme</p>
+        <div className="mt-2 flex flex-wrap gap-2" data-testid="mr-programmes">
+          {base.data.programmes.length === 0 && <p className="text-sm text-gray-600">No programme you may report on has tests yet.</p>}
+          {base.data.programmes.map((p) => (
+            <button key={p.id} type="button" onClick={() => pickProgramme(p.id)} aria-pressed={programmeId === p.id} data-testid={`mr-programme-${p.code}`}
+              className={`${btn} ${programmeId === p.id ? "bg-[#00428C] text-white" : "border border-gray-300 bg-white text-gray-800"}`}>
+              {p.name} report
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {programmeId && (opts.isPending ? <LoadingBlock /> : opts.isError ? <ErrorState error={opts.error} title="Couldn't load this programme" onRetry={() => opts.refetch()} /> : o && (
+        <>
+          {/* 2. Tests and filters */}
+          <section className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Tests and filters">
+            <p className={label}>2. Test(s) — {o.programme?.name}</p>
+            {(o.tests ?? []).length === 0 ? <p className="mt-2 text-sm text-gray-600">This programme has no tests yet.</p> : (
+              <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto" data-testid="mr-tests">
+                {(o.tests ?? []).map((t) => (
+                  <li key={t.id}>
+                    <label className="flex items-start gap-2 text-sm text-gray-800">
+                      <input type="checkbox" className="mt-1" checked={testIds.includes(t.id)} onChange={() => { setTestIds((x) => (x.includes(t.id) ? x.filter((y) => y !== t.id) : [...x, t.id])); setPage(1); }} data-testid={`mr-test-${t.id}`} />
+                      <span><span className="font-semibold">{t.title}</span> · {t.levelLabel ?? t.level} · {t.questions.length} questions ({t.maxMarks} marks) · {t.submitted} submitted · {kigaliDate(t.opensAt)} – {kigaliDate(t.closesAt)}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!compatible && <div className="mt-2"><Alert tone="error">These tests have different questions or maximum marks, so they cannot share one report. Choose tests with the same questions.</Alert></div>}
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div><label className={label} htmlFor="mr-level">Olympiad level</label>
+                <select id="mr-level" className={field} value={filters.level ?? ""} onChange={(e) => setFilter("level", e.target.value)}>
+                  <option value="">All levels</option>{(o.levels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-school">School</label>
+                <select id="mr-school" className={field} value={filters.schoolId ?? ""} onChange={(e) => setFilter("schoolId", e.target.value)}>
+                  <option value="">All schools</option>{(o.schools ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-district">District</label>
+                <select id="mr-district" className={field} value={filters.district ?? ""} onChange={(e) => setFilter("district", e.target.value)}>
+                  <option value="">All districts</option>{(o.districts ?? []).map((d) => <option key={d} value={d}>{d}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-student">Student</label>
+                <select id="mr-student" className={field} value={filters.studentId ?? ""} onChange={(e) => setFilter("studentId", e.target.value)}>
+                  <option value="">All students</option>{(o.students ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-sub">Submission status</label>
+                <select id="mr-sub" className={field} value={filters.submissionStatus ?? ""} onChange={(e) => setFilter("submissionStatus", e.target.value)}>
+                  <option value="">Any</option>
+                  {["SUBMITTED", "ASSIGNED", "MARKING_IN_PROGRESS", "MARKED", "AWAITING_SECOND_MARKING", "RETURNED", "APPROVED", "PUBLISHED"].map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ")}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-progress">Marking status</label>
+                <select id="mr-progress" className={field} value={filters.markingProgress ?? ""} onChange={(e) => setFilter("markingProgress", e.target.value)}>
+                  <option value="">Any</option><option value="COMPLETE">Fully marked</option><option value="IN_PROGRESS">Marking in progress</option><option value="NOT_STARTED">Not started</option>
+                </select></div>
+            </div>
+          </section>
+
+          {/* 3. Student information / report columns */}
+          <section className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Student information and report columns" data-testid="mr-columns">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <p className={label}>3. Student information / report columns</p>
+              <div className="flex flex-wrap items-end gap-2">
+                <div><label className={label} htmlFor="mr-template">Saved layout</label>
+                  <select id="mr-template" className={field} value={templateId} onChange={(e) => applyTemplate(o.templates?.find((t) => t.id === e.target.value))} data-testid="mr-template">
+                    <option value="">— none —</option>{(o.templates ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select></div>
+                <button type="button" className={secondary} onClick={() => { const n = askName(""); if (n) saveTemplate.mutate({ name: n }); }} data-testid="mr-save-new">Save as new layout</button>
+                {currentTemplate?.canEdit && <button type="button" className={secondary} onClick={() => saveTemplate.mutate({ name: currentTemplate.name, id: currentTemplate.id })} data-testid="mr-save">Save changes</button>}
+                {currentTemplate && <button type="button" className={secondary} onClick={() => { const n = askName(`Copy of ${currentTemplate.name}`); if (n) saveTemplate.mutate({ name: n }); }}>Duplicate</button>}
+                {currentTemplate?.canEdit && <button type="button" className={secondary} onClick={() => { if (window.confirm(`Delete the layout "${currentTemplate.name}"?`)) deleteTemplate.mutate(currentTemplate.id); }}>Delete</button>}
+                <button type="button" className={secondary} onClick={() => { setColumns(base.data.defaultColumns); setShowStatus(true); setShowDetails(false); setTemplateId(""); }} data-testid="mr-restore">Restore default</button>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="text-xs text-gray-600">Available (tick to add)</p>
+                <ul className="mt-1 grid grid-cols-2 gap-1">
+                  {allColumns.map((c) => (
+                    <li key={c.key}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={columns.includes(c.key)} onChange={() => setColumns((x) => toggleColumn(x, c.key))} />{c.label}</label></li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">In the report, in this order</p>
+                <ol className="mt-1 space-y-1" data-testid="mr-chosen">
+                  {columns.map((k, i) => (
+                    <li key={k} className="flex items-center justify-between rounded-lg border border-gray-200 px-2 py-1 text-sm">
+                      <span>{i + 1}. {colLabel(k)}</span>
+                      <span className="flex gap-1">
+                        <button type="button" aria-label={`Move ${colLabel(k)} up`} onClick={() => setColumns((x) => moveColumn(x, k, -1))} className="rounded p-1 hover:bg-gray-100"><ArrowUp className="h-4 w-4" /></button>
+                        <button type="button" aria-label={`Move ${colLabel(k)} down`} onClick={() => setColumns((x) => moveColumn(x, k, 1))} className="rounded p-1 hover:bg-gray-100"><ArrowDown className="h-4 w-4" /></button>
+                        <button type="button" aria-label={`Remove ${colLabel(k)}`} onClick={() => setColumns((x) => toggleColumn(x, k))} className="rounded p-1 hover:bg-gray-100"><X className="h-4 w-4" /></button>
+                      </span>
+                    </li>
+                  ))}
+                  {columns.length === 0 && <li className="text-sm text-gray-600">No student information: only the paper code is shown.</li>}
+                </ol>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm">
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showStatus} onChange={(e) => setShowStatus(e.target.checked)} />Show each question&apos;s marking state</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)} />Show marking details (proposed and final)</label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. Preview and export */}
+          {!request ? <p className="text-sm text-gray-600">Choose at least one test to see the preview.</p> : report.isPending ? <LoadingBlock /> : report.isError ? <ErrorState error={report.error} title="Couldn't build the report" onRetry={() => report.refetch()} /> : r && (
+            <section aria-label="Preview" data-testid="mr-preview">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900">{r.header.programme.name} — {r.header.tests.map((t) => t.title).join("; ")}</h2>
+                  <p className="text-sm text-gray-600">Level: {[...new Set(r.header.tests.map((t) => t.level).filter(Boolean))].join(", ") || DASH} · Examination period: {kigaliDate(r.header.period.from)} – {kigaliDate(r.header.period.to)} · {r.summary.submitted} submitted · {r.summary.fullyMarked} fully marked · {r.summary.awaiting} awaiting · {r.summary.schools} schools</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" className={primary} disabled={exportFile.isPending} onClick={() => exportFile.mutate({ format: "xlsx" })} data-testid="mr-export-xlsx">Export Excel</button>
+                  <button type="button" className={secondary} disabled={exportFile.isPending} onClick={() => exportFile.mutate({ format: "pdf" })} data-testid="mr-export-pdf">Export PDF</button>
+                </div>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                <table className="min-w-full text-sm" data-testid="mr-table">
+                  <thead className="bg-[#00428C] text-white">
+                    <tr>
+                      {r.columns.length === 0 && <th className="px-3 py-2 text-left">Paper</th>}
+                      {r.columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2 text-left">{c.label}</th>)}
+                      {r.questions.map((q) => <th key={q.order} className="whitespace-nowrap px-3 py-2 text-right">{q.label}</th>)}
+                      <th className="whitespace-nowrap px-3 py-2 text-right">Total ({r.summary.maxTotal})</th>
+                      <th className="px-3 py-2 text-left">Progress</th>
+                      <th className="px-3 py-2"><span className="sr-only">Student report</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {r.rows.map((row) => (
+                      <Fragment key={row.submissionId}>
+                        <tr data-testid={`mr-row-${row.paperCode}`}>
+                          {r.columns.length === 0 && <td className="px-3 py-2 font-mono">{row.paperCode}</td>}
+                          {r.columns.map((c) => <td key={c.key} className="whitespace-nowrap px-3 py-2">{c.key === "submittedAt" && row.info[c.key] ? kigaliDate(row.info[c.key]!) : infoText(row.info[c.key])}</td>)}
+                          {row.cells.map((cell, i) => (
+                            <td key={i} className="px-3 py-2 text-right align-top">
+                              <span className="font-semibold">{cell.text}</span>
+                              {showStatus && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
+                            </td>
+                          ))}
+                          <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-xs">{row.progressLabel}</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {showDetails && row.details && <button type="button" className="mr-2 text-xs font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
+                            <button type="button" className="text-xs font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
+                          </td>
+                        </tr>
+                        {openRow === row.submissionId && row.details && (
+                          <tr><td colSpan={r.columns.length + r.questions.length + 4} className="bg-gray-50 px-3 py-2">
+                            <table className="text-xs">
+                              <thead><tr className="text-left text-gray-600"><th className="pr-4">Question</th><th className="pr-4">First (proposed)</th><th className="pr-4">Second (proposed)</th><th className="pr-4">Head Coach</th><th className="pr-4">Final approved</th></tr></thead>
+                              <tbody>{row.details.map((d) => (
+                                <tr key={d.order}>
+                                  <td className="pr-4">Q{d.order}</td>
+                                  <td className="pr-4">{d.first ? `${markText(d.first.marks)} by ${d.first.by ?? DASH}` : DASH}</td>
+                                  <td className="pr-4">{d.second ? `${markText(d.second.marks)} by ${d.second.by ?? DASH}` : DASH}</td>
+                                  <td className="pr-4">{d.headCoach ? `${d.headCoach.how}: ${markText(d.headCoach.marks)} (${d.headCoach.by ?? DASH})` : DASH}</td>
+                                  <td className="pr-4 font-semibold">{markText(d.final)}</td>
+                                </tr>
+                              ))}</tbody>
+                            </table>
+                          </td></tr>
+                        )}
+                      </Fragment>
+                    ))}
+                    {r.rows.length === 0 && <tr><td colSpan={r.columns.length + r.questions.length + 4} className="px-3 py-6 text-center text-gray-600">No student matches these filters.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              {r.meta.totalPages > 1 && (
+                <div className="mt-2 flex items-center justify-end gap-2 text-sm">
+                  <button type="button" className={secondary} disabled={page <= 1} onClick={() => setPage((x) => x - 1)}>Previous</button>
+                  <span>Page {r.meta.page} of {r.meta.totalPages} ({r.meta.total} students)</span>
+                  <button type="button" className={secondary} disabled={page >= r.meta.totalPages} onClick={() => setPage((x) => x + 1)}>Next</button>
+                </div>
+              )}
+
+              <h3 className="mt-6 text-base font-bold text-gray-900">Question analysis</h3>
+              <p className="text-xs text-gray-600">{r.summary.population}</p>
+              <div className="mt-2 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                <table className="min-w-full text-sm" data-testid="mr-analysis">
+                  <thead className="bg-gray-50 text-xs uppercase text-gray-600"><tr>
+                    {["Question", "Max", "Submitted", "Approved", "Awaiting", "Average", "Highest", "Lowest", "Zero", "Full marks"].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}
+                  </tr></thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {r.analysis.map((a) => (
+                      <tr key={a.order}>
+                        <td className="px-3 py-2"><span className="font-semibold">Q{a.order}</span> <span className="text-gray-600">{a.prompt}</span></td>
+                        <td className="px-3 py-2">{a.maxMarks}</td><td className="px-3 py-2">{a.submitted}</td><td className="px-3 py-2">{a.approved}</td><td className="px-3 py-2">{a.awaiting}</td>
+                        <td className="px-3 py-2">{markText(a.average)}</td><td className="px-3 py-2">{markText(a.highest)}</td><td className="px-3 py-2">{markText(a.lowest)}</td>
+                        <td className="px-3 py-2">{a.zeroCount}{a.zeroPercent !== null && ` (${a.zeroPercent}%)`}</td>
+                        <td className="px-3 py-2">{a.fullCount}{a.fullPercent !== null && ` (${a.fullPercent}%)`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-6 grid gap-4 md:grid-cols-3" data-testid="mr-summary">
+                {[{ title: "Official totals (fully marked)", rows: r.summary.distribution.map((d) => [d.band, String(d.students)]) },
+                  { title: "By school", rows: r.summary.bySchool.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) },
+                  { title: "By level", rows: r.summary.byLevel.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) }].map((box) => (
+                  <div key={box.title} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+                    <p className="text-sm font-bold text-gray-900">{box.title}</p>
+                    <ul className="mt-2 space-y-1 text-sm">{box.rows.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span>{k}</span><span className="text-gray-700">{v}</span></li>)}</ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      ))}
+    </PageFrame>
+  );
+}

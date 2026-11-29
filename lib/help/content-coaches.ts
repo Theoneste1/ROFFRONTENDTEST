@@ -148,6 +148,12 @@ const markingOverview: HelpTopic = {
   steps: ["Choose a test to follow it.", "Open a paper waiting for approval to review it.", "Look at the coaches' workload before you distribute more papers."],
 };
 
+const marksReports: HelpTopic = {
+  id: "hc-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
+  summary: "Question-by-question marks of every student who submitted, for the programmes you head, with your choice of student details; Excel and PDF.",
+  steps: ["Choose the programme, then the test and any filters.", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
+  tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved."],
+};
 
 const testReports: HelpTopic = {
   id: "hc-test-reports", paths: ["/mentor/test-reports"], title: "Test reports",
@@ -161,6 +167,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
