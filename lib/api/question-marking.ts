@@ -192,6 +192,9 @@ const K = (testId: string, taskId: string) => `${Q(testId)}/tasks/${enc(taskId)}
 /** GET /marking/tasks/:code/:ref/move (blind: nothing about the student). */
 export interface PaperMoveOptions {
   code: string;
+  /** The student's name and school (owner 2026-11-29: coaches see them). */
+  candidateName?: string;
+  candidateSchool?: string | null;
   current: { test: { id: string; title: string; testLevel: string }; subject: { name: string }; level: string | null };
   levels: Array<{ code: string; name: string }>;
   destinations: Array<{ id: string; title: string; testLevel: string; subject: { name: string }; available: boolean; problem: string | null }>;
