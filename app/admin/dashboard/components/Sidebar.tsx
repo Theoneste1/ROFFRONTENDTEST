@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_BANKS, ADMIN_COUNTRIES, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COUNTRIES, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -91,6 +91,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(countriesNavVisible(detection, knownPermissions) ? [ADMIN_COUNTRIES] : []),
     // Tests: the backend feature AND the known tests.view (lib/test-management/rules.ts).
     ...(testsNavVisible(detection, knownPermissions) ? [ADMIN_TESTS] : []),
+    // Archived marks (owner 2026-11-29): with Tests.
+    ...(testsNavVisible(detection, knownPermissions) ? [ADMIN_ARCHIVED_MARKS] : []),
     // Marking overview: the backend feature `testResults` (the dashboard API) AND the known tests.view.
     ...(markingOverviewNavVisible(detection, knownPermissions, "admin") ? [ADMIN_MARKING_OVERVIEW] : []),
     // Registration data: the backend feature AND the known registrationData.manage (Super Administrators).

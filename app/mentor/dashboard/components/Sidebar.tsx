@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVED_MARKS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -57,6 +57,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     const items = [
         ...visibleNav(MENTOR_NAV, knownPermissions),
         ...(testsNavVisible(detection, knownPermissions) ? [MENTOR_TESTS] : []),
+        // Archived marks (owner 2026-11-29): Head Coaches (tests.view), with Tests.
+        ...(testsNavVisible(detection, knownPermissions) ? [MENTOR_ARCHIVED_MARKS] : []),
         // Marking overview: Head Coaches (tests.view + tests.review) on a backend with `testResults` (the dashboard API).
         ...(markingOverviewNavVisible(detection, knownPermissions, "mentor") ? [MENTOR_MARKING_OVERVIEW] : []),
         ...(markingNavVisible(detection, knownPermissions) ? [MENTOR_MARKING] : []),

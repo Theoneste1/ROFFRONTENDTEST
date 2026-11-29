@@ -124,6 +124,10 @@ export const TEACHER_TESTS: NavItem = { href: "/teacher/tests", label: "Tests", 
  */
 export const MENTOR_MARKING: NavItem = { href: "/mentor/marking", label: "Marking", permission: "tests.mark" };
 
+/** Archived marks (owner 2026-11-29): marks removed when a paper moved to its right test; Administrators and Head Coaches. */
+export const ADMIN_ARCHIVED_MARKS: NavItem = { href: "/admin/archived-marks", label: "Archived marks", permission: "tests.view" };
+export const MENTOR_ARCHIVED_MARKS: NavItem = { href: "/mentor/archived-marks", label: "Archived marks", permission: "tests.view" };
+
 /**
  * The marking overviews (owner-approved designs, 2026-11-26): every paper's status, the tests' marking progress and the
  * coaches' workload from GET /admin/test-dashboard. Separately gated (lib/test-management/marking-overview.ts →

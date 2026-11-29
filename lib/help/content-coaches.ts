@@ -63,6 +63,12 @@ const marking: HelpTopic = {
   ],
 };
 
+const archivedMarks: HelpTopic = {
+  id: "hc-archived-marks", paths: ["/mentor/archived-marks"], title: "Archived marks",
+  summary: "Marks removed when a paper of your subjects was moved to the test it belonged to. They count towards no result and are kept here for reference.",
+  steps: ["Search by paper code, student, coach or test.", "Download CSV to keep or share the list."],
+};
+
 const questionMarking: HelpTopic = {
   id: "coach-question-marking", paths: ["/mentor/marking/q"], title: "Marking one question",
   summary: "On question-marked tests you mark one question of a paper at a time. You see the whole paper, and you are told which question to mark.",
@@ -147,6 +153,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
