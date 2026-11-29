@@ -2,9 +2,10 @@
 
 /**
  * "Wrong test? Move this paper" (owner 2026-11-29): a marking coach finds a paper that was sent to the wrong test (for
- * example a Computing answer in the Physics test) and moves it, before it is marked, to the right test and level with a
- * reason. The server checks everything again (only papers with no marks; only coaches marking this test). The coach
- * sees whose paper it is: the student's name and school (owner 2026-11-29).
+ * example a Computing answer in the Physics test) and moves it to the right test and level with a reason. Marks already
+ * given there belong to the wrong test's questions: they are listed and discarded (owner 2026-11-29: "Any coach discards
+ * + moves"; the confirmation tick covers them; kept in the history). The server checks everything again (only coaches
+ * marking this test). The coach sees whose paper it is: the student's name and school (owner 2026-11-29).
  */
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const dest = useMemo(() => opts.data?.destinations.find((d) => d.id === testId) ?? null, [opts.data, testId]);
+  const discards = opts.data?.marksToDiscard ?? [];
   const levels = useMemo(() => {
     const all = opts.data?.levels ?? [];
     return dest && dest.testLevel !== "ALL" ? all.filter((l) => l.code === dest.testLevel) : all;
@@ -47,7 +49,7 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
     setBusy(true);
     setProblem(null);
     try {
-      const r = await coachQmApi.move(code, refName, { testId, level: lv, reason: reason.trim() });
+      const r = await coachQmApi.move(code, refName, { testId, level: lv, reason: reason.trim(), ...(discards.length > 0 && { discardMarks: true }) });
       onMoved(r.message);
     } catch (err) {
       setProblem(errorMessage(err));
@@ -68,8 +70,15 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
           )}
           <p className="text-sm text-gray-800">
             Now in <span className="font-semibold">{opts.data.current.test.title}</span> ({opts.data.current.subject.name}).
-            Use this only when the paper was sent to the wrong test, before anyone marks it.
+            Use this only when the paper was sent to the wrong test.
           </p>
+          {!opts.data.blocked && discards.length > 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="qm-move-discards">
+              <p className="font-semibold">These marks were given under the wrong test and will be discarded:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">{discards.map((m, i) => <li key={i}>{m.label}</li>)}</ul>
+              <p className="mt-1">They stay in the history. The paper is marked again in the right test.</p>
+            </div>
+          )}
           {opts.data.blocked ? <Alert tone="info">{opts.data.blocked}</Alert> : (
             <>
               <div>
@@ -96,7 +105,9 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
               </div>
               <label className="flex items-start gap-2 text-sm text-gray-800">
                 <input type="checkbox" className="mt-1" checked={ok} onChange={(e) => { setOk(e.target.checked); setProblem(null); }} data-testid="qm-move-confirm" />
-                I am sure. The paper leaves my list and is marked in the right test instead.
+                {discards.length > 0
+                  ? `I am sure. The ${discards.length} mark(s) above are discarded; the paper leaves my list and is marked in the right test instead.`
+                  : "I am sure. The paper leaves my list and is marked in the right test instead."}
               </label>
             </>
           )}

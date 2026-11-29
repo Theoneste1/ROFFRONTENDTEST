@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
-import { submissionReassignmentApi, type ReassignOptions, type ReassignResult } from "@/lib/api/test-submissions";
+import { submissionReassignmentApi, type DiscardedMark, type ReassignOptions, type ReassignResult } from "@/lib/api/test-submissions";
 import { queryKeys } from "@/lib/query/keys";
 import { formatDate, formatDateTime, personName } from "@/lib/format";
 import { SUBMISSION_STATUS_LABEL } from "@/lib/test-management/submissions";
@@ -64,9 +64,12 @@ function Steps({ o, testId, onClose, onDone }: { o: ReassignOptions; testId: str
     reason: "",
   });
   const [problems, setProblems] = useState<ReassignProblems>({});
+  // Owner 2026-11-29: marks given under the wrong test are discarded when the answer moves to another test (confirmed first).
+  const discards = choice.testId !== o.current.test.id ? (o.marksToDiscard ?? []) : [];
   const move = useMutation({
     mutationFn: () => submissionReassignmentApi.reassign(testId, o.submission.id, {
       testId: choice.testId, level: choice.level, reason: choice.reason.trim(), expectedTestId: o.current.test.id,
+      ...(discards.length > 0 && { discardMarks: true }),
     }),
     onSuccess: onDone,
   });
@@ -195,7 +198,7 @@ function Steps({ o, testId, onClose, onDone }: { o: ReassignOptions; testId: str
           </Buttons>
         </>
       ) : (
-        <Review o={o} choice={choice} levelName={levelName} destTitle={dest ? testLabel(dest) : ""} destSubject={dest?.subject.name ?? ""}
+        <Review o={o} choice={choice} discards={discards} levelName={levelName} destTitle={dest ? testLabel(dest) : ""} destSubject={dest?.subject.name ?? ""}
           error={move.error ? errorMessage(move.error) : null} pending={move.isPending}
           onBack={() => { move.reset(); setStep(1); }} onConfirm={() => move.mutate()} />
       )}
@@ -203,9 +206,10 @@ function Steps({ o, testId, onClose, onDone }: { o: ReassignOptions; testId: str
   );
 }
 
-function Review({ o, choice, levelName, destTitle, destSubject, error, pending, onBack, onConfirm }: {
+function Review({ o, choice, discards, levelName, destTitle, destSubject, error, pending, onBack, onConfirm }: {
   o: ReassignOptions;
   choice: ReassignChoice;
+  discards: DiscardedMark[];
   levelName: (code: string | null | undefined) => string;
   destTitle: string;
   destSubject: string;
@@ -219,6 +223,7 @@ function Review({ o, choice, levelName, destTitle, destSubject, error, pending, 
   const kept = [...keptParts(s.answer), `submitted ${formatDateTime(s.lastSubmittedAt ?? s.firstSubmittedAt)}`, `status “${SUBMISSION_STATUS_LABEL[s.status] ?? s.status}”`, "the status history"];
   const hi = (on: boolean) => (on ? "font-bold text-brand" : "text-slate-900");
   const profileNote = profileLevelNote(o, choice.level, (c) => levelName(c));
+  const [discardOk, setDiscardOk] = useState(false);
   return (
     <>
       <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-[8rem_1fr]">
@@ -246,14 +251,24 @@ function Review({ o, choice, levelName, destTitle, destSubject, error, pending, 
       </section>
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="reassign-kept">
         Kept exactly as they are: {kept.join(", ")}.{" "}
-        {o.markingStarted ? "The marks stay with this test." : "No marking has started."}
+        {o.markingStarted ? "The marks stay with this test." : discards.length > 0 ? "" : "No marking has started."}
       </div>
       {profileNote && <ProfileLevelNote note={profileNote} />}
+      {discards.length > 0 && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="reassign-discards">
+          <p className="font-semibold">These marks were given under the wrong test and will be discarded:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">{discards.map((m, i) => <li key={i}>{m.label}</li>)}</ul>
+          <label className="mt-2 flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={discardOk} onChange={(e) => setDiscardOk(e.target.checked)} data-testid="reassign-discard-ok" />
+            {`I understand: the ${discards.length} mark(s) above are discarded (they stay in the history) and the answer is marked again in the new test.`}
+          </label>
+        </div>
+      )}
       <Note>Recorded in the audit log: you, the time, the values before and after, and this reason.</Note>
       {error && <Alert tone="error"><span data-testid="reassign-error">{error}</span></Alert>}
       <Buttons>
         <button type="button" className={reassignSecondary} onClick={onBack} disabled={pending}>Back</button>
-        <button type="button" className={reassignPrimary} onClick={onConfirm} disabled={pending} data-testid="reassign-confirm">
+        <button type="button" className={reassignPrimary} onClick={onConfirm} disabled={pending || (discards.length > 0 && !discardOk)} data-testid="reassign-confirm">
           {pending ? "Moving…" : "Confirm reassignment"}
         </button>
       </Buttons>

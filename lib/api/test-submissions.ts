@@ -408,8 +408,10 @@ export interface ReassignOptions {
   markingStarted: boolean;
   marking: ReassignMarkingState;
   markingStartedMessage?: string;
-  /** Owner 2026-11-29: questions only prepared for coaches (none taken), removed if the answer moves to another test. */
+  /** Owner 2026-11-29: the paper's questions for coaches, removed if the answer moves to another test. */
   preparedQuestions?: number;
+  /** Marks already given under the wrong test; moving the answer discards them (owner 2026-11-29). */
+  marksToDiscard?: DiscardedMark[];
   levels: Array<{ code: string; name: string }>;
   destinations: ReassignDestination[];
 }
@@ -432,7 +434,12 @@ export interface ReassignInput {
   reason: string;
   /** The test the answer was seen under: refused with SUBMISSION_CHANGED if it moved meanwhile. */
   expectedTestId: string;
+  /** true: marks already given under the wrong test are discarded by the move (409 MARKS_WOULD_BE_DISCARDED otherwise). */
+  discardMarks?: boolean;
 }
+
+/** One mark a move would discard, with its plain-words label ("Question 2: 4.5 marks by guylain (submitted)"). */
+export interface DiscardedMark { question: number; round: string; markedBy: string; marks: number | null; state: string; label: string }
 
 export interface ReassignResult {
   before: ReassignSide;
@@ -452,11 +459,11 @@ export interface ReassignHistoryEntry {
 }
 
 /** Reassign many answers at once (owner 2026-11-28): each as Reassign on its own; dryRun checks only. */
-export interface ReassignManyInput { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean }
+export interface ReassignManyInput { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean; discardMarks?: boolean }
 export interface ReassignManyResult {
   dryRun: boolean;
   ready: number;
-  ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved?: number }>;
+  ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved?: number; marksToDiscard?: DiscardedMark[] }>;
   skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }>;
 }
 
