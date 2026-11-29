@@ -65,6 +65,7 @@ const GOOD_TO_KNOW: Array<[string, string]> = [
   ["Nothing is lost", "Every draft, submission, return, second assessment and decision is kept in the history, with who and when."],
   ["Comments", "A coach's comment is for the Head Coach and reviewers. In question marking it is not shown to the student."],
   ["Results", "Students see their marks only after the results are published."],
+  ["Head Coaches who mark", "A Head Coach marks the subjects they head, blind like a coach. Nobody approves, returns or changes their own marking: another Head Coach of the subject or an Administrator does."],
 ];
 
 const PROBLEMS: Array<[string, string, string]> = [
@@ -73,6 +74,7 @@ const PROBLEMS: Array<[string, string, string]> = [
   ["“The Head Coach or an administrator released this question from you.”", "The question was given to someone else.", "Your draft is kept. Pick another question."],
   ["No question to mark", "You are not chosen for any question yet, or the papers are not prepared.", "Ask your Head Coach."],
   ["“Nothing was distributed: … still wait for their deadline.”", "The deadline has not passed.", "Wait for the deadline, or ask an Administrator to change it."],
+  ["“You marked this yourself, so you cannot approve, return or change it.”", "A Head Coach tried to review their own marking.", "Ask another Head Coach of the subject or an Administrator to review it."],
 ];
 
 function Steps({ steps, label }: { steps: Step[]; label: string }) {
@@ -126,6 +128,7 @@ export default function MarkingGuide({ guidePath }: { guidePath: string }) {
               <li>Reviews each marked question: approve, return to the coach, or second assessment.</li>
               <li>After a second assessment, decides the marks that count, with a reason.</li>
               <li>Can release a question a coach is holding, with a reason.</li>
+              <li>Can also mark, like a coach, in the subjects they head: add yourself to a question, then use <b>Marking</b>. Another Head Coach of the subject or an Administrator reviews your marking; you never approve your own.</li>
             </ul>
           </div>
           <div className="rounded-2xl border border-slate-200 border-t-4 border-t-teal-700 bg-white p-5">

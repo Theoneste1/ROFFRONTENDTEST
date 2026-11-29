@@ -283,7 +283,10 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
   const f = { status: status || undefined, question: question ? Number(question) : undefined, code: code.trim() || undefined, round: "FIRST" as const, page, limit: 25 };
   const list = useQuery({ queryKey: queryKeys.tests.qmTasks(testId, f), queryFn: () => staffQmApi.tasks(testId, f), placeholderData: keepPreviousData });
   // Approve many (owner 2026-11-28): only questions awaiting review can be ticked; each is approved as on its own.
-  const approvable = (r: StaffTaskRow) => r.status === "SUBMITTED" || r.status === "UNDER_REVIEW";
+  // Head Coach marking (owner 2026-11-29): nobody approves their own marking — another Head Coach or an Administrator does.
+  const { user } = useSession();
+  const own = (r: StaffTaskRow) => !!user && r.submitted?.marker.id === user.id;
+  const approvable = (r: StaffTaskRow) => (r.status === "SUBMITTED" || r.status === "UNDER_REVIEW") && !own(r);
   const shownApprovable = (list.data?.data ?? []).filter(approvable);
   const allTicked = shownApprovable.length > 0 && shownApprovable.every((r) => selected.has(r.id));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -319,7 +322,7 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2" data-testid="qm-bulk-bar">
             <span className="text-sm text-gray-800" data-testid="qm-bulk-count">{selected.size} selected</span>
             <button type="button" className={btnPrimary} disabled={selected.size === 0} onClick={() => setConfirmMany(true)} data-testid="qm-approve-selected">Approve selected</button>
-            <span className="text-xs text-gray-600">Only questions awaiting review can be ticked. Each is approved as if you pressed Approve on it.</span>
+            <span className="text-xs text-gray-600">Only questions awaiting review can be ticked, never your own marking. Each is approved as if you pressed Approve on it.</span>
           </div>
         )}
         <TableCard footer={<Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} />}>
@@ -337,7 +340,8 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
                 <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.submission.publicCode}</td>
                 <td className={td}>{name(r.submission.student)}</td>
                 <td className={td}>Q{r.question.order} <span className="text-xs text-gray-600">/ {r.question.maxMarks}</span></td>
-                <td className={td}><TaskBadge status={r.status} />{r.needsReassignment && <span className="block text-xs font-semibold text-rose-800">Needs a new coach</span>}</td>
+                <td className={td}><TaskBadge status={r.status} />{r.needsReassignment && <span className="block text-xs font-semibold text-rose-800">Needs a new coach</span>}
+                  {own(r) && (r.status === "SUBMITTED" || r.status === "UNDER_REVIEW") && <span className="block text-xs text-gray-700" data-testid={`qm-own-${r.submission.publicCode}-q${r.question.order}`}>Your marking: another Head Coach or an Administrator approves it</span>}</td>
                 <td className={td}>{r.holder ? name(r.holder) : r.reservedFor ? `${name(r.reservedFor)} (returned)` : r.submitted ? name(r.submitted.marker) : "—"}</td>
                 <td className={`${td} tabular-nums`}>{r.finalMarks ?? r.submitted?.marks ?? "—"}</td>
                 <td className={`${td} text-right`}><button type="button" className={btnSecondary} onClick={() => setOpen(r)} data-testid={`qm-open-task-${r.submission.publicCode}-q${r.question.order}`}>Open</button></td>
@@ -401,6 +405,11 @@ function TaskReviewBody({ detail, testId, role, canDistribute, problem, onProble
   return (
     <div className="space-y-5" data-testid="qm-review">
       {problem && <Notice tone="error" onClose={onProblemClose}>{problem}</Notice>}
+      {detail.ownMarking && (
+        <p className="rounded-xl border border-brand/30 bg-brand-light px-3 py-2 text-sm text-slate-900" data-testid="qm-own-marking">
+          You marked this question yourself, so you cannot approve, return or decide it. Another Head Coach of the subject or an Administrator reviews it.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <TaskBadge status={t.status} />
         <span>Student: <span className="font-semibold">{name(t.submission.student)}</span></span>

@@ -99,6 +99,8 @@ test("a lost hold says why and what to do, for every reason; refusals are plain 
   assert.equal(coachRefusal("SOMETHING_ELSE"), null);
   assert.match(staffRefusal("TASK_CHANGED"), /changed this question a moment ago/);
   assert.match(staffRefusal("MARKING_STARTED"), /can no longer change/);
+  // Head Coach marking (owner 2026-11-29): a reviewer never decides on their own marking.
+  assert.match(staffRefusal("OWN_MARKING"), /You marked this yourself.*another Head Coach of the subject or an Administrator/);
   assert.match(staffRefusal("CLAIM_LIMIT"), /That coach is already marking 3/);
   assert.match(staffRefusal("TASK_TAKEN"), /Another coach took/);
 });
