@@ -277,8 +277,25 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
   const [code, setCode] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<StaffTaskRow | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmMany, setConfirmMany] = useState(false);
+  const qc = useQueryClient();
   const f = { status: status || undefined, question: question ? Number(question) : undefined, code: code.trim() || undefined, round: "FIRST" as const, page, limit: 25 };
   const list = useQuery({ queryKey: queryKeys.tests.qmTasks(testId, f), queryFn: () => staffQmApi.tasks(testId, f), placeholderData: keepPreviousData });
+  // Approve many (owner 2026-11-28): only questions awaiting review can be ticked; each is approved as on its own.
+  const approvable = (r: StaffTaskRow) => r.status === "SUBMITTED" || r.status === "UNDER_REVIEW";
+  const shownApprovable = (list.data?.data ?? []).filter(approvable);
+  const allTicked = shownApprovable.length > 0 && shownApprovable.every((r) => selected.has(r.id));
+  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const approveSelected = async () => {
+    const rows = new Map((list.data?.data ?? []).map((r) => [r.id, r]));
+    const r = await staffQmApi.approveMany(testId, [...selected]);
+    const label = (id: string) => { const x = rows.get(id); return x ? `${x.submission.publicCode} Q${x.question.order}` : "a question"; };
+    const skipped = r.skipped.length ? ` ${r.skipped.length} not approved: ${r.skipped.slice(0, 5).map((s) => `${label(s.taskId)} (${s.message})`).join("; ")}${r.skipped.length > 5 ? "…" : ""}` : "";
+    onNotice({ tone: r.skipped.length ? "info" : "success", text: `Approved ${r.approved} question(s).${skipped}` });
+    setSelected(new Set());
+    await qc.invalidateQueries({ queryKey: queryKeys.tests.qm(testId) });
+  };
   return (
     <Section title="Questions of the papers" testId="qm-tasks">
       <div className="flex flex-wrap items-end gap-3">
@@ -297,11 +314,26 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
       {list.isPending ? <LoadingBlock /> : list.isError ? <ErrorState error={list.error} title="Couldn't load the questions" onRetry={() => list.refetch()} /> : list.data.data.length === 0 ? (
         <EmptyState title="Nothing here" description="No question of a paper matches these filters." />
       ) : (
+        <>
+        {shownApprovable.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2" data-testid="qm-bulk-bar">
+            <span className="text-sm text-gray-800" data-testid="qm-bulk-count">{selected.size} selected</span>
+            <button type="button" className={btnPrimary} disabled={selected.size === 0} onClick={() => setConfirmMany(true)} data-testid="qm-approve-selected">Approve selected</button>
+            <span className="text-xs text-gray-600">Only questions awaiting review can be ticked. Each is approved as if you pressed Approve on it.</span>
+          </div>
+        )}
         <TableCard footer={<Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} />}>
-          <thead className="bg-gray-50/80"><tr><th className={th}>Paper</th><th className={th}>Student</th><th className={th}>Question</th><th className={th}>Status</th><th className={th}>Coach</th><th className={th}>Marks</th><th className={th}><span className="sr-only">Open</span></th></tr></thead>
+          <thead className="bg-gray-50/80"><tr>
+            <th className={th}><input type="checkbox" aria-label="Tick every question awaiting review on this page" checked={allTicked} disabled={shownApprovable.length === 0}
+              onChange={() => setSelected((s) => { const n = new Set(s); shownApprovable.forEach((r) => (allTicked ? n.delete(r.id) : n.add(r.id))); return n; })} data-testid="qm-select-all" /></th>
+            <th className={th}>Paper</th><th className={th}>Student</th><th className={th}>Question</th><th className={th}>Status</th><th className={th}>Coach</th><th className={th}>Marks</th><th className={th}><span className="sr-only">Open</span></th></tr></thead>
           <tbody className="divide-y divide-gray-100">
             {list.data.data.map((r) => (
               <tr key={r.id} data-testid={`qm-task-${r.submission.publicCode}-q${r.question.order}`}>
+                <td className={td}>{approvable(r) && (
+                  <input type="checkbox" aria-label={`Tick paper ${r.submission.publicCode} question ${r.question.order}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)}
+                    data-testid={`qm-select-${r.submission.publicCode}-q${r.question.order}`} />
+                )}</td>
                 <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.submission.publicCode}</td>
                 <td className={td}>{name(r.submission.student)}</td>
                 <td className={td}>Q{r.question.order} <span className="text-xs text-gray-600">/ {r.question.maxMarks}</span></td>
@@ -313,6 +345,13 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
             ))}
           </tbody>
         </TableCard>
+        </>
+      )}
+      {confirmMany && (
+        <ConfirmDialog title={`Approve ${selected.size} marked question(s)?`}
+          body="Each is approved with the coach's marks, exactly as if you pressed Approve on it. A question that cannot be approved now (for example taken back by its coach, or under review by someone else) is left as it is, and you are told which."
+          confirmLabel="Approve" onClose={() => setConfirmMany(false)}
+          onConfirm={async () => { try { await approveSelected(); } catch (e) { onNotice({ tone: "error", text: errorMessage(e) }); } setConfirmMany(false); }} />
       )}
       {open && <TaskReview testId={testId} row={open} role={role} canDistribute={canDistribute} onClose={() => setOpen(null)} onNotice={onNotice} />}
     </Section>
