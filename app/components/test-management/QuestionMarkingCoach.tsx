@@ -247,6 +247,22 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
   const d = task.data;
   const live = !!d?.canEdit && !lost;
 
+  // Hotfix 2026-11-29: a question RETURNED to this coach is reserved for them but not yet held, so it opened read-only
+  // ("Continue" in the list, "Next question", or a link). Take it back once (the server resumes the reserved return,
+  // keeping the earlier marks), then reload: the marks can be corrected and submitted again.
+  const resumeTried = useRef(false);
+  const resume = useMutation({
+    mutationFn: () => coachQmApi.claim(code, refName),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onError: (e) => setNotice({ tone: "error", text: refusal(e) }),
+  });
+  useEffect(() => {
+    if (d && !d.canEdit && d.returnReason && !lost && !resumeTried.current) {
+      resumeTried.current = true;
+      resume.mutate();
+    }
+  }, [d, lost, resume]);
+
   // Heartbeat while the page is visible and I hold the question.
   useHeartbeat(live ? d : null, (e) => { if (!onLost(e)) setNotice({ tone: "error", text: "Couldn't reach the server to keep this question. Check your connection; your hold lasts 30 minutes." }); });
 
