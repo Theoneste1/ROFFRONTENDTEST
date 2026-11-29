@@ -373,7 +373,26 @@ export interface AdminAssignmentFilters {
   [key: string]: QueryValue;
 }
 
+/** Administrator corrections of an assignment (owner 2026-11-29): the server's preview. */
+export interface AssignmentCorrectionPreview {
+  changes: Array<{ field: string; label: string; before: unknown; after: unknown }>;
+  status: string;
+  submissions: number;
+  marked: number;
+  resultsPublished: boolean;
+  significant: boolean;
+  reasonRequired: boolean;
+  rescale: null | { from: number; to: number; marks: number; sample: Array<{ before: number; after: number }> };
+  effects: string[];
+}
+
 export const assignmentsAdminApi = {
+  /** What a correction would change and affect (Administrators; nothing is written). */
+  previewCorrection: (id: string, body: Record<string, unknown>) =>
+    api<AssignmentCorrectionPreview>(`/assignments/${encodeURIComponent(id)}/corrections/preview`, { method: "POST", body }),
+  /** Apply a correction (Administrators). After submissions: a reason and confirm: true. */
+  correct: (id: string, body: Record<string, unknown>) =>
+    api<MentorAssignment>(`/assignments/${encodeURIComponent(id)}/corrections`, { method: "POST", body }),
   /** Admins see every assignment, in every state. */
   list: (filters: AdminAssignmentFilters = {}) => api<Page<MentorAssignment>>("/assignments", { query: filters }),
   report: (filters: ReportFilters & { status?: AssignmentStatus; page?: number; limit?: number } = {}) =>
