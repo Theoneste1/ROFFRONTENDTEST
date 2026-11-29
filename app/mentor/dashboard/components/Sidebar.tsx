@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVE_TESTS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -62,6 +62,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         // Marks reports (owner 2026-11-29): Head Coaches (tests.viewResults), for the programmes they head.
         ...(testsNavVisible(detection, knownPermissions) && canSeeNavItem(MENTOR_MARKS_REPORTS, knownPermissions) ? [MENTOR_MARKS_REPORTS] : []),
         ...(markingNavVisible(detection, knownPermissions) ? [MENTOR_MARKING] : []),
+        // Archive tests (owner 2026-11-29): coaches and Head Coaches who mark, for the tests of their subjects.
+        ...(markingNavVisible(detection, knownPermissions) ? [MENTOR_ARCHIVE_TESTS] : []),
         // Coaches across their programmes (owner 2026-11-23): Students and Results.
         ...(coachNavVisible(detection, knownPermissions, MENTOR_STUDENTS.permission!) ? [MENTOR_STUDENTS] : []),
         ...(coachNavVisible(detection, knownPermissions, MENTOR_RESULTS.permission!) ? [MENTOR_RESULTS] : []),
