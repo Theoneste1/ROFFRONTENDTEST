@@ -161,6 +161,8 @@ export interface StaffTaskDetail {
   }>;
   claims: Array<{ id: string; taskId: string; method: string; claimedAt: string; lastActiveAt: string | null; endedAt: string | null; endReason: LostReason | null; coach: Person }>;
   events: Array<{ id: string; taskId: string; action: string; fromStatus: string | null; toStatus: string | null; cycle: number | null; actorRole: string; reason: string | null; createdAt: string; actor: Person | null }>;
+  /** Head Coach marking (owner 2026-11-29): the viewer marked this question (first or second); they never decide it. */
+  ownMarking?: boolean;
   allowed: AllowedActions;
 }
 

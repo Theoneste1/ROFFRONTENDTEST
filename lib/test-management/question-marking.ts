@@ -205,6 +205,7 @@ export function staffRefusal(code: string | undefined): string | null {
     case "DECISION_REQUIRED": return "Both assessments are in: decide the marks (Head Coach) instead.";
     case "STRUCTURE_FROZEN": return "Marking has started: only a Super Administrator can correct the questions, with a reason.";
     case "REASON_REQUIRED": return `Give a reason (at least ${REASON_MIN} characters).`;
+    case "OWN_MARKING": return "You marked this yourself, so you cannot approve, return or change it. Ask another Head Coach of the subject or an Administrator to review it.";
     default: return coachRefusal(code);
   }
 }
