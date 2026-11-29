@@ -4,7 +4,8 @@
  * Reassign selected answers at once (owner 2026-11-28: "reassign all the exams submitted in Middle Math into Junior Math
  * in bulk"). Choose the correct test and level, give the reason, press Check: the server checks every answer exactly as
  * Reassign does and says which would move and which cannot (with the reason); nothing changes yet. Then Move moves the
- * ready ones, each with its correction record and audit entry. Answers, pages and files are never changed.
+ * ready ones, each with its correction record and audit entry. Answers, pages and files are never changed. Marks already
+ * given under the wrong test are listed per answer and discarded only after the confirmation tick (owner 2026-11-29).
  */
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -29,6 +30,8 @@ export default function BulkReassignDialog({ ids, onClose, onDone }: { ids: stri
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [check, setCheck] = useState<ReassignManyResult | null>(null);
+  const [discardOk, setDiscardOk] = useState(false);
+  const discardCount = (check?.ok ?? []).reduce((n, o) => n + (o.marksToDiscard?.length ?? 0), 0);
   const tests = useQuery({
     queryKey: ["tests", "bulk-reassign-destinations", subjectId],
     queryFn: () => testsApi.list({ status: "PUBLISHED", subjectId: subjectId || undefined, limit: 100 }),
@@ -41,11 +44,11 @@ export default function BulkReassignDialog({ ids, onClose, onDone }: { ids: stri
     onError: (e) => setProblem(errorMessage(e)),
   });
   const move = useMutation({
-    mutationFn: () => submissionReassignmentApi.reassignMany(body()),
+    mutationFn: () => submissionReassignmentApi.reassignMany({ ...body(), ...(discardCount > 0 && { discardMarks: true }) }),
     onSuccess: onDone,
     onError: (e) => setProblem(errorMessage(e)),
   });
-  const changed = () => setCheck(null);
+  const changed = () => { setCheck(null); setDiscardOk(false); };
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -53,13 +56,14 @@ export default function BulkReassignDialog({ ids, onClose, onDone }: { ids: stri
     if (reason.trim().length < 5) return setProblem("Give the reason (at least 5 characters). It is recorded for each answer.");
     if (!check) return dry.mutate();
     if (check.ready === 0) return setProblem("None of the selected answers can move. See the reasons below.");
+    if (discardCount > 0 && !discardOk) return setProblem("Tick the box to confirm that the marks listed are discarded.");
     move.mutate();
   }
 
   return (
     <Modal title={`Reassign ${ids.length} answer(s)`} onClose={onClose} wide>
       <form onSubmit={submit} noValidate className="space-y-4" data-testid="bulk-reassign-form">
-        <Alert tone="info">The students do not submit again: their answers, pages and files stay exactly as they are. An answer can move to another test only before its marking has started; its level can always be corrected.</Alert>
+        <Alert tone="info">The students do not submit again: their answers, pages and files stay exactly as they are. Marks already given under the wrong test are listed and discarded by the move (they stay in the history); its level can always be corrected.</Alert>
         {problem && <Alert tone="error">{problem}</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -103,12 +107,23 @@ export default function BulkReassignDialog({ ids, onClose, onDone }: { ids: stri
                       <tr key={o.submissionId}>
                         <td className="px-3 py-2">{o.student} <span className="font-mono text-xs text-slate-600">{o.publicCode}</span></td>
                         <td className="px-3 py-2 text-slate-700">{o.from}</td>
-                        <td className="px-3 py-2 font-medium">{o.to}{(o.preparedRemoved ?? 0) > 0 && <span className="block text-xs font-normal text-slate-600">{`Its ${o.preparedRemoved} prepared question(s) are removed; the Head Coach prepares the questions again there.`}</span>}</td>
+                        <td className="px-3 py-2 font-medium">{o.to}{(o.preparedRemoved ?? 0) > 0 && <span className="block text-xs font-normal text-slate-600">{`Its ${o.preparedRemoved} prepared question(s) are removed; the Head Coach prepares the questions again there.`}</span>}
+                          {(o.marksToDiscard?.length ?? 0) > 0 && (
+                            <span className="mt-1 block text-xs font-normal text-amber-900" data-testid="bulk-reassign-discards">
+                              {`${o.marksToDiscard!.length} mark(s) will be discarded: `}{o.marksToDiscard!.map((m) => m.label).join("; ")}
+                            </span>
+                          )}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+            {discardCount > 0 && (
+              <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                <input type="checkbox" className="mt-1" checked={discardOk} onChange={(e) => { setDiscardOk(e.target.checked); setProblem(null); }} data-testid="bulk-reassign-discard-ok" />
+                {`I understand: the ${discardCount} mark(s) listed above were given under the wrong test and are discarded by the move (they stay in the history).`}
+              </label>
             )}
             {check.skipped.length > 0 && (
               <ul className="space-y-1.5" data-testid="bulk-reassign-skipped">

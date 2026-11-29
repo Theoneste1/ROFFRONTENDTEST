@@ -198,9 +198,14 @@ export interface PaperMoveOptions {
   current: { test: { id: string; title: string; testLevel: string }; subject: { name: string }; level: string | null };
   levels: Array<{ code: string; name: string }>;
   destinations: Array<{ id: string; title: string; testLevel: string; subject: { name: string }; available: boolean; problem: string | null }>;
-  /** Why it cannot move now (marking started), or null. */
+  /** Why it cannot move at all (paper-by-paper marking, a published result), or null. */
   blocked: string | null;
+  /** Marks already given on this paper under the wrong test; moving it discards them (owner 2026-11-29). */
+  marksToDiscard?: DiscardedMark[];
 }
+
+/** One mark a move would discard, with its plain-words label ("Question 2: 4.5 marks by guylain (submitted)"). */
+export interface DiscardedMark { question: number; round: string; markedBy: string; marks: number | null; state: string; label: string }
 
 export const coachQmApi = {
   queue: (f: { view?: CoachView; testId?: string; question?: number; page?: number; limit?: number } = {}) =>
@@ -217,8 +222,8 @@ export const coachQmApi = {
   /** A paper sent to the wrong test (owner 2026-11-29): where it can go, and whether it can move now. */
   moveOptions: (code: string, ref: string) => api<PaperMoveOptions>(`${T(code, ref)}/move`),
   /** Move it before it is marked; it leaves the coach's list. */
-  move: (code: string, ref: string, body: { testId: string; level: string; reason: string }) =>
-    api<{ moved: true; code: string; to: { testTitle: string; subjectName: string; level: string }; removedQuestions: number; message: string }>(`${T(code, ref)}/move`, { method: "POST", body }),
+  move: (code: string, ref: string, body: { testId: string; level: string; reason: string; discardMarks?: boolean }) =>
+    api<{ moved: true; code: string; to: { testTitle: string; subjectName: string; level: string }; removedQuestions: number; discardedMarks?: number; message: string }>(`${T(code, ref)}/move`, { method: "POST", body }),
 };
 
 export const staffQmApi = {
