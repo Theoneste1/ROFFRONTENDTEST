@@ -154,7 +154,7 @@ function Detail({ id, base, initialTab }: { id: string; base: string; initialTab
       )}
       <Tabs tabs={tabs} value={tab} onChange={setTab}>
         {tab === "details" && <DetailsTab test={t} canManage={canManage} onSaved={(x) => apply(x, "The details were saved.")} />}
-        {tab === "questions" && <QuestionsTab test={t} canManage={canManage} onChanged={apply} superAdminCorrection={locked && canCorrectTests(role)} />}
+        {tab === "questions" && <QuestionsTab test={t} canManage={canManage} onChanged={apply} superAdminCorrection={locked && canCorrectTests(role)} editTest={locked && canCorrectTests(role) ? () => setEditing(true) : undefined} />}
         {tab === "files" && <FilesTab test={t} canManage={canManage} onChanged={apply} />}
         {tab === "submissions" && canSubmissions && <SubmissionsPanel testId={t.id} />}
         {tab === "extensions" && canExtensions && <ExtensionsPanel test={t} />}
@@ -311,7 +311,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 
 // ── Questions ────────────────────────────────────────────────────────────────
 
-function QuestionsTab({ test, canManage, onChanged, superAdminCorrection = false }: { test: Test; canManage: boolean; onChanged: (t: Test, message: string) => void; superAdminCorrection?: boolean }) {
+function QuestionsTab({ test, canManage, onChanged, superAdminCorrection = false, editTest }: { test: Test; canManage: boolean; onChanged: (t: Test, message: string) => void; superAdminCorrection?: boolean; editTest?: () => void }) {
   const [editing, setEditing] = useState<TestQuestion | "new" | null>(null);
   const [settingAll, setSettingAll] = useState(false);
   const [removing, setRemoving] = useState<TestQuestion | null>(null);
@@ -339,18 +339,26 @@ function QuestionsTab({ test, canManage, onChanged, superAdminCorrection = false
               <span className="whitespace-nowrap text-sm font-semibold text-slate-800">{q.maxMarks} {q.maxMarks === 1 ? "mark" : "marks"}</span>
               {canManage && (
                 <div className="flex items-center gap-1">
-                  <IconBtn label={`Move question ${q.order} up`} disabled={i === 0 || move.isPending} onClick={() => move.mutate(moveItem(test.questions.map((x) => x.id), i, -1))}><ArrowUp className="h-4 w-4" /></IconBtn>
-                  <IconBtn label={`Move question ${q.order} down`} disabled={i === test.questions.length - 1 || move.isPending} onClick={() => move.mutate(moveItem(test.questions.map((x) => x.id), i, 1))}><ArrowDown className="h-4 w-4" /></IconBtn>
-                  <IconBtn label={`Edit question ${q.order}`} onClick={() => setEditing(q)}><Pencil className="h-4 w-4" /></IconBtn>
-                  <IconBtn label={`Remove question ${q.order}`} danger onClick={() => setRemoving(q)}><Trash2 className="h-4 w-4" /></IconBtn>
+                  <IconBtn label={`Move question ${q.order} up`} disabled={i === 0 || move.isPending} onClick={() => (editTest ? editTest() : move.mutate(moveItem(test.questions.map((x) => x.id), i, -1)))}><ArrowUp className="h-4 w-4" /></IconBtn>
+                  <IconBtn label={`Move question ${q.order} down`} disabled={i === test.questions.length - 1 || move.isPending} onClick={() => (editTest ? editTest() : move.mutate(moveItem(test.questions.map((x) => x.id), i, 1)))}><ArrowDown className="h-4 w-4" /></IconBtn>
+                  <IconBtn label={`Edit question ${q.order}`} onClick={() => (editTest ? editTest() : setEditing(q))}><Pencil className="h-4 w-4" /></IconBtn>
+                  <IconBtn label={`Remove question ${q.order}`} danger onClick={() => (editTest ? editTest() : setRemoving(q))}><Trash2 className="h-4 w-4" /></IconBtn>
                 </div>
               )}
             </li>
           ))}
         </ol>
       )}
-      {canManage && !superAdminCorrection && <button type="button" className={btnSecondary} onClick={() => setEditing("new")} data-testid="add-question">Add a question</button>}
-      {superAdminCorrection && (
+      {editTest ? (
+        <section className="rounded-xl border border-brand/30 bg-brand-light p-4" data-testid="admin-edit-questions">
+          <p className="text-sm text-slate-900">
+            Students have already submitted. As an Administrator you change the questions, their marks and order with <b>Edit test</b>:
+            you see what the change affects before saving, and the test&apos;s total follows the question marks.
+          </p>
+          <button type="button" className={`${btnPrimary} mt-3`} onClick={editTest} data-testid="edit-questions">Edit the questions</button>
+        </section>
+      ) : canManage && !superAdminCorrection && <button type="button" className={btnSecondary} onClick={() => setEditing("new")} data-testid="add-question">Add a question</button>}
+      {superAdminCorrection && !editTest && (
         <section className="rounded-xl border border-amber-300 bg-amber-50 p-4" data-testid="super-admin-questions">
           <h3 className="text-sm font-semibold text-amber-950">Super Administrator: set the questions</h3>
           <p className="mt-1 text-sm text-amber-950">

@@ -24,6 +24,7 @@ import { PageFrame } from "@/app/components/ui/PageFrame";
 import { Card, Notice } from "@/app/admin/components/adminUi";
 import { useTestSubjects } from "./shared";
 import ReassignDialog from "./ReassignDialog";
+import BulkReassignDialog from "./BulkReassignDialog";
 
 const control =
   "w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
@@ -64,6 +65,10 @@ function Finder() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<ReassignableRow | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // Reassign many (owner 2026-11-28): ticked answers stay ticked across pages and filters.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState(false);
+  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   // The search runs when typing pauses.
   useEffect(() => {
@@ -102,6 +107,13 @@ function Finder() {
         <Link href="/admin/tests" className="text-brand hover:underline">Tests</Link> › Find a submission
       </nav>
       {done && <Notice tone="success" onClose={() => setDone(null)}><span data-testid="reassign-success">{done}</span></Notice>}
+      {selected.size > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand/30 bg-brand-light px-4 py-3" data-testid="bulk-reassign-bar">
+          <span className="text-sm font-semibold text-slate-900" data-testid="bulk-reassign-count">{selected.size} answer(s) selected</span>
+          <button type="button" className={reassignBtn} onClick={() => setBulk(true)} data-testid="bulk-reassign-open">Reassign selected</button>
+          <button type="button" className="text-sm font-semibold text-brand hover:underline" onClick={() => setSelected(new Set())}>Clear selection</button>
+        </div>
+      )}
 
       <Card className="mb-4 p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -149,6 +161,9 @@ function Finder() {
               <table className="hidden w-full border-collapse text-left text-sm md:table">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+                    <th className="px-4 py-3"><input type="checkbox" aria-label="Tick every answer on this page" data-testid="find-select-page"
+                      checked={list.data.data.every((r) => selected.has(r.id))}
+                      onChange={(e) => setSelected((s) => { const n = new Set(s); for (const id of (list.data?.data ?? []).map((r) => r.id)) { if (e.target.checked) n.add(id); else n.delete(id); } return n; })} /></th>
                     <th className="px-4 py-3">Student</th>
                     <th className="px-4 py-3">Test</th>
                     <th className="px-4 py-3">Programme</th>
@@ -161,6 +176,7 @@ function Finder() {
                 <tbody className="divide-y divide-slate-100" data-testid="find-submission-rows">
                   {list.data.data.map((r) => (
                     <tr key={r.id} data-testid={`find-row-${r.id}`}>
+                      <td className="px-4 py-3"><input type="checkbox" aria-label={`Tick ${personName(r.student)}'s answer ${r.publicCode}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} data-testid={`find-select-${r.id}`} /></td>
                       <td className="px-4 py-3">
                         <span className="block font-semibold text-slate-900">{personName(r.student)}</span>
                         <span className="font-mono text-xs text-slate-600">{r.student.username} · <span className="whitespace-nowrap">{r.publicCode}</span></span>
@@ -182,7 +198,10 @@ function Finder() {
               <ul className="divide-y divide-slate-100 md:hidden" data-testid="find-submission-list">
                 {list.data.data.map((r) => (
                   <li key={r.id} className="space-y-1.5 p-4" data-testid={`find-item-${r.id}`}>
-                    <p className="font-semibold text-slate-900">{personName(r.student)}</p>
+                    <label className="flex items-center gap-2 font-semibold text-slate-900">
+                      <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Tick ${personName(r.student)}'s answer ${r.publicCode}`} />
+                      {personName(r.student)}
+                    </label>
                     <p className="break-all font-mono text-xs text-slate-600">{r.student.username} · {r.publicCode}</p>
                     <p className="text-sm text-slate-900">{r.test.title}</p>
                     <p className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
@@ -204,6 +223,12 @@ function Finder() {
       <p className="mt-4 text-xs text-slate-700">
         Also available on each test: Tests → (test) → Submissions → open a submission → <span className="font-semibold">Reassign submission</span>.
       </p>
+      {bulk && <BulkReassignDialog ids={[...selected]} onClose={() => setBulk(false)} onDone={(r) => {
+        setBulk(false);
+        setSelected(new Set());
+        setDone(`${r.ready} answer(s) were reassigned.${r.skipped.length ? ` ${r.skipped.length} could not move: ${r.skipped.slice(0, 3).map((x) => `${x.student ?? "an answer"} (${x.message})`).join("; ")}${r.skipped.length > 3 ? "…" : ""}` : ""}`);
+        void qc.invalidateQueries({ queryKey: queryKeys.tests.all });
+      }} />}
       {open && <ReassignDialog testId={open.test.id} submissionId={open.id} onClose={() => setOpen(null)} onDone={(r) => moved(r, open)} />}
     </PageFrame>
   );
