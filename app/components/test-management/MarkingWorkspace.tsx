@@ -110,7 +110,7 @@ function Queue({ before }: { before?: ReactNode }) {
   const dash = useQuery({ queryKey: queryKeys.tests.dashboard("coach"), queryFn: coachDashboardApi.dashboard, retry: false });
   const empty = emptyQueue(view ?? "ALL", !!testId);
   return (
-    <PageFrame title="Marking" description="The papers assigned to you. Marking is blind: you see a paper code, never the student.">
+    <PageFrame title="Marking" description="The papers assigned to you, with each student's name and school.">
       {/* Question-level marking (capability questionMarking): the questions to mark one at a time, when there are any. */}
       {before}
       <QueueStats dash={dash.data} counts={dash.isError ? list.data?.counts : undefined} />
@@ -132,6 +132,7 @@ function Queue({ before }: { before?: ReactNode }) {
                     data-testid={`queue-card-${r.code}`}>
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-mono text-base font-bold text-[#00428C]">{r.code}</p>
+                      {r.candidateName && <p className="text-sm font-semibold text-gray-900" data-testid="queue-candidate">{r.candidateName}{r.candidateSchool && <span className="block text-xs font-normal text-gray-600">{r.candidateSchool}</span>}</p>}
                       <QueueBadge state={r.state} returned={r.returned} />
                     </div>
                     <p className="mt-1 text-sm font-medium text-gray-900">{r.test.title}</p>
@@ -150,6 +151,7 @@ function Queue({ before }: { before?: ReactNode }) {
               <thead>
                 <tr className="border-b border-gray-100">
                   <th className={th}>Paper</th>
+                  <th className={th}>Student</th>
                   <th className={th}>Test</th>
                   <th className={th}>Status</th>
                   <th className={th}>My marks</th>
@@ -158,13 +160,14 @@ function Queue({ before }: { before?: ReactNode }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100/80" data-testid="queue-rows">
-                {list.data.data.length === 0 ? <TableMessage colSpan={6}>Nothing to mark.</TableMessage> : list.data.data.map((r) => {
+                {list.data.data.length === 0 ? <TableMessage colSpan={7}>Nothing to mark.</TableMessage> : list.data.data.map((r) => {
                   const a = queueAction(r);
                   return (
                     <tr key={r.code} className="text-sm" data-testid={`queue-${r.code}`}>
                       <td className={td}>
                         <Link id={`paper-${r.code}`} href={`/mentor/marking/${r.code}`} className="rounded font-mono text-sm font-bold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]">{r.code}</Link>
                       </td>
+                      <td className={`${td} text-gray-900`} data-testid="queue-candidate">{r.candidateName || "—"}{r.candidateSchool && <span className="block text-xs text-gray-600">{r.candidateSchool}</span>}</td>
                       <td className={`${td} text-gray-900`}>{r.test.title}<span className="block text-xs text-gray-600">{r.test.subject.name}</span></td>
                       <td className={td}><QueueBadge state={r.state} returned={r.returned} /></td>
                       <td className={`${td} whitespace-nowrap text-gray-900`}><MyMarks r={r} /></td>
@@ -303,7 +306,7 @@ export function MarkingWorkspace({ code }: { code: string }) {
   );
 }
 
-const WORKSPACE_DESCRIPTION = "Marking is blind: you see the paper code, never the student.";
+const WORKSPACE_DESCRIPTION = "Mark the paper against the marking guide.";
 
 /** The next paper to mark (returned first, then drafts, then not started; oldest assignment first), and how many are left. */
 function useNextPaper(code: string) {
@@ -367,7 +370,7 @@ function Workspace({ code }: { code: string }) {
     </button>
   );
   return (
-    <PageFrame title={`Paper ${s.code}`} description={WORKSPACE_DESCRIPTION}>
+    <PageFrame title={`Paper ${s.code}`} description={s.candidateName ? <span><span className="font-semibold text-gray-900" data-testid="marker-candidate">{s.candidateName}</span>{s.candidateSchool && <> ({s.candidateSchool})</>} · {WORKSPACE_DESCRIPTION}</span> : WORKSPACE_DESCRIPTION}>
       {topLine}
       <div className={`grid grid-cols-1 gap-5 ${panelOpen ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)]" : ""}`}>
         <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">

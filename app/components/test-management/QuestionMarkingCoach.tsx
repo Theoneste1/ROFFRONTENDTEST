@@ -175,6 +175,7 @@ function QueueRows({ data, onTake, busy, limitReached, onPage }: { data: CoachQu
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-mono text-base font-bold text-[#00428C]">{r.code}</p>
+                {r.candidateName && <p className="text-sm font-semibold text-gray-900" data-testid="qm-candidate">{r.candidateName}{r.candidateSchool && <span className="block text-xs font-normal text-gray-600">{r.candidateSchool}</span>}</p>}
                 <p className="text-sm font-semibold text-gray-900">{refLabel(r.ref)} · out of {r.question.maxMarks}</p>
               </div>
               <StateBadge state={r.state} />
@@ -188,13 +189,14 @@ function QueueRows({ data, onTake, busy, limitReached, onPage }: { data: CoachQu
       <div className="hidden md:block">
         <TableCard footer={<Pagination page={data.meta.page} totalPages={data.meta.totalPages} total={data.meta.total} onPage={onPage} />}>
           <thead className="bg-gray-50/80">
-            <tr><th className={th}>Paper</th><th className={th}>Question</th><th className={th}>Test</th><th className={th}>Status</th><th className={th}><span className="sr-only">Action</span></th></tr>
+            <tr><th className={th}>Paper</th><th className={th}>Student</th><th className={th}>Question</th><th className={th}>Test</th><th className={th}>Status</th><th className={th}><span className="sr-only">Action</span></th></tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {data.data.length === 0 && <TableMessage colSpan={5}>Nothing here.</TableMessage>}
+            {data.data.length === 0 && <TableMessage colSpan={6}>Nothing here.</TableMessage>}
             {data.data.map((r) => (
               <tr key={`${r.code}-${r.ref}`} className={r.state === "TAKEN" ? "text-gray-500" : ""} data-testid={`qm-row-${r.code}-${r.ref}`}>
                 <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.code}</td>
+                <td className={td} data-testid="qm-candidate">{r.candidateName || "—"}{r.candidateSchool && <span className="block text-xs text-gray-600">{r.candidateSchool}</span>}</td>
                 <td className={td}>{refLabel(r.ref)} <span className="text-xs text-gray-600">· out of {r.question.maxMarks}</span></td>
                 <td className={td}>{r.test.title}<span className="block text-xs text-gray-600">{r.test.subject}</span></td>
                 <td className={td}>
@@ -302,7 +304,7 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
   return (
     <PageFrame
       title={`You are marking ${refLabel(t.ref)} of ${t.test.questionCount}`}
-      description={<span>Paper <span className="font-mono font-bold text-[#00428C]">{t.code}</span> · {t.test.title} · {t.test.subject}</span>}
+      description={<span>Paper <span className="font-mono font-bold text-[#00428C]">{t.code}</span>{t.candidateName && <> · <span className="font-semibold text-gray-900" data-testid="qm-candidate">{t.candidateName}</span>{t.candidateSchool && <> ({t.candidateSchool})</>}</>} · {t.test.title} · {t.test.subject}</span>}
     >
       <Link href="/mentor/marking" className={backLink}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the list</Link>
       <div className="mt-4 space-y-3" aria-live="polite">

@@ -47,7 +47,7 @@ async function codeOf(studentId: string) {
   return withDb(async (c) => (await c.query(`SELECT "publicCode" FROM "TestSubmission" WHERE "testId" = $1 AND "studentId" = $2`, [testId, studentId])).rows[0].publicCode as string);
 }
 
-/** A coach marks one submission (blind: by its code) and submits it. */
+/** A coach marks one submission (by its code; the student's name and school are shown) and submits it. */
 async function markAs(browser: Browser, username: string, code: string, q1: string, q2: string, mustNotShow: string[]) {
   const p = await page(browser);
   await signInWith(p, username, PASSWORD);
@@ -200,7 +200,8 @@ test.describe.serial("the complete test workflow, from creation to republication
     otherCoach = markerOfA === coach1 ? coach2 : coach1;
     const markerOfB = byStudent[ids.b] === ids.c1 ? coach1 : coach2;
     const [codeA, codeB] = [await codeOf(ids.a), await codeOf(ids.b)];
-    const identity = [nameA, nameB, stA, stB, school, "xtend", `Teach${run}`];
+    // Owner 2026-11-29: coaches see the student's name and school; never usernames, the teacher or an extension.
+    const identity = [stA, stB, "xtend", `Teach${run}`];
     await markAs(browser, markerOfA, codeA, "4", "12", identity);
     await markAs(browser, markerOfB, codeB, "5", "10", identity);
     // Second marking of A's answer by the other coach.

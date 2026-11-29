@@ -4,7 +4,7 @@ import { MarkingWorkspace } from "@/app/components/test-management/MarkingWorksp
 
 export const metadata: Metadata = { title: "Marking" };
 
-/** Coaches: one assigned submission, by its code only (blind): page viewer, marking guide, marks (tests.mark). */
+/** Coaches: one assigned submission (owner 2026-11-29: with the student's name and school): page viewer, marking guide, marks (tests.mark). */
 export default async function MarkingPage({ params }: PageProps<"/mentor/marking/[code]">) {
   const { code } = await params;
   return (

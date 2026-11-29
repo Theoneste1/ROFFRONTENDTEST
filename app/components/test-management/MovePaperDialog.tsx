@@ -3,8 +3,8 @@
 /**
  * "Wrong test? Move this paper" (owner 2026-11-29): a marking coach finds a paper that was sent to the wrong test (for
  * example a Computing answer in the Physics test) and moves it, before it is marked, to the right test and level with a
- * reason. The server checks everything again (only papers with no marks; only coaches marking this test). Blind: the
- * coach still sees only the paper code.
+ * reason. The server checks everything again (only papers with no marks; only coaches marking this test). The coach
+ * sees whose paper it is: the student's name and school (owner 2026-11-29).
  */
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,10 +56,16 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
   }
 
   return (
-    <Modal title={`Move paper ${code} to the right test`} onClose={busy ? () => undefined : onClose} wide>
+    <Modal title={opts.data?.candidateName ? `Move ${opts.data.candidateName}${opts.data.candidateSchool ? ` (${opts.data.candidateSchool})` : ""} — paper ${code}` : `Move paper ${code} to the right test`} onClose={busy ? () => undefined : onClose} wide>
       {opts.isPending ? <LoadingBlock /> : opts.isError ? <Alert tone="error">{errorMessage(opts.error)}</Alert> : (
         <form onSubmit={submit} noValidate className="space-y-4" data-testid="qm-move-form">
           {problem && <Alert tone="error">{problem}</Alert>}
+          {opts.data.candidateName && (
+            <p className="text-sm text-gray-900" data-testid="qm-move-candidate">
+              Paper <span className="font-mono font-bold text-[#00428C]">{code}</span> of <span className="font-semibold">{opts.data.candidateName}</span>
+              {opts.data.candidateSchool && <> ({opts.data.candidateSchool})</>}.
+            </p>
+          )}
           <p className="text-sm text-gray-800">
             Now in <span className="font-semibold">{opts.data.current.test.title}</span> ({opts.data.current.subject.name}).
             Use this only when the paper was sent to the wrong test, before anyone marks it.
