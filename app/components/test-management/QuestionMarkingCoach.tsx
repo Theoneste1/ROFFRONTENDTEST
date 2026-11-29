@@ -34,6 +34,7 @@ import Pagination from "@/app/components/ui/Pagination";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { ConfirmDialog, Notice, TableCard, TableMessage, btnPrimary, btnSecondary, td, th } from "@/app/admin/components/adminUi";
 import { PaperViewer } from "@/app/components/marking/PaperViewer";
+import MovePaperDialog from "./MovePaperDialog";
 import { inputBad, inputCls, inputOk, labelCls } from "./shared";
 
 const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]";
@@ -84,6 +85,8 @@ function QuestionQueue() {
   const [question, setQuestion] = useState("");
   const [page, setPage] = useState(1);
   const [problem, setProblem] = useState<string | null>(null);
+  // A paper moved to the right test from the workspace (owner 2026-11-29): its confirmation, shown once here.
+  const moved = useQuery<string | null>({ queryKey: ["qm-moved"], queryFn: () => null, enabled: false, staleTime: Infinity }).data ?? null;
   const chooseView = (v: CoachView) => { setChosen(v); setPage(1); if (userId) saveCoachView(browserStorage(), userId, v); };
   const filters = { view: view ?? undefined, testId: testId || undefined, question: question ? Number(question) : undefined, page, limit: 20 };
   const list = useQuery({ queryKey: queryKeys.tests.qmQueue(filters), queryFn: () => coachQmApi.queue(filters), placeholderData: keepPreviousData, enabled: view !== null });
@@ -98,6 +101,7 @@ function QuestionQueue() {
   const mine = data?.counts.MINE ?? 0;
   return (
     <section className="mb-10" aria-labelledby="qm-queue-title" data-testid="qm-queue">
+      {moved && <div className="mb-3"><Notice tone="success" onClose={() => qc.setQueryData(["qm-moved"], null)}><span data-testid="qm-moved">{moved}</span></Notice></div>}
       <h2 id="qm-queue-title" className="text-lg font-bold text-gray-900">By question</h2>
       <p className="mt-1 text-sm text-gray-600">
         Take one question of one paper at a time. You see the whole paper and mark only that question. You can hold {MAX_ACTIVE} at once; a question you
@@ -238,6 +242,7 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
   const [lost, setLost] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [moving, setMoving] = useState(false);
 
   const onLost = useCallback((e: unknown) => {
     if (isApiError(e) && e.code === "CLAIM_LOST") { setLost(lostMessage((e.details as { reason?: string } | undefined)?.reason)); return true; }
@@ -327,12 +332,25 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
           {live && (
             <button type="button" className={`${btnSecondary} w-full`} onClick={() => setConfirmRelease(true)} data-testid="qm-release">Give this question back</button>
           )}
+          {live && (
+            <button type="button" className="w-full text-sm font-semibold text-[#00428C] underline-offset-2 hover:underline" onClick={() => setMoving(true)} data-testid="qm-move">
+              Wrong test? Move this paper
+            </button>
+          )}
           <button type="button" className={`${btnSecondary} w-full`} disabled={next.isPending} onClick={() => next.mutate()} data-testid="qm-next">
             {next.isPending ? "Finding the next question…" : <>Next question <ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           {live && t.lockExpiresAt && <p className="text-xs text-gray-600">Held for you until {formatDateTime(t.lockExpiresAt)} (renewed while this page is open).</p>}
         </aside>
       </div>
+      {moving && (
+        <MovePaperDialog code={t.code} refName={t.ref} onClose={() => setMoving(false)}
+          onMoved={async (message) => {
+            qc.setQueryData(["qm-moved"], message);
+            await qc.invalidateQueries({ queryKey: queryKeys.tests.qmQueue() });
+            router.push("/mentor/marking");
+          }} />
+      )}
       {confirmRelease && (
         <ConfirmDialog title="Give this question back?" body="Another coach can then take it. Your draft is not passed on: whoever takes it starts with empty marks."
           confirmLabel="Give back" onClose={() => setConfirmRelease(false)}

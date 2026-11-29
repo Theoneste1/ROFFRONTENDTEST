@@ -183,6 +183,16 @@ const T = (code: string, ref: string) => `/marking/tasks/${enc(code)}/${enc(ref)
 const Q = (testId: string) => `/admin/tests/${enc(testId)}/question-marking`;
 const K = (testId: string, taskId: string) => `${Q(testId)}/tasks/${enc(taskId)}`;
 
+/** GET /marking/tasks/:code/:ref/move (blind: nothing about the student). */
+export interface PaperMoveOptions {
+  code: string;
+  current: { test: { id: string; title: string; testLevel: string }; subject: { name: string }; level: string | null };
+  levels: Array<{ code: string; name: string }>;
+  destinations: Array<{ id: string; title: string; testLevel: string; subject: { name: string }; available: boolean; problem: string | null }>;
+  /** Why it cannot move now (marking started), or null. */
+  blocked: string | null;
+}
+
 export const coachQmApi = {
   queue: (f: { view?: CoachView; testId?: string; question?: number; page?: number; limit?: number } = {}) =>
     api<CoachQueue>("/marking/tasks", { query: { ...f } }),
@@ -195,6 +205,11 @@ export const coachQmApi = {
   save: (code: string, ref: string, body: MarksBody) => api<CoachTaskDetail>(`${T(code, ref)}/marks`, { method: "PUT", body }),
   submit: (code: string, ref: string, body: MarksBody) => api<CoachTaskDetail>(`${T(code, ref)}/submit`, { method: "POST", body }),
   release: (code: string, ref: string) => api<{ released: true }>(`${T(code, ref)}/release`, { method: "POST" }),
+  /** A paper sent to the wrong test (owner 2026-11-29): where it can go, and whether it can move now. */
+  moveOptions: (code: string, ref: string) => api<PaperMoveOptions>(`${T(code, ref)}/move`),
+  /** Move it before it is marked; it leaves the coach's list. */
+  move: (code: string, ref: string, body: { testId: string; level: string; reason: string }) =>
+    api<{ moved: true; code: string; to: { testTitle: string; subjectName: string; level: string }; removedQuestions: number; message: string }>(`${T(code, ref)}/move`, { method: "POST", body }),
 };
 
 export const staffQmApi = {
