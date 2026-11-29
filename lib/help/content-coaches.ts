@@ -69,6 +69,13 @@ const archivedMarks: HelpTopic = {
   steps: ["Search by paper code, student, coach or test.", "Download CSV to keep or share the list."],
 };
 
+const archiveTests: HelpTopic = {
+  id: "archive-tests", paths: ["/mentor/archive-tests"], title: "Archive tests",
+  summary: "Archive duplicate or unused tests of your subjects: hidden from students, marking and the move-a-paper choices, and closed to new answers. Nothing is deleted; they can be restored.",
+  steps: ["Find the test under Active tests and click Archive.", "Give the reason (kept in the audit log) and confirm.", "To bring a test back, open Archived tests and click Restore."],
+  tips: ["Only a test with no submitted answers can be archived: move its papers to the right test first with \"Wrong test? Move this paper\"."],
+};
+
 const questionMarking: HelpTopic = {
   id: "coach-question-marking", paths: ["/mentor/marking/q"], title: "Marking one question",
   summary: "On question-marked tests you mark one question of a paper at a time. You see the whole paper, and you are told which question to mark.",
@@ -105,7 +112,7 @@ export const COACH_GUIDE: RoleGuide = {
   role: "COACH",
   audience: "Coaches",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
-  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, coachStudents, coachResults, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
+  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachStudents, coachResults, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
 };
 
 const programme: HelpTopic = {
@@ -141,6 +148,7 @@ const markingOverview: HelpTopic = {
   steps: ["Choose a test to follow it.", "Open a paper waiting for approval to review it.", "Look at the coaches' workload before you distribute more papers."],
 };
 
+
 const testReports: HelpTopic = {
   id: "hc-test-reports", paths: ["/mentor/test-reports"], title: "Test reports",
   summary: "Published tests with their submissions, approved results and figures.",
@@ -153,6 +161,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };

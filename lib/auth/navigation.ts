@@ -124,6 +124,10 @@ export const TEACHER_TESTS: NavItem = { href: "/teacher/tests", label: "Tests", 
  */
 export const MENTOR_MARKING: NavItem = { href: "/mentor/marking", label: "Marking", permission: "tests.mark" };
 
+/** Archive tests (owner 2026-11-29): Administrators any test (tests.manage); Coaches and Head Coaches their subjects (tests.mark). */
+export const ADMIN_ARCHIVE_TESTS: NavItem = { href: "/admin/archive-tests", label: "Archive tests", permission: "tests.manage" };
+export const MENTOR_ARCHIVE_TESTS: NavItem = { href: "/mentor/archive-tests", label: "Archive tests", permission: "tests.mark" };
+
 /** Archived marks (owner 2026-11-29): marks removed when a paper moved to its right test; Administrators and Head Coaches. */
 export const ADMIN_ARCHIVED_MARKS: NavItem = { href: "/admin/archived-marks", label: "Archived marks", permission: "tests.view" };
 export const MENTOR_ARCHIVED_MARKS: NavItem = { href: "/mentor/archived-marks", label: "Archived marks", permission: "tests.view" };
