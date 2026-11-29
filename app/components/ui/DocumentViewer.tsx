@@ -42,6 +42,14 @@ function cleanHtml(html: string): string {
   return root.innerHTML;
 }
 
+/** The kind of a downloaded file: the type the caller gave, unless it was generic; then the download's own type and name. */
+function kindOf(file: ViewerFile, d: DownloadedFile) {
+  const generic = !file.mimeType || file.mimeType === "application/octet-stream";
+  const mime = generic && d.blob.type && d.blob.type !== "application/octet-stream" ? d.blob.type : file.mimeType;
+  const name = generic && d.filename ? d.filename : file.name;
+  return documentKind(mime, name, d.blob.size || file.size);
+}
+
 export default function DocumentViewer({ file, fetchFile, onClose, canDownload = true }: {
   file: ViewerFile;
   fetchFile: () => Promise<DownloadedFile>;
@@ -57,7 +65,9 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [full, setFull] = useState(false);
-  const kind = documentKind(file.mimeType, file.name, file.size);
+  // Hotfix 2026-11-29: a caller may not know the type (the question paper and the marking guide are passed as
+  // application/octet-stream without an extension): once downloaded, the file's REAL type and name decide.
+  const kind = data ? kindOf(file, data) : documentKind(file.mimeType, file.name, file.size);
   const url = useMemo(() => (data && (kind === "pdf" || kind === "image") ? URL.createObjectURL(data.blob) : null), [data, kind]);
 
   // Fetch once (through the API, with the viewer's permissions); convert what needs converting.
@@ -68,8 +78,9 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
         const d = await fetchFile();
         if (!live) return;
         setData(d);
-        if (kind === "text") setText(await d.blob.text());
-        if (kind === "docx") {
+        const k = kindOf(file, d);
+        if (k === "text") setText(await d.blob.text());
+        if (k === "docx") {
           const mammoth = await import("mammoth");
           const r = await mammoth.convertToHtml({ arrayBuffer: await d.blob.arrayBuffer() });
           if (live) setHtml(cleanHtml(r.value));
