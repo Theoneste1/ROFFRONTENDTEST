@@ -430,7 +430,7 @@ function MarksForm({ task, live, onSaved, onError }: {
       )}
       <div>
         <label htmlFor={`${id}-marks`} className={labelCls}>Marks (out of {max})</label>
-        <input id={`${id}-marks`} inputMode="numeric" className={`${inputCls} ${fieldError ? inputBad : inputOk}`} value={marks}
+        <input id={`${id}-marks`} inputMode="decimal" className={`${inputCls} ${fieldError ? inputBad : inputOk}`} value={marks}
           onChange={(e) => setMarks(e.target.value)} aria-invalid={!!fieldError} aria-describedby={fieldError ? `${id}-marks-err` : undefined} data-testid="qm-marks" />
         {fieldError && <p id={`${id}-marks-err`} className="mt-1 text-sm text-red-700">{fieldError}</p>}
       </div>

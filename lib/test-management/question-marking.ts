@@ -8,6 +8,7 @@
 import type { Permission } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
 import type { AssessmentStatus, CoachTaskState, CoachView, LostReason, MarkingMode, TaskStatus } from "../api/question-marking";
+import { parseMarksText } from "./marks";
 
 export const TESTS_MARK: Permission = "tests.mark";
 export const TESTS_MANAGE: Permission = "tests.manage";
@@ -124,12 +125,11 @@ export const MODE_LABEL: Record<MarkingMode, string> = { PAPER: "By paper", QUES
 
 // ── Marks of one question ───────────────────────────────────────────────────────────────────────────────────────────
 
-/** "" → null (not marked yet); a whole number 0…max → the number; anything else → an error in plain words. */
+/** "" → null (not marked yet); 0…max with at most two decimals ("7.25", "7,25") → the number; else an error in plain words. */
 export function parseQuestionMarks(text: string, max: number): { ok: true; marks: number | null } | { ok: false; error: string } {
-  const t = text.trim();
-  if (t === "") return { ok: true, marks: null };
-  if (!/^\d+$/.test(t)) return { ok: false, error: `Enter a whole number from 0 to ${max}.` };
-  const n = Number(t);
+  const n = parseMarksText(text);
+  if (n === null) return { ok: true, marks: null };
+  if (Number.isNaN(n)) return { ok: false, error: `Enter marks from 0 to ${max}, with at most two decimals (for example 7.25).` };
   if (n > max) return { ok: false, error: `This question is out of ${max}. Enter ${max} or less.` };
   return { ok: true, marks: n };
 }

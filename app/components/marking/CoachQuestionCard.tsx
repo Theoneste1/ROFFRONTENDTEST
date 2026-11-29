@@ -73,7 +73,7 @@ export function CoachQuestionCard({
           <label htmlFor={`${idBase}-m`} className="block text-xs font-semibold text-gray-700">Marks (of {q.maxMarks})</label>
           <input
             id={`${idBase}-m`}
-            inputMode="numeric"
+            inputMode="decimal"
             className={`${inputCls} ${error ? inputBad : inputOk}`}
             value={marks}
             disabled={disabled}

@@ -667,7 +667,7 @@ function AdjustFields({ d, marks, setMarks, errors }: { d: ReviewDetail; marks: 
       {d.test.questions.length === 0 ? (
         <div className="max-w-[12rem]">
           <label htmlFor={`${ids}-total`} className={labelCls}>Total (of {d.test.maxMarks})</label>
-          <input id={`${ids}-total`} inputMode="numeric" className={`${inputCls} ${errors.total ? inputBad : inputOk}`} value={marks.total}
+          <input id={`${ids}-total`} inputMode="decimal" className={`${inputCls} ${errors.total ? inputBad : inputOk}`} value={marks.total}
             onChange={(e) => setMarks((m) => ({ ...m, total: e.target.value }))} aria-invalid={!!errors.total} />
           {errors.total && <p className="mt-1 text-xs text-red-700">{errors.total}</p>}
         </div>
@@ -677,7 +677,7 @@ function AdjustFields({ d, marks, setMarks, errors }: { d: ReviewDetail; marks: 
         return (
           <div key={q.id} className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${ids}-${q.id}`} className="w-40 text-sm text-slate-800">Question {q.order} (of {q.maxMarks})</label>
-            <input id={`${ids}-${q.id}`} inputMode="numeric" className={`${inputCls} ${errors[k] ? inputBad : inputOk} max-w-[7rem]`} value={v.marks}
+            <input id={`${ids}-${q.id}`} inputMode="decimal" className={`${inputCls} ${errors[k] ? inputBad : inputOk} max-w-[7rem]`} value={v.marks}
               onChange={(e) => setMarks((m) => ({ ...m, scores: { ...m.scores, [q.id]: { ...v, marks: e.target.value } } }))}
               aria-invalid={!!errors[k]} data-testid={`adjust-q${q.order}`} />
             {errors[k] && <span className="text-xs text-red-700">{errors[k]}</span>}

@@ -46,9 +46,9 @@ test("the marking pages: loading, unsupported, error, forbidden, visible", () =>
   assert.equal(markingPageMode({ ...base, can: can(TESTS_REVIEW) }), "forbidden");
 });
 
-test("whole marks only: parseWhole", () => {
-  assert.deepEqual(["", " ", "0", "7", " 12 "].map(parseWhole), [null, null, 0, 7, 12]);
-  for (const bad of ["2.5", "-1", "x", "1e2", "3/4"]) assert.ok(Number.isNaN(parseWhole(bad)), bad);
+test("marks with at most two decimals (owner 2026-11-29): parseWhole", () => {
+  assert.deepEqual(["", " ", "0", "7", " 12 ", "2.5", "7,25", ".5"].map(parseWhole), [null, null, 0, 7, 12, 2.5, 7.25, 0.5]);
+  for (const bad of ["2.125", "-1", "x", "1e2", "3/4", "1.", "1,2,3"]) assert.ok(Number.isNaN(parseWhole(bad)), bad);
 });
 
 test("the marks form: drafts may be partial; submitting needs every question; never above a maximum", () => {
@@ -56,8 +56,8 @@ test("the marks form: drafts may be partial; submitting needs every question; ne
   assert.deepEqual(d, { scores: { q1: { marks: "", comment: "" }, q2: { marks: "", comment: "" } }, total: "", comment: "" });
   assert.deepEqual(marksProblems(Q, 20, d, false), {});
   assert.deepEqual(marksProblems(Q, 20, d, true), { "q:q1": "Give the marks.", "q:q2": "Give the marks." });
-  const bad = { ...d, scores: { q1: { marks: "6", comment: "" }, q2: { marks: "2.5", comment: "" } } };
-  assert.deepEqual(marksProblems(Q, 20, bad, false), { "q:q1": "At most 5.", "q:q2": "Whole marks only (0 or more)." });
+  const bad = { ...d, scores: { q1: { marks: "6", comment: "" }, q2: { marks: "2.555", comment: "" } } };
+  assert.deepEqual(marksProblems(Q, 20, bad, false), { "q:q1": "At most 5.", "q:q2": "Use numbers from 0 with at most two decimals (for example 7.25)." });
   const ok = { ...d, scores: { q1: { marks: "4", comment: " neat " }, q2: { marks: "", comment: "" } }, comment: " Good " };
   assert.equal(draftTotal(Q, ok), 4);
   assert.deepEqual(marksBody(Q, ok), { scores: [{ questionId: "q1", marks: 4, comment: "neat" }], comment: "Good" });
@@ -94,6 +94,8 @@ test("the even-share preview and labels", () => {
   assert.equal(evenShareText(3, 1), "1 coach: 3 each");
   assert.equal(marksText(null, 20), "—");
   assert.equal(marksText(17, 20), "17 / 20");
+  assert.equal(marksText(16.75, 20), "16.75 / 20");
+  assert.equal(marksText(16.5, 20), "16.5 / 20");
   assert.deepEqual(Object.keys(QUEUE_BADGE), ["NOT_STARTED", "IN_PROGRESS", "MARKED"]);
   // Every status has a badge; the review filter offers every status (Published since Phase 4: published results can be
   // unlocked — G6 withdrawal).
