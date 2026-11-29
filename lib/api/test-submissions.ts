@@ -449,7 +449,17 @@ export interface ReassignHistoryEntry {
   reason: string | null;
 }
 
+/** Reassign many answers at once (owner 2026-11-28): each as Reassign on its own; dryRun checks only. */
+export interface ReassignManyInput { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean }
+export interface ReassignManyResult {
+  dryRun: boolean;
+  ready: number;
+  ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean }>;
+  skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }>;
+}
+
 export const submissionReassignmentApi = {
+  reassignMany: (body: ReassignManyInput) => api<ReassignManyResult>("/admin/test-submissions/reassign", { method: "POST", body }),
   search: (f: ReassignableFilters = {}) => api<Page<ReassignableRow>>("/admin/test-submissions", { query: { ...f } }),
   options: (testId: string, submissionId: string) => api<ReassignOptions>(`${A(testId)}/submissions/${enc(submissionId)}/reassignment`),
   reassign: (testId: string, submissionId: string, body: ReassignInput) =>
