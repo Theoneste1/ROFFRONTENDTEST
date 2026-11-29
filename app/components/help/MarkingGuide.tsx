@@ -29,7 +29,7 @@ const COACH: Step[] = [
     body: <>In the menu, open <b>Marking</b>. <b>To mark</b> lists the questions you can take: each row is one question of one paper, shown by its paper code. Press <b>Take</b>. You can hold 3 questions at once; a question you leave for more than 30 minutes goes back to the list.</> },
   { title: "Read the whole paper, mark only your question", img: "c-02-marking-one-question", w: 1440, h: 1367, alt: "Marking Question 1 of 2: the whole paper on the left, the marks on the right", caption: "The student's name is never shown.",
     body: <>On the left: the whole answer paper (typed answer and every page; zoom 75% to 150% or Fit). On the right: <b>your question</b> and its maximum. Choose a mark with the number buttons or type it, add a comment if you wish, then <b>Save draft</b> or <b>Submit this question</b>.</> },
-  { title: "A mark above the maximum is refused", img: "c-03-marks-above-maximum", w: 1440, h: 1000, alt: "Message: This question is out of 5. Enter 5 or less.", caption: "Marks are whole numbers from 0 to the maximum.",
+  { title: "A mark above the maximum is refused", img: "c-03-marks-above-maximum", w: 1440, h: 1000, alt: "Message: This question is out of 5. Enter 5 or less.", caption: "Marks go from 0 to the maximum, with at most two decimals (for example 7.25).",
     body: <>The page says what to do, for example “This question is out of 5. Enter 5 or less.”</> },
   { title: "Submit", img: "c-05-submitted", w: 1440, h: 1000, alt: "Message: Submitted. This question goes to the Head Coach.", caption: "Submitted: it goes to the Head Coach.",
     body: <><b>Save draft</b> keeps your marks while you hold the question. <b>Submit this question</b> sends them to the Head Coach; the question leaves your “To mark” list.</> },
@@ -136,7 +136,7 @@ export default function MarkingGuide({ guidePath }: { guidePath: string }) {
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
               <li>Opens <b>Marking</b> and takes a question from <b>To mark</b>.</li>
               <li>Sees the whole answer paper by its code only: never the student&apos;s name or school.</li>
-              <li>Gives whole marks for that question only, with an optional comment.</li>
+              <li>Gives marks for that question only (up to two decimals, for example 7.25), with an optional comment.</li>
               <li>Saves a draft or submits; the question then goes to the Head Coach.</li>
               <li>Corrects a question the Head Coach returns.</li>
               <li>Can give a question back if they cannot mark it.</li>

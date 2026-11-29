@@ -570,7 +570,7 @@ function DecideDialog({ detail, testId, onClose, run }: { detail: StaffTaskDetai
           <label className="flex items-center gap-2"><input type="radio" name="src" checked={source === "FIRST"} onChange={() => setSource("FIRST")} /> First marking: {firstA?.marks ?? "—"} / {max} ({name(firstA?.marker)})</label>
           <label className="flex items-center gap-2"><input type="radio" name="src" checked={source === "SECOND"} onChange={() => setSource("SECOND")} /> Second assessment: {secondA?.marks ?? "—"} / {max} ({name(secondA?.marker)})</label>
           <label className="flex items-center gap-2"><input type="radio" name="src" checked={source === "ADJUSTED"} onChange={() => setSource("ADJUSTED")} data-testid="qm-decide-adjusted" /> Other marks:</label>
-          {source === "ADJUSTED" && <input inputMode="numeric" className={`${inputCls} ${inputOk} w-28`} value={marks} onChange={(e) => setMarks(e.target.value)} aria-label={`Marks out of ${max}`} data-testid="qm-decide-marks" />}
+          {source === "ADJUSTED" && <input inputMode="decimal" className={`${inputCls} ${inputOk} w-28`} value={marks} onChange={(e) => setMarks(e.target.value)} aria-label={`Marks out of ${max}`} data-testid="qm-decide-marks" />}
         </fieldset>
         <ReasonField value={reason} onChange={setReason} error={err} />
         <div className="flex justify-end gap-2"><button type="button" className={btnSecondary} onClick={onClose}>Cancel</button><button type="submit" className={btnPrimary} data-testid="qm-decide-confirm">Decide</button></div>

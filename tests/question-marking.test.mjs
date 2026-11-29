@@ -37,7 +37,10 @@ test("marks of one question: empty is not marked; whole numbers 0..max; anything
   assert.deepEqual(parseQuestionMarks(" 0 ", 5), { ok: true, marks: 0 });
   assert.deepEqual(parseQuestionMarks("5", 5), { ok: true, marks: 5 });
   assert.match(parseQuestionMarks("6", 5).error, /out of 5\. Enter 5 or less/);
-  for (const bad of ["-1", "2.5", "abc", "1e2", "+3"]) assert.match(parseQuestionMarks(bad, 5).error, /whole number from 0 to 5/, bad);
+  assert.deepEqual(parseQuestionMarks("2.5", 5), { ok: true, marks: 2.5 });   // two decimals (owner 2026-11-29)
+  assert.deepEqual(parseQuestionMarks("4,25", 5), { ok: true, marks: 4.25 });
+  assert.match(parseQuestionMarks("5.01", 5).error, /out of 5\. Enter 5 or less/);
+  for (const bad of ["-1", "2.125", "abc", "1e2", "+3"]) assert.match(parseQuestionMarks(bad, 5).error, /from 0 to 5, with at most two decimals/, bad);
   assert.equal(submitProblem(null, ""), "Enter the marks for this question before submitting.");
   assert.equal(submitProblem(0, ""), null);
   assert.match(submitProblem(3, "x".repeat(2001)), /2000 characters/);
