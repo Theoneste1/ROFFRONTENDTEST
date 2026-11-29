@@ -8,6 +8,7 @@ import type { Permission } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
 import type { SubmissionStatus } from "../api/test-submissions";
 import type { MarkingKind, MarkingStatus, MarksBody, QueueState, ReviewAction, ScoreValue } from "../api/test-marking";
+import { MARKS_RULE, formatMarks, parseMarksText, sumMarks } from "./marks";
 
 export const TESTS_DISTRIBUTE: Permission = "tests.distribute";
 export const TESTS_REVIEW: Permission = "tests.review";
@@ -160,7 +161,7 @@ export function evenShareText(submissions: number, coaches: number): string {
   return low === high ? `${who}: ${low} each` : `${who}: ${low} or ${high} each`;
 }
 
-// ── Marks (G7: whole numbers; never above the maxima) ─────────────────────────
+// ── Marks (G7; owner 2026-11-29: up to two decimals; never above the maxima) ─────────────────────────
 
 export interface QuestionMax { id: string; order: number; maxMarks: number }
 
@@ -171,11 +172,9 @@ export interface MarksDraft {
   comment: string;
 }
 
-/** "" → null (not marked yet); "7" → 7; anything else (2.5, -1, "x") → NaN. */
+/** "" → null (not marked yet); "7" → 7; "7.25" or "7,25" → 7.25; anything else (7.125, -1, "x") → NaN. */
 export function parseWhole(text: string): number | null {
-  const t = text.trim();
-  if (t === "") return null;
-  return /^\d+$/.test(t) ? Number(t) : Number.NaN;
+  return parseMarksText(text);
 }
 
 export function draftFrom(questions: readonly QuestionMax[], marking: { scores: ScoreValue[]; totalMarks: number | null; comment: string | null } | null): MarksDraft {
@@ -199,7 +198,7 @@ export function marksProblems(questions: readonly QuestionMax[], testMax: number
   const check = (key: string, text: string, max: number) => {
     const v = parseWhole(text);
     if (v === null) { if (forSubmit) out[key] = "Give the marks."; return; }
-    if (Number.isNaN(v)) out[key] = "Whole marks only (0 or more).";
+    if (Number.isNaN(v)) out[key] = MARKS_RULE;
     else if (v > max) out[key] = `At most ${max}.`;
   };
   if (questions.length === 0) check("total", d.total, testMax);
@@ -218,7 +217,7 @@ export function draftTotal(questions: readonly QuestionMax[], d: MarksDraft): nu
     return v === null || Number.isNaN(v) ? null : v;
   }
   const given = questions.map((q) => parseWhole(d.scores[q.id]?.marks ?? "")).filter((v): v is number => v !== null && !Number.isNaN(v));
-  return given.length ? given.reduce((a, b) => a + b, 0) : null;
+  return given.length ? sumMarks(given) : null;
 }
 
 /** The request body of a valid form (questions that have marks or a comment; or the total). */
@@ -239,7 +238,7 @@ export function reasonProblem(text: string, max = REASON_MAX): string | null {
   return null;
 }
 
-/** "17 / 20" or "—". */
+/** "17 / 20", "16.75 / 20" or "—". */
 export function marksText(total: number | null | undefined, max: number): string {
-  return total == null ? "—" : `${total} / ${max}`;
+  return total == null ? "—" : `${formatMarks(total)} / ${max}`;
 }

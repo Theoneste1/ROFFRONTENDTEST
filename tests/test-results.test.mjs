@@ -93,8 +93,8 @@ test("rankings: competition ranks shown as =n for ties within the same group; gr
 test("report helpers: bars relative to the largest band; numbers; exports; test page links", () => {
   assert.deepEqual(barWidths([0, 2, 1, 4]), [0, 50, 25, 100]);
   assert.deepEqual(barWidths([0, 0]), [0, 0]);
-  assert.deepEqual([statText(null), statText(17), statText(16.333)], ["—", "17", "16.33"]);
-  assert.deepEqual([scoreText(null, 20), scoreText(17, 20)], ["—", "17 / 20"]);
+  assert.deepEqual([statText(null), statText(17), statText(16.333), statText(16.5)], ["—", "17", "16.33", "16.5"]);
+  assert.deepEqual([scoreText(null, 20), scoreText(17, 20), scoreText(7.25, 10)], ["—", "17 / 20", "7.25 / 10"]);
   assert.deepEqual(EXPORTS.map((x) => x.type), ["results", "schools", "divisions", "questions"]);
   assert.equal(testPageOf("admin", "t1", "results"), "/admin/tests/t1?tab=results");
   assert.equal(testPageOf("mentor", "t1"), "/mentor/tests/t1");

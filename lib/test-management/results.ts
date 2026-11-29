@@ -7,6 +7,7 @@
 import type { Permission } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
 import type { ExportType, PreviewWarning, RankingBy, RankingDivision, RankingRow } from "../api/test-results";
+import { formatMarks } from "./marks";
 
 export const TESTS_PUBLISH_RESULTS: Permission = "tests.publishResults";
 export const TESTS_OVERRIDE_PUBLICATION: Permission = "tests.overridePublication";
@@ -109,14 +110,14 @@ export function barWidths(counts: readonly number[]): number[] {
   return counts.map((c) => (max === 0 ? 0 : Math.round((c / max) * 100)));
 }
 
-/** "16.33" / "—". */
+/** "16.33" / "16.5" / "17" / "—" (two decimals at most, never "16.50"). */
 export function statText(n: number | null | undefined): string {
-  return n === null || n === undefined ? "—" : Number.isInteger(n) ? String(n) : n.toFixed(2);
+  return formatMarks(n);
 }
 
 /** "17 / 20" or "—". */
 export function scoreText(marks: number | null | undefined, max: number): string {
-  return marks === null || marks === undefined ? "—" : `${marks} / ${max}`;
+  return marks === null || marks === undefined ? "—" : `${formatMarks(marks)} / ${max}`;
 }
 
 export const EXPORTS: ReadonlyArray<{ type: ExportType; label: string }> = [

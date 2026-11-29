@@ -540,7 +540,7 @@ function MarksForm({ s }: { s: MarkerSubmission }) {
           {questions.length === 0 ? (
             <div className="max-w-[12rem]">
               <label htmlFor={`${ids}-total`} className={labelCls}>Total marks (of {s.test.maxMarks})</label>
-              <input id={`${ids}-total`} inputMode="numeric" className={`${inputCls} ${errors.total ? inputBad : inputOk}`} value={d.total} disabled={disabled}
+              <input id={`${ids}-total`} inputMode="decimal" className={`${inputCls} ${errors.total ? inputBad : inputOk}`} value={d.total} disabled={disabled}
                 onChange={(e) => setD((x) => ({ ...x, total: e.target.value }))} aria-invalid={!!errors.total} aria-describedby={errors.total ? `${ids}-total-e` : undefined}
                 data-testid="total-marks" />
               {errors.total && <p id={`${ids}-total-e`} className="mt-1 text-xs font-semibold text-red-700">{errors.total === MISSING_MARKS ? "Not marked yet" : errors.total}</p>}
