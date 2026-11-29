@@ -4,7 +4,7 @@
  * Who may use a report (owner 2026-11-28): people, roles and schools (a school = its teachers with an active
  * assignment), each "View only", "View and download" or "View, download and edit", with an optional end date; saved
  * together. Every grant ever given stays listed: Active, Expired or Revoked (the last two greyed, as history); "Revoke"
- * takes an active one away at once. Never students; a submission report never Coaches (blind marking). The "Access
+ * takes an active one away at once. Never students; (since 2026-11-29 Coaches too: blind marking off). The "Access
  * log" tab lists every view, download and change of access. The backend checks everything again and records it.
  */
 import { useEffect, useState } from "react";
@@ -113,7 +113,7 @@ function Editor({ reportId, view, onClose }: { reportId: string; view: ReportGra
   return (
     <>
       {blind && (
-        <div className="mb-4"><Alert tone="info"><span data-testid="share-blind-note">Submission reports are never shared with Coaches (blind marking) or students. Teachers see only their own schools&apos; students.</span></Alert></div>
+        <div className="mb-4"><Alert tone="info"><span data-testid="share-blind-note">Submission reports are never shared with students. Coaches see only their own subjects&apos; answers; Teachers only their own schools&apos; students.</span></Alert></div>
       )}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -142,7 +142,7 @@ function Editor({ reportId, view, onClose }: { reportId: string; view: ReportGra
                   </button>
                 </li>
               ))}
-              {people.length === 0 && <li className="px-3 py-1.5 text-xs text-gray-600">{blind ? "No account matches that may see this report (never Coaches or students)." : "No staff account matches. Reports are never shared with students."}</li>}
+              {people.length === 0 && <li className="px-3 py-1.5 text-xs text-gray-600">{blind ? "No account matches that may see this report (never students)." : "No staff account matches. Reports are never shared with students."}</li>}
             </ul>
           )}
         </div>
