@@ -77,11 +77,12 @@ test("a student's Olympiad level: photo, set by hand with history, shown on the 
   await expect(header).not.toContainText("Official directory");
 });
 
-test("another student sees the basic profile, without the account status", async ({ page }) => {
+test("another student sees the basic profile with the username only (owner 2026-11-29), without the account status", async ({ page }) => {
   await signIn(page, "student");
   await page.goto(`/student/profiles/${studentId}`);
   const header = page.getByTestId("student-profile-header");
-  await expect(header.getByTestId("profile-name")).toContainText(studentFirst);
+  await expect(header.getByTestId("profile-name")).toHaveText(`@${studentUser}`);
+  await expect(header).not.toContainText(studentFirst);
   await expect(header.getByTestId("profile-photo")).toHaveAttribute("data-avatar", "generated");
   await expect(header.getByTestId("profile-status")).toHaveCount(0);
   await expect(page.getByTestId("olympiad-level-card")).toHaveCount(0);

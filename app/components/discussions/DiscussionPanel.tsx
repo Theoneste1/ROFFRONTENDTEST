@@ -19,6 +19,8 @@ import { useSession } from "@/lib/auth/session";
 import { errorMessage } from "@/lib/api/errors";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { roleLabel } from "@/lib/auth/roles";
+import Link from "next/link";
+import { studentProfileHref } from "@/lib/accounts/student-overview";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { ConfirmDialog } from "@/app/admin/components/adminUi";
 
@@ -367,7 +369,9 @@ function CommentCard({
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-gray-900 text-sm">{deleted ? "Deleted" : personName(comment.author)}</span>
+              {!deleted && comment.author!.role === "STUDENT" && ["STUDENT", "ADMIN", "SUPER_ADMIN"].includes(user?.role ?? "") && studentProfileHref(user?.role, comment.author!.id)
+                ? <Link href={studentProfileHref(user?.role, comment.author!.id)!} className="font-bold text-gray-900 text-sm hover:underline" data-testid="discussion-author-link">{personName(comment.author)}</Link>
+                : <span className="font-bold text-gray-900 text-sm">{deleted ? "Deleted" : personName(comment.author)}</span>}
               {!deleted && comment.author!.role !== "STUDENT" && (
                 <span className="bg-brand-50 text-brand-500 text-[11px] font-semibold px-2 py-0.5 rounded-md">{roleLabel(comment.author!.role)}</span>
               )}
