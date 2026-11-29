@@ -151,6 +151,10 @@ export const TEACHER_RESULTS: NavItem = { href: "/teacher/results", label: "Resu
 export const ADMIN_TEST_REPORTS: NavItem = { href: "/admin/test-reports", label: "Test reports", permission: "tests.viewResults" };
 export const MENTOR_TEST_REPORTS: NavItem = { href: "/mentor/test-reports", label: "Test reports", permission: "tests.viewResults" };
 
+/** Programme marks reports (owner 2026-11-29): question-by-question marks for Mathematics, Physics or Computing (tests.viewResults). */
+export const ADMIN_MARKS_REPORTS: NavItem = { href: "/admin/marks-reports", label: "Marks reports", permission: "tests.viewResults" };
+export const MENTOR_MARKS_REPORTS: NavItem = { href: "/mentor/marks-reports", label: "Marks reports", permission: "tests.viewResults" };
+
 /**
  * Subscribers (news mailing list and mailings; capability `subscribers`, owner 2026-11-23). Separately gated like the items
  * above: the backend feature AND the known subscribers.manage (lib/subscribers/rules.ts → subscribersNavVisible).

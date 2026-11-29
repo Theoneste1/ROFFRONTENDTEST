@@ -1,0 +1,78 @@
+/**
+ * Programme marks reports (owner 2026-11-29): Mathematics, Physics and Computing, each on its own. The server computes
+ * everything (the same rules for the preview, Excel and PDF); this file only carries the data.
+ *   GET  /admin/marks-reports/options[?programmeId]   POST /admin/marks-reports/report   POST /admin/marks-reports/export
+ *   GET/POST /admin/marks-reports/templates            PUT/DELETE /admin/marks-reports/templates/:id
+ */
+import { api, apiBlob, type DownloadedFile } from "@/lib/api/client";
+
+export type QuestionState = "NOT_ASSIGNED" | "AWAITING_MARKING" | "IN_PROGRESS" | "SUBMITTED_FOR_REVIEW" | "RETURNED" | "APPROVED";
+export type PaperProgress = "COMPLETE" | "IN_PROGRESS" | "NOT_STARTED";
+
+export interface MarksProgramme { id: string; code: string; name: string }
+export interface MarksColumn { key: string; label: string }
+export interface MarksTestOption {
+  id: string; title: string; level: string; levelLabel: string | null; markingMode: "PAPER" | "QUESTION"; status: string;
+  opensAt: string; closesAt: string; maxMarks: number; submitted: number; questions: Array<{ order: number; maxMarks: number }>;
+}
+export interface MarksTemplate {
+  id: string; name: string; description: string | null; programmeId: string | null; columns: string[];
+  options: { showStatus?: boolean; showDetails?: boolean }; createdBy: string | null; updatedAt: string; canEdit: boolean;
+}
+export interface MarksOptions {
+  programmes: MarksProgramme[]; columns: MarksColumn[]; defaultColumns: string[];
+  programme?: MarksProgramme; tests?: MarksTestOption[];
+  levels?: Array<{ value: string; label: string | null }>;
+  schools?: Array<{ id: string; name: string; code: string | null; district: string | null }>;
+  districts?: string[]; students?: Array<{ id: string; name: string }>; templates?: MarksTemplate[];
+}
+export interface MarksFilters {
+  level?: string; schoolId?: string; district?: string; studentId?: string; submissionStatus?: string; markingProgress?: PaperProgress;
+}
+export interface MarksRequest {
+  programmeId: string; testIds: string[]; filters?: MarksFilters; columns?: string[];
+  options?: { showStatus?: boolean; showDetails?: boolean }; page?: number; limit?: number;
+}
+export interface Proposal { marks: number | null; by: string | null; status: string }
+export interface MarksRow {
+  submissionId: string; paperCode: string; testId: string; studentId: string;
+  info: Record<string, string | null>;
+  cells: Array<{ state: QuestionState; stateLabel: string; approved: number | null; text: string }>;
+  total: number | null; totalText: string; progress: PaperProgress; progressLabel: string;
+  details?: Array<{ order: number; first: Proposal | null; second: Proposal | null; headCoach: { marks: number; by: string | null; how: string } | null; final: number | null }>;
+}
+export interface QuestionAnalysis {
+  order: number; prompt: string; maxMarks: number; submitted: number; approved: number; awaiting: number;
+  average: number | null; highest: number | null; lowest: number | null;
+  zeroCount: number; zeroPercent: number | null; fullCount: number; fullPercent: number | null;
+}
+export interface GroupSummary { group: string; students: number; fullyMarked: number; averageTotal: number | null }
+export interface MarksReport {
+  header: {
+    programme: MarksProgramme;
+    tests: Array<{ id: string; title: string; level: string | null; markingMode: string; opensAt: string; closesAt: string }>;
+    period: { from: string; to: string };
+  };
+  columns: MarksColumn[];
+  questions: Array<{ order: number; maxMarks: number; label: string }>;
+  rows: MarksRow[];
+  analysis: QuestionAnalysis[];
+  summary: {
+    submitted: number; schools: number; fullyMarked: number; awaiting: number; maxTotal: number;
+    distribution: Array<{ band: string; students: number }>; bySchool: GroupSummary[]; byLevel: GroupSummary[]; population: string;
+  };
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+const R = "/admin/marks-reports";
+
+export const marksReportsApi = {
+  options: (programmeId?: string) => api<MarksOptions>(`${R}/options`, { query: { programmeId } }),
+  report: (body: MarksRequest) => api<MarksReport>(`${R}/report`, { method: "POST", body }),
+  export: (body: MarksRequest & { format: "xlsx" | "pdf"; submissionId?: string }): Promise<DownloadedFile> =>
+    apiBlob(`${R}/export`, { method: "POST", body }, body.format === "pdf" ? "marks-report.pdf" : "marks-report.xlsx"),
+  templates: (programmeId: string) => api<MarksTemplate[]>(`${R}/templates`, { query: { programmeId } }),
+  saveTemplate: (body: { name: string; description?: string; programmeId: string; columns: string[]; options?: MarksRequest["options"] }, id?: string) =>
+    api<MarksTemplate>(id ? `${R}/templates/${encodeURIComponent(id)}` : `${R}/templates`, { method: id ? "PUT" : "POST", body }),
+  deleteTemplate: (id: string) => api<{ deleted: boolean }>(`${R}/templates/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
