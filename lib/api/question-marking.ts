@@ -214,6 +214,9 @@ export const staffQmApi = {
   release: (testId: string, taskId: string, body: { reason: string }) => api<unknown>(`${K(testId, taskId)}/release`, { method: "POST", body }),
   reviewHold: (testId: string, taskId: string) => api<unknown>(`${K(testId, taskId)}/review-hold`, { method: "POST" }),
   approve: (testId: string, taskId: string, body: ReviewGuard = {}) => api<unknown>(`${K(testId, taskId)}/approve`, { method: "POST", body }),
+  /** Approve several marked questions at once (owner 2026-11-28): each as Approve on its own; the others are skipped with a reason. */
+  approveMany: (testId: string, taskIds: string[]) =>
+    api<{ approved: number; approvedTaskIds: string[]; skipped: Array<{ taskId: string; code: string; message: string }> }>(`${Q(testId)}/tasks/approve-many`, { method: "POST", body: { taskIds } }),
   returnTask: (testId: string, taskId: string, body: ReviewGuard & { reason: string }) => api<unknown>(`${K(testId, taskId)}/return`, { method: "POST", body }),
   requestSecond: (testId: string, taskId: string, body: { coachId?: string; reason?: string; cycleSeen?: number }) =>
     api<unknown>(`${K(testId, taskId)}/second-assessment`, { method: "POST", body }),
