@@ -108,7 +108,7 @@ test.describe.serial("Submission reports", () => {
 
   test("sharing: blind-marking note, no Coach or Student role; school A's teachers get View only until a date", async ({ request }) => {
     await admin.getByTestId("share-report").click();
-    await expect(admin.getByTestId("share-blind-note")).toContainText("never shared with Coaches (blind marking) or students");
+    await expect(admin.getByTestId("share-blind-note")).toContainText("never shared with students");
     const roles = await admin.getByTestId("share-role").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
     expect(roles).not.toContain("MENTOR");
     expect(roles).not.toContain("STUDENT");

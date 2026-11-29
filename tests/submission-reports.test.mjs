@@ -86,14 +86,15 @@ test("Expires on: the end of that day in Kigali, and back", () => {
   assert.equal(kigaliDateTime(null), "—");
 });
 
-test("a submission report is never offered to Coaches or students; other reports keep Coaches", () => {
+test("owner 2026-11-29 (blind marking off): a submission report is offered to Coaches too; never to students", () => {
   assert.equal(isBlindSource("SUBMISSIONS"), true);
   assert.equal(isBlindSource("STUDENTS"), false);
   const blind = shareableRolesFor("ADMIN", "SUBMISSIONS").map((r) => r.value);
-  assert.deepEqual(blind, ["ADMIN", "HEAD_COACH", "TEACHER"]);
+  assert.deepEqual(blind, ["ADMIN", "HEAD_COACH", "MENTOR", "TEACHER"]);
   assert.ok(shareableRolesFor("ADMIN", "STUDENTS").some((r) => r.value === "MENTOR"));
   assert.ok(shareableRolesFor("SUPER_ADMIN", "SUBMISSIONS").some((r) => r.value === "SUPER_ADMIN"));
-  assert.equal(shareableUserRole("MENTOR", "SUBMISSIONS"), false);
+  assert.equal(shareableUserRole("MENTOR", "SUBMISSIONS"), true);
+  assert.equal(shareableUserRole("STUDENT", "SUBMISSIONS"), false);
   assert.equal(shareableUserRole("MENTOR", "USERS"), true);
   assert.equal(shareableUserRole("STUDENT", "USERS"), false);
   assert.equal(shareableUserRole("TEACHER", "SUBMISSIONS"), true);

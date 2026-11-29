@@ -356,14 +356,14 @@ export const SHAREABLE_ROLES: Array<{ value: Role; label: string }> = [
 
 /**
  * The roles this person may choose to share with: Super Administrators only for a Super Administrator (owner
- * 2026-11-28); never Coaches for a submission report (blind marking).
+ * 2026-11-28); since 2026-11-29 Coaches too (blind marking off).
  */
-export function shareableRolesFor(viewerRole: string | null | undefined, source?: string | null): Array<{ value: Role; label: string }> {
-  return SHAREABLE_ROLES.filter((r) => (r.value !== "SUPER_ADMIN" || viewerRole === "SUPER_ADMIN") && !(r.value === "MENTOR" && isBlindSource(source)));
+export function shareableRolesFor(viewerRole: string | null | undefined, _source?: string | null): Array<{ value: Role; label: string }> {
+  return SHAREABLE_ROLES.filter((r) => r.value !== "SUPER_ADMIN" || viewerRole === "SUPER_ADMIN");   // Coaches too since 2026-11-29 (blind marking off)
 }
-/** Whether an account may be offered as a grantee: never a student; never a Coach for a submission report. */
-export function shareableUserRole(role: string, source?: string | null): boolean {
-  return role !== "STUDENT" && !(role === "MENTOR" && isBlindSource(source));
+/** Whether an account may be offered as a grantee: never a student (Coaches too since 2026-11-29). */
+export function shareableUserRole(role: string, _source?: string | null): boolean {
+  return role !== "STUDENT";   // Coaches too since 2026-11-29 (blind marking off)
 }
 
 const ISO_MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
