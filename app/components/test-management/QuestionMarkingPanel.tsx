@@ -94,7 +94,7 @@ export default function QuestionMarkingPanel({ testId, testStatus }: { testId: s
           <ProgressSection testId={testId} />
           {canDistribute && <MarkersSection testId={testId} testStatus={testStatus} onNotice={setNotice} />}
           {canReview && <TasksSection testId={testId} role={role} canDistribute={canDistribute} onNotice={setNotice} />}
-          {role === "SUPER_ADMIN" && <CorrectionsSection testId={testId} onNotice={setNotice} />}
+          {(role === "SUPER_ADMIN" || role === "ADMIN") && <CorrectionsSection testId={testId} onNotice={setNotice} />}
         </>
       )}
       {confirmMode && (
@@ -577,7 +577,7 @@ function CorrectionsSection({ testId, onNotice }: { testId: string; onNotice: (n
     }
   };
   return (
-    <Section title="Corrections (Super Administrators)" testId="qm-corrections">
+    <Section title="Corrections (Administrators)" testId="qm-corrections">
       <p className="text-sm text-gray-700">After marking has started, only a Super Administrator can correct a question&apos;s wording or the questions&apos; marks and order, with a reason. The earlier values are kept in the history.</p>
       {m.data && (
         <div className="space-y-3 rounded-xl border border-gray-100 bg-white p-4">
