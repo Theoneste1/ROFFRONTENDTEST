@@ -122,6 +122,11 @@ function Steps({ o, testId, onClose, onDone }: { o: ReassignOptions; testId: str
             </Fact>
           </dl>
 
+          {!o.markingStarted && (o.preparedQuestions ?? 0) > 0 && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950" role="note" data-testid="reassign-prepared-note">
+              {`Its ${o.preparedQuestions} question(s) were prepared for coaches, but no coach has taken one. If it moves to another test, they are removed and the Head Coach prepares the questions again there.`}
+            </div>
+          )}
           {o.markingStarted && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note" data-testid="reassign-marking-note">
               <p className="font-semibold">Marking has started under this test.</p>

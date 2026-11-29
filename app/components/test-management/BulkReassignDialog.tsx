@@ -103,7 +103,7 @@ export default function BulkReassignDialog({ ids, onClose, onDone }: { ids: stri
                       <tr key={o.submissionId}>
                         <td className="px-3 py-2">{o.student} <span className="font-mono text-xs text-slate-600">{o.publicCode}</span></td>
                         <td className="px-3 py-2 text-slate-700">{o.from}</td>
-                        <td className="px-3 py-2 font-medium">{o.to}</td>
+                        <td className="px-3 py-2 font-medium">{o.to}{(o.preparedRemoved ?? 0) > 0 && <span className="block text-xs font-normal text-slate-600">{`Its ${o.preparedRemoved} prepared question(s) are removed; the Head Coach prepares the questions again there.`}</span>}</td>
                       </tr>
                     ))}
                   </tbody>
