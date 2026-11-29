@@ -45,8 +45,11 @@ export interface Person { id: string; firstName: string; lastName: string; usern
 export interface CoachTask {
   /** The question reference: `q2` (first marking), `q2-s1` (a second assessment, cycle 1). */
   ref: string;
-  /** The paper's code (blind). */
+  /** The paper's code. */
   code: string;
+  /** The student's name and school (owner 2026-11-29: coaches see them). */
+  candidateName?: string;
+  candidateSchool?: string | null;
   question: { order: number; maxMarks: number };
   round: TaskRound;
   cycle: number;
@@ -68,6 +71,9 @@ export interface AnswerPageInfo { pageNumber: number; name: string; mimeType: st
 export interface CoachTaskDetail {
   ref: string;
   code: string;
+  /** The student's name and school (owner 2026-11-29: coaches see them). */
+  candidateName?: string;
+  candidateSchool?: string | null;
   round: TaskRound;
   cycle: number;
   status: TaskStatus;

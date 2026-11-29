@@ -187,10 +187,12 @@ export interface HistoryMarkRow {
 export interface HistoryReviewRow extends Omit<ReviewRecord, "markingId"> { submission: HistorySubmission }
 export interface HistorySubmission { id: string; publicCode: string; student: { id: string; firstName: string; lastName: string } }
 
-// ── The marker (blind) ─────────────────────────────────────────────────────────
+// ── The marker (owner 2026-11-29: sees the student's name and school) ──────────
 
 export interface QueueItem {
   code: string;
+  candidateName?: string;
+  candidateSchool?: string | null;
   test: { id: string; title: string; maxMarks: number; subject: { code: string; name: string } };
   state: QueueState;
   returned: boolean;
@@ -208,6 +210,8 @@ export interface NeutralFile { name: string; mimeType: string; size: number }
 
 export interface MarkerSubmission {
   code: string;
+  candidateName?: string;
+  candidateSchool?: string | null;
   state: QueueState;
   canEdit: boolean;
   test: {

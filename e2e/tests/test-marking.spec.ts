@@ -156,9 +156,10 @@ test.describe.serial("Head Coach → coach A (blind) → second marking by coach
     await expect(page.getByRole("heading", { name: `Paper ${code}` })).toBeVisible();
     // Named after the test's title (owner 2026-11-22); an older backend: marking-guide.pdf.
     await expect(page.getByTestId("marking-guide")).toContainText(/(- marking guide|marking-guide)\.pdf/);
-    // Blind: nothing on the page names the student, the school or the original file.
+    // Owner 2026-11-29: the coach sees the student's name and school; never the username, the original file or an extension.
     const text = (await page.locator("main").innerText());
-    for (const leak of [markedName, markedStudent, "E2E Marking School", "IMG_2001", "Kamali", "xtend"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
+    expect([text.includes(markedName), text.includes("E2E Marking School")]).toEqual([true, true]);
+    for (const leak of [markedStudent, "IMG_2001", "Kamali", "xtend"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
     await page.getByTestId("mark-q1").getByLabel("Marks (of 5)").fill("4");
     await page.getByTestId("mark-q1").getByRole("button", { name: "Add a comment" }).click();
     await page.getByTestId("mark-q1").getByLabel("Comment (optional)").fill("Good working");
@@ -247,7 +248,7 @@ test.describe.serial("Head Coach → coach A (blind) → second marking by coach
     await page.getByTestId(`queue-${code}`).getByRole("link", { name: code }).click();
     await expect(page.getByRole("heading", { name: `Paper ${code}` })).toBeVisible();
     const text = await page.locator("main").innerText();
-    for (const leak of ["Good working", "15 / 20", "Coach E2E", markedName]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
+    for (const leak of ["Good working", "15 / 20", "Coach E2E"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
     await expect(page.getByTestId("running-total")).toHaveText("Total: —");
     await page.getByTestId("mark-q1").getByLabel("Marks (of 5)").fill("5");
     await page.getByTestId("mark-q2").getByLabel("Marks (of 15)").fill("9");

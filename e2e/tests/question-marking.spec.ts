@@ -157,7 +157,9 @@ test.describe.serial("by question: Head Coach set-up → coaches mark one questi
     await expect(page.getByTestId("qm-question")).toContainText("State Newton's second law.");
     await expect(page.getByText("The whole answer paper")).toBeVisible();
     const text = await page.locator("main").innerText();
-    for (const leak of [nameA, studentA, "E2E QM School", "IMG_3001"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
+    // Owner 2026-11-29: coaches see the student's name and school; never the username or the original file name.
+    expect([text.includes(nameA), text.includes("E2E QM School")]).toEqual([true, true]);
+    for (const leak of [studentA, "IMG_3001"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
     await page.getByTestId("qm-marks").fill("6");
     await page.getByTestId("qm-submit").click();
     await expect(page.getByTestId("qm-marks").locator("xpath=..")).toContainText("This question is out of 5. Enter 5 or less.");
@@ -248,7 +250,7 @@ test.describe.serial("by question: Head Coach set-up → coaches mark one questi
     await pageB.goto(`/mentor/marking/q/${codeX}/q1-s1`);
     await expect(pageB.getByRole("heading", { name: /You are marking Question 1 · second assessment of 2/ })).toBeVisible({ timeout: 30_000 });
     const text = await pageB.locator("main").innerText();
-    for (const leak of ["4 / 5", "Coach E2E", nameA]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
+    for (const leak of ["4 / 5", "Coach E2E"]) expect([leak, text.includes(leak)]).toEqual([leak, false]);
     await pageB.getByTestId("qm-quick-2").click();
     await pageB.getByTestId("qm-submit").click();
     await expect(pageB.getByText(/^Submitted\./)).toBeVisible();

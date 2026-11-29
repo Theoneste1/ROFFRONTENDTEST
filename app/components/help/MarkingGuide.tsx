@@ -59,13 +59,13 @@ const HEAD_COACH_REVIEW: Step[] = [
 ];
 
 const GOOD_TO_KNOW: Array<[string, string]> = [
-  ["Marking is blind", "Coaches see a paper code, never the student's name, school or file names. Head Coaches and Administrators see names when reviewing."],
+  ["Who coaches see", "Coaches see each paper's code with the student's name and school (owner decision, 29 November 2026). Contact details and the answer files' hidden data are never shown."],
   ["Whole paper, one question", "Coaches always see the whole paper (an answer may continue on another page) but mark only the question they took."],
   ["Holding questions", "Up to 3 at once. A question left for more than 30 minutes goes back to the list. “Give this question back” returns it at once."],
   ["Nothing is lost", "Every draft, submission, return, second assessment and decision is kept in the history, with who and when."],
   ["Comments", "A coach's comment is for the Head Coach and reviewers. In question marking it is not shown to the student."],
   ["Results", "Students see their marks only after the results are published."],
-  ["Head Coaches who mark", "A Head Coach marks the subjects they head, blind like a coach. Nobody approves, returns or changes their own marking: another Head Coach of the subject or an Administrator does."],
+  ["Head Coaches who mark", "A Head Coach marks the subjects they head, like a coach. Nobody approves, returns or changes their own marking: another Head Coach of the subject or an Administrator does."],
 ];
 
 const PROBLEMS: Array<[string, string, string]> = [
@@ -135,7 +135,7 @@ export default function MarkingGuide({ guidePath }: { guidePath: string }) {
             <p className="flex items-center gap-2 text-sm font-bold text-teal-800"><PenLine className="h-4 w-4" aria-hidden="true" /> Coach: marks one question at a time</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
               <li>Opens <b>Marking</b> and takes a question from <b>To mark</b>.</li>
-              <li>Sees the whole answer paper by its code only: never the student&apos;s name or school.</li>
+              <li>Sees the whole answer paper with its code, the student&apos;s name and school.</li>
               <li>Gives marks for that question only (up to two decimals, for example 7.25), with an optional comment.</li>
               <li>Saves a draft or submits; the question then goes to the Head Coach.</li>
               <li>Corrects a question the Head Coach returns.</li>

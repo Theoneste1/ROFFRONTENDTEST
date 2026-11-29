@@ -48,7 +48,7 @@ const reviews: HelpTopic = {
 
 const marking: HelpTopic = {
   id: "coach-marking", paths: ["/mentor/marking"], title: "Marking",
-  summary: "Test papers given to you to mark. Marking is blind: you see a paper code, never the student's name or school.",
+  summary: "Test papers given to you to mark, with each student's name and school.",
   steps: [
     "Choose Show: To mark (your choice is remembered). Marked and All show the rest.",
     "Open a paper by its code. The answer is on the left, the marks on the right.",

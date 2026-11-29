@@ -47,7 +47,7 @@ export default function DistributionPanel({ testId }: { testId: string }) {
         <h3 className="text-base font-bold text-slate-900">Distribution</h3>
         <p className="mt-0.5 text-xs text-slate-700">
           Submissions are given to coaches authorised to mark {o.test.subject.name}, only once every deadline that applies to them has passed
-          (extensions included). Markers see a submission code, never the student.
+          (extensions included). Markers see the submission code with the student&apos;s name and school.
         </p>
       </div>
       {notice && <Notice tone="success" onClose={() => setNotice(null)}>{notice}</Notice>}
