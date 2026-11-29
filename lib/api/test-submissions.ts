@@ -408,6 +408,8 @@ export interface ReassignOptions {
   markingStarted: boolean;
   marking: ReassignMarkingState;
   markingStartedMessage?: string;
+  /** Owner 2026-11-29: questions only prepared for coaches (none taken), removed if the answer moves to another test. */
+  preparedQuestions?: number;
   levels: Array<{ code: string; name: string }>;
   destinations: ReassignDestination[];
 }
@@ -454,7 +456,7 @@ export interface ReassignManyInput { submissionIds: string[]; testId: string; le
 export interface ReassignManyResult {
   dryRun: boolean;
   ready: number;
-  ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean }>;
+  ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved?: number }>;
   skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }>;
 }
 
