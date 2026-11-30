@@ -15,12 +15,14 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { CAMP_OPTIONS, CHEATING_OPTIONS, marksReportsApi, type ConditionOp, type MarksFilters, type MarksOptionsFlags, type MarksRequest, type MarksRow, type MarksTemplate } from "@/lib/api/marks-reports";
+import { CAMP_OPTIONS, CHEATING_OPTIONS, marksApi, type ConditionOp, type MarksFilters, type MarksOptionsFlags, type MarksRequest, type MarksRow, type MarksTemplate } from "@/lib/api/marks-reports";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { CONDITION_OP_LABEL, DASH, STATE_BADGE, compatibleTests, conditionText, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
 import PaperFlagsDialog from "./PaperFlagsDialog";
 import ReportPaperDialog from "./ReportPaperDialog";
+import { CoachAccessPanel, MarkChangesPanel, ProposeMarkDialog } from "./MarksReportCoaches";
+import { useSession } from "@/lib/auth/session";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 
@@ -35,6 +37,11 @@ const kigaliDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { 
 
 export default function MarksReport() {
   const qc = useQueryClient();
+  // Coaches use the report of the subjects their Head Coach (or an Administrator) gave them (owner 2026-11-30).
+  const { role } = useSession();
+  const audience = role === "MENTOR" ? "coach" : "staff";
+  const marksReportsApi = marksApi(audience);
+  const [proposing, setProposing] = useState<{ row: MarksRow; q: number } | null>(null);
   const [programmeId, setProgrammeId] = useState<string | null>(null);
   const [testIds, setTestIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<MarksFilters>({});
@@ -58,8 +65,8 @@ export default function MarksReport() {
     setProgrammeId(link.programme); setTestIds([link.test]); setPaperOf({ testId: link.test, submissionId: link.paper });
   }, []);
 
-  const base = useQuery({ queryKey: ["marks-report", "options"], queryFn: () => marksReportsApi.options() });
-  const opts = useQuery({ queryKey: ["marks-report", "options", programmeId], queryFn: () => marksReportsApi.options(programmeId!), enabled: !!programmeId });
+  const base = useQuery({ queryKey: ["marks-report", "options", audience], queryFn: () => marksReportsApi.options() });
+  const opts = useQuery({ queryKey: ["marks-report", "options", audience, programmeId], queryFn: () => marksReportsApi.options(programmeId!), enabled: !!programmeId });
   const o = opts.data;
   // The chosen columns; until the user changes them, the default layout.
   const columns = chosen ?? base.data?.defaultColumns ?? [];
@@ -69,7 +76,7 @@ export default function MarksReport() {
   const compatible = compatibleTests(chosenTests);
   const request: MarksRequest | null = programmeId && testIds.length && compatible
     ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails, ...tailOpts }, page, limit: 50 } : null;
-  const report = useQuery({ queryKey: ["marks-report", "report", request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
+  const report = useQuery({ queryKey: ["marks-report", "report", audience, request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
 
   const pickProgramme = (id: string) => { setProgrammeId(id); setTestIds([]); setFilters({}); setPage(1); setTemplateId(""); setNotice(null); };
   const addCondition = () => {
@@ -98,12 +105,12 @@ export default function MarksReport() {
   });
   const saveTemplate = useMutation({
     mutationFn: (x: { name: string; id?: string }) => marksReportsApi.saveTemplate({ name: x.name, programmeId: programmeId!, columns, options: { showStatus, showDetails, ...tailOpts } }, x.id),
-    onSuccess: async (t) => { setTemplateId(t.id); setNotice({ tone: "success", text: `Layout "${t.name}" saved.` }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", programmeId] }); },
+    onSuccess: async (t) => { setTemplateId(t.id); setNotice({ tone: "success", text: `Layout "${t.name}" saved.` }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", audience, programmeId] }); },
     onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
   });
   const deleteTemplate = useMutation({
     mutationFn: (id: string) => marksReportsApi.deleteTemplate(id),
-    onSuccess: async () => { setTemplateId(""); setNotice({ tone: "success", text: "Layout deleted." }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", programmeId] }); },
+    onSuccess: async () => { setTemplateId(""); setNotice({ tone: "success", text: "Layout deleted." }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", audience, programmeId] }); },
     onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
   });
   const currentTemplate = o?.templates?.find((t) => t.id === templateId);
@@ -135,7 +142,9 @@ export default function MarksReport() {
       <section className="mb-5" aria-label="Programme">
         <p className={label}>1. Programme</p>
         <div className="mt-2 flex flex-wrap gap-2" data-testid="mr-programmes">
-          {base.data.programmes.length === 0 && <p className="text-sm text-gray-600">No programme you may report on has tests yet.</p>}
+          {base.data.programmes.length === 0 && <p className="text-sm text-gray-600">{audience === "coach"
+            ? "You have no marks report yet. Ask the Head Coach of your subject to give you access."
+            : "No programme you may report on has tests yet."}</p>}
           {base.data.programmes.map((p) => (
             <button key={p.id} type="button" onClick={() => pickProgramme(p.id)} aria-pressed={programmeId === p.id} data-testid={`mr-programme-${p.code}`}
               className={`${btn} ${programmeId === p.id ? "bg-[#00428C] text-white" : "border border-gray-300 bg-white text-gray-800"}`}>
@@ -147,6 +156,8 @@ export default function MarksReport() {
 
       {programmeId && (opts.isPending ? <LoadingBlock /> : opts.isError ? <ErrorState error={opts.error} title="Couldn't load this programme" onRetry={() => opts.refetch()} /> : o && (
         <>
+          {audience === "staff" && <CoachAccessPanel programmeId={programmeId} programmeName={o.programme?.name ?? ""} />}
+          <MarkChangesPanel audience={audience} programmeId={programmeId} canDecide={role === "HEAD_COACH"} />
           {/* 2. Tests and filters */}
           <section className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Tests and filters">
             <p className={label}>2. Test(s) — {o.programme?.name}</p>
@@ -319,7 +330,10 @@ export default function MarksReport() {
                           {r.columns.map((c) => <td key={c.key} className="whitespace-nowrap px-3 py-2">{c.key === "submittedAt" && row.info[c.key] ? kigaliDate(row.info[c.key]!) : infoText(row.info[c.key])}</td>)}
                           {row.cells.map((cell, i) => (
                             <td key={i} className="px-3 py-2 text-right align-top">
-                              <span className="font-semibold">{cell.text}</span>
+                              {audience === "coach" && cell.state === "APPROVED" && cell.approved !== null ? (
+                                <button type="button" className="font-semibold text-[#00428C] underline decoration-dotted underline-offset-2" title="Propose a new mark"
+                                  onClick={() => setProposing({ row, q: i + 1 })} data-testid={`mr-propose-${row.paperCode}-q${i + 1}`}>{cell.text}</button>
+                              ) : <span className="font-semibold">{cell.text}</span>}
                               {showStatus && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
                             </td>
                           ))}
@@ -420,7 +434,13 @@ export default function MarksReport() {
           load={() => marksReportsApi.flags(flagsFor.submissionId)} save={(c) => marksReportsApi.setFlags(flagsFor.submissionId, c)}
           onClose={() => setFlagsFor(null)} onSaved={() => { void qc.invalidateQueries({ queryKey: ["marks-report", "report"] }); }} />
       )}
-      {paperOf && <ReportPaperDialog testId={paperOf.testId} submissionId={paperOf.submissionId} onClose={() => setPaperOf(null)} />}
+      {paperOf && <ReportPaperDialog testId={paperOf.testId} submissionId={paperOf.submissionId} audience={audience} onClose={() => setPaperOf(null)} />}
+      {proposing && report.data && (
+        <ProposeMarkDialog submissionId={proposing.row.submissionId} student={proposing.row.info.fullName ?? "this student"} question={proposing.q}
+          maxMarks={report.data.questions[proposing.q - 1]?.maxMarks ?? 0} current={proposing.row.cells[proposing.q - 1]?.approved ?? 0}
+          onClose={() => setProposing(null)}
+          onDone={(text) => { setProposing(null); setNotice({ tone: "success", text }); void qc.invalidateQueries({ queryKey: ["marks-report", "mark-changes"] }); }} />
+      )}
     </PageFrame>
   );
 }

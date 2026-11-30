@@ -7,13 +7,16 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { testTrackingApi } from "@/lib/api/test-submissions";
+import { marksApi, type MarksAudience } from "@/lib/api/marks-reports";
 import { formatDateTime } from "@/lib/format";
 import FileButton from "@/app/components/ui/FileButton";
 import { ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { Modal } from "@/app/admin/components/adminUi";
 
-export default function ReportPaperDialog({ testId, submissionId, onClose }: { testId: string; submissionId: string; onClose: () => void }) {
-  const q = useQuery({ queryKey: ["marks-report", "paper", testId, submissionId], queryFn: () => testTrackingApi.get(testId, submissionId) });
+export default function ReportPaperDialog({ testId, submissionId, audience = "staff", onClose }: { testId: string; submissionId: string; audience?: MarksAudience; onClose: () => void }) {
+  // Coaches given the subject's report read the paper through their own route (owner 2026-11-30).
+  const coach = audience === "coach" ? marksApi("coach") : null;
+  const q = useQuery({ queryKey: ["marks-report", "paper", audience, testId, submissionId], queryFn: () => (coach ? coach.paper(testId, submissionId) : testTrackingApi.get(testId, submissionId)) });
   const s = q.data;
   const v = s ? (s.versions.find((x) => x.number === s.current?.number) ?? s.versions.at(-1)) : undefined;
   return (
@@ -31,7 +34,7 @@ export default function ReportPaperDialog({ testId, submissionId, onClose }: { t
               {v.pages.length > 0 ? (
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {v.pages.map((p) => (
-                    <li key={p.page}><FileButton file={{ id: `${v.id}-${p.page}`, originalName: p.name, mimeType: p.mimeType, size: p.size }} fetchFile={() => testTrackingApi.page(testId, s.id, v.id, p.page)} /></li>
+                    <li key={p.page}><FileButton file={{ id: `${v.id}-${p.page}`, originalName: p.name, mimeType: p.mimeType, size: p.size }} fetchFile={() => (coach ? coach.paperPage(testId, s.id, v.id, p.page) : testTrackingApi.page(testId, s.id, v.id, p.page))} /></li>
                   ))}
                 </ul>
               ) : !v.typedAnswer && <p className="text-gray-600">This version has no pages.</p>}

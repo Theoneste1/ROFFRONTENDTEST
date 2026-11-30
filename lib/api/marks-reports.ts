@@ -7,6 +7,7 @@
  *   GET/PUT  /marking/papers/:code/flags               (the same, from the coaches' marking screens)
  */
 import { api, apiBlob, type DownloadedFile } from "@/lib/api/client";
+import type { StaffSubmissionDetail } from "@/lib/api/test-submissions";
 
 export type QuestionState = "NOT_ASSIGNED" | "AWAITING_MARKING" | "IN_PROGRESS" | "SUBMITTED_FOR_REVIEW" | "RETURNED" | "APPROVED";
 export type PaperProgress = "COMPLETE" | "IN_PROGRESS" | "NOT_STARTED";
@@ -104,20 +105,51 @@ export interface MarksReport {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-const R = "/admin/marks-reports";
+/** Who uses the report: Administrators and Head Coaches (/admin/marks-reports) or Coaches given a subject (/marking/marks-reports). */
+export type MarksAudience = "staff" | "coach";
+const base = (a: MarksAudience) => (a === "coach" ? "/marking/marks-reports" : "/admin/marks-reports");
 
-export const marksReportsApi = {
-  options: (programmeId?: string) => api<MarksOptions>(`${R}/options`, { query: { programmeId } }),
-  report: (body: MarksRequest) => api<MarksReport>(`${R}/report`, { method: "POST", body }),
-  export: (body: MarksRequest & { format: "xlsx" | "pdf"; submissionId?: string }): Promise<DownloadedFile> =>
-    apiBlob(`${R}/export`, { method: "POST", body }, body.format === "pdf" ? "marks-report.pdf" : "marks-report.xlsx"),
-  templates: (programmeId: string) => api<MarksTemplate[]>(`${R}/templates`, { query: { programmeId } }),
-  saveTemplate: (body: { name: string; description?: string; programmeId: string; columns: string[]; options?: MarksRequest["options"] }, id?: string) =>
-    api<MarksTemplate>(id ? `${R}/templates/${encodeURIComponent(id)}` : `${R}/templates`, { method: id ? "PUT" : "POST", body }),
-  deleteTemplate: (id: string) => api<{ deleted: boolean }>(`${R}/templates/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  flags: (submissionId: string) => api<PaperFlags>(`${R}/flags/${encodeURIComponent(submissionId)}`),
-  setFlags: (submissionId: string, body: PaperFlagsChange) => api<PaperFlags>(`${R}/flags/${encodeURIComponent(submissionId)}`, { method: "PUT", body }),
-};
+/** A Coach of the subject and whether their Head Coach (or an Administrator) gave them its marks report. */
+export interface CoachAccess { coachId: string; name: string; username: string; granted: boolean; grantedBy: string | null; grantedAt: string | null }
+export type MarkChangeStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+/** A mark change a Coach proposed from the report; the subject's Head Coach approves or rejects it. */
+export interface MarkChange {
+  id: string; status: MarkChangeStatus; submissionId: string; testId: string; testTitle: string; subject: string; student: string | null;
+  question: number; maxMarks: number; oldMarks: number; newMarks: number; reason: string;
+  requestedBy: string | null; requestedAt: string; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null;
+}
+
+export function marksApi(a: MarksAudience) {
+  const R = base(a);
+  const enc = encodeURIComponent;
+  return {
+    options: (programmeId?: string) => api<MarksOptions>(`${R}/options`, { query: { programmeId } }),
+    report: (body: MarksRequest) => api<MarksReport>(`${R}/report`, { method: "POST", body }),
+    export: (body: MarksRequest & { format: "xlsx" | "pdf"; submissionId?: string }): Promise<DownloadedFile> =>
+      apiBlob(`${R}/export`, { method: "POST", body }, body.format === "pdf" ? "marks-report.pdf" : "marks-report.xlsx"),
+    templates: (programmeId: string) => api<MarksTemplate[]>(`${R}/templates`, { query: { programmeId } }),
+    saveTemplate: (body: { name: string; description?: string; programmeId: string; columns: string[]; options?: MarksRequest["options"] }, id?: string) =>
+      api<MarksTemplate>(id ? `${R}/templates/${enc(id)}` : `${R}/templates`, { method: id ? "PUT" : "POST", body }),
+    deleteTemplate: (id: string) => api<{ deleted: boolean }>(`${R}/templates/${enc(id)}`, { method: "DELETE" }),
+    flags: (submissionId: string) => api<PaperFlags>(`${R}/flags/${enc(submissionId)}`),
+    setFlags: (submissionId: string, body: PaperFlagsChange) => api<PaperFlags>(`${R}/flags/${enc(submissionId)}`, { method: "PUT", body }),
+    markChanges: (q: { programmeId?: string; status?: MarkChangeStatus; submissionId?: string } = {}) => api<MarkChange[]>(`${R}/mark-changes`, { query: { ...q } }),
+    /** Coaches only: the paper behind "Open paper" (Administrators and Head Coaches use the test's Submissions routes). */
+    paper: (testId: string, submissionId: string) => api<StaffSubmissionDetail>(`/marking/marks-reports/papers/${enc(testId)}/${enc(submissionId)}`),
+    paperPage: (testId: string, submissionId: string, versionId: string, page: number): Promise<DownloadedFile> =>
+      apiBlob(`/marking/marks-reports/papers/${enc(testId)}/${enc(submissionId)}/versions/${enc(versionId)}/pages/${page}`, {}, `page-${page}`),
+    // Coaches: propose / withdraw. Administrators and Head Coaches: access; the Head Coach decides.
+    propose: (body: { submissionId: string; questionOrder: number; newMarks: number; reason: string }) => api<MarkChange>(`/marking/marks-reports/mark-changes`, { method: "POST", body }),
+    withdraw: (id: string) => api<MarkChange>(`/marking/marks-reports/mark-changes/${enc(id)}/withdraw`, { method: "POST" }),
+    access: (programmeId: string) => api<CoachAccess[]>(`/admin/marks-reports/access`, { query: { programmeId } }),
+    setAccess: (body: { programmeId: string; coachId: string; granted: boolean }) => api<CoachAccess[]>(`/admin/marks-reports/access`, { method: "PUT", body }),
+    decide: (id: string, approve: boolean, note?: string) =>
+      api<MarkChange>(`/admin/marks-reports/mark-changes/${enc(id)}/${approve ? "approve" : "reject"}`, { method: "POST", body: { note: note || undefined } }),
+  };
+}
+
+/** Administrators and Head Coaches (the original report routes). */
+export const marksReportsApi = marksApi("staff");
 
 /** The same two decisions from the marking screens (Coaches and Head Coaches who mark the subject), by the paper's code. */
 export const markingFlagsApi = {
