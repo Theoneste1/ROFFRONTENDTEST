@@ -20,10 +20,37 @@ import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedba
 import StudentProfileHeader from "./StudentProfileHeader";
 import OlympiadLevelCard from "./OlympiadLevelCard";
 import { mayChangeLevel } from "@/lib/accounts/olympiad-level";
+import { studentProfilesApi } from "@/lib/api/student-profiles";
+import PublicStudentProfile from "./PublicStudentProfile";
 
 const action = "inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50";
 
 export default function StudentProfilePage({ studentId }: { studentId: string }) {
+  const { user } = useSession();
+  // Student public profiles (owner 2026-11-29): a student sees another student's public profile (four sections, only
+  // what that student shares); staff keep the overview and their tools below.
+  if (user?.role === "STUDENT") return <StudentViewOfProfile studentId={studentId} />;
+  return <StaffViewOfProfile studentId={studentId} />;
+}
+
+function StudentViewOfProfile({ studentId }: { studentId: string }) {
+  const router = useRouter();
+  const q = useQuery({ queryKey: ["public-profile", studentId], queryFn: () => studentProfilesApi.get(studentId) });
+  return (
+    <div className="min-h-screen bg-[#E6EBF2] p-4 sm:p-6 md:p-10 text-gray-800">
+      <button type="button" onClick={() => router.back()} className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#00428C] hover:underline">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+      </button>
+      {q.isPending ? <LoadingBlock /> : q.isError ? (
+        isApiError(q.error) && q.error.status === 404
+          ? <EmptyState title="Student not found" description="This student does not exist, or their profile is not visible to you." />
+          : <ErrorState error={q.error} title="Couldn't load this profile" onRetry={() => q.refetch()} />
+      ) : <PublicStudentProfile data={q.data} />}
+    </div>
+  );
+}
+
+function StaffViewOfProfile({ studentId }: { studentId: string }) {
   const router = useRouter();
   const { user, can } = useSession();
   const { detection } = useBackendCapabilities();
@@ -54,7 +81,10 @@ export default function StudentProfilePage({ studentId }: { studentId: string })
             student={overview.data}
             actions={
               admin ? (
-                <Link href={`/admin/users/${studentId}`} className={action}>Manage account</Link>
+                <span className="flex flex-wrap gap-2">
+                  <Link href={`/admin/users/${studentId}`} className={action}>Manage account</Link>
+                  <Link href={`/admin/profiles/${studentId}/public-profile`} className={action}>Achievements and public profile</Link>
+                </span>
               ) : role === "TEACHER" ? (
                 <Link href={`/teacher/students/${studentId}`} className={action}>Student details</Link>
               ) : undefined

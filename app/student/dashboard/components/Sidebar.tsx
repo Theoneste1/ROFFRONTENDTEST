@@ -8,7 +8,9 @@ import {
   FileText,
   Library,
   FileQuestion,
-  Award
+  Award,
+  Users,
+  UserCircle
 } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
@@ -69,6 +71,9 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             },
             ...(showTests ? [{ href: STUDENT_TESTS.href, label: STUDENT_TESTS.label, icon: FileQuestion, active: isActive(STUDENT_TESTS.href) }] : []),
             ...(showResults ? [{ href: STUDENT_RESULTS.href, label: STUDENT_RESULTS.label, icon: Award, active: isActive(STUDENT_RESULTS.href) }] : []),
+            // Student public profiles (owner 2026-11-29): find other participants; manage what they see of me.
+            { href: "/student/students", label: "Find students", icon: Users, active: isActive("/student/students") },
+            { href: "/student/profile/public", label: "My public profile", icon: UserCircle, active: isActive("/student/profile/public") },
           ]}
         />
       </div>
