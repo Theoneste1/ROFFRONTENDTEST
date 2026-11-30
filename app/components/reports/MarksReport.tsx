@@ -20,6 +20,8 @@ import { saveFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { CONDITION_OP_LABEL, DASH, STATE_BADGE, compatibleTests, conditionText, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
 import PaperFlagsDialog from "./PaperFlagsDialog";
+import ReassignDialog from "@/app/components/test-management/ReassignDialog";
+import MovePaperDialog from "@/app/components/test-management/MovePaperDialog";
 import ReportPaperDialog from "./ReportPaperDialog";
 import { ChangeMarkDialog, CoachAccessPanel, MarkChangesPanel } from "./MarksReportCoaches";
 import { useSession } from "@/lib/auth/session";
@@ -42,6 +44,10 @@ export default function MarksReport() {
   const audience = role === "MENTOR" ? "coach" : "staff";
   const marksReportsApi = marksApi(audience);
   const [proposing, setProposing] = useState<{ row: MarksRow; q: number } | null>(null);
+  // Owner 2026-11-30: "transfer the paper to the right place" from the report, for papers not marked yet. Administrators
+  // use their reassignment; Head Coaches and Coaches the marking move (the server allows tests they mark).
+  const [moving, setMoving] = useState<MarksRow | null>(null);
+  const adminMove = role === "ADMIN" || role === "SUPER_ADMIN";
   const [programmeId, setProgrammeId] = useState<string | null>(null);
   const [testIds, setTestIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<MarksFilters>({});
@@ -342,6 +348,7 @@ export default function MarksReport() {
                             <span className="mt-1 flex gap-2">
                               {showDetails && row.details && <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
                               <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
+                              {row.progress === "NOT_STARTED" && <button type="button" className="font-semibold text-[#00428C] underline" title="In the wrong subject or level? Move it to the right test." onClick={() => setMoving(row)} data-testid={`mr-move-${row.paperCode}`}>Move paper</button>}
                             </span>
                           </td>
                           <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
@@ -435,6 +442,13 @@ export default function MarksReport() {
           onClose={() => setFlagsFor(null)} onSaved={() => { void qc.invalidateQueries({ queryKey: ["marks-report", "report"] }); }} />
       )}
       {paperOf && <ReportPaperDialog testId={paperOf.testId} submissionId={paperOf.submissionId} audience={audience} onClose={() => setPaperOf(null)} />}
+      {moving && (adminMove ? (
+        <ReassignDialog testId={moving.testId} submissionId={moving.submissionId} onClose={() => setMoving(null)}
+          onDone={() => { setMoving(null); setNotice({ tone: "success", text: `The paper of ${moving.info.fullName ?? "this student"} was moved.` }); void qc.invalidateQueries({ queryKey: ["marks-report"] }); }} />
+      ) : (
+        <MovePaperDialog code={moving.paperCode} refName="q1" onClose={() => setMoving(null)}
+          onMoved={(message) => { setMoving(null); setNotice({ tone: "success", text: message }); void qc.invalidateQueries({ queryKey: ["marks-report"] }); }} />
+      ))}
       {proposing && report.data && (
         <ChangeMarkDialog submissionId={proposing.row.submissionId} student={proposing.row.info.fullName ?? "this student"} question={proposing.q}
           maxMarks={report.data.questions[proposing.q - 1]?.maxMarks ?? 0} current={proposing.row.cells[proposing.q - 1]?.approved ?? 0}
