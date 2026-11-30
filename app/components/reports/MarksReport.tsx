@@ -21,7 +21,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { CONDITION_OP_LABEL, DASH, STATE_BADGE, compatibleTests, conditionText, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
 import PaperFlagsDialog from "./PaperFlagsDialog";
 import ReportPaperDialog from "./ReportPaperDialog";
-import { CoachAccessPanel, MarkChangesPanel, ProposeMarkDialog } from "./MarksReportCoaches";
+import { ChangeMarkDialog, CoachAccessPanel, MarkChangesPanel } from "./MarksReportCoaches";
 import { useSession } from "@/lib/auth/session";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
@@ -157,7 +157,7 @@ export default function MarksReport() {
       {programmeId && (opts.isPending ? <LoadingBlock /> : opts.isError ? <ErrorState error={opts.error} title="Couldn't load this programme" onRetry={() => opts.refetch()} /> : o && (
         <>
           {audience === "staff" && <CoachAccessPanel programmeId={programmeId} programmeName={o.programme?.name ?? ""} />}
-          <MarkChangesPanel audience={audience} programmeId={programmeId} canDecide={role === "HEAD_COACH"} />
+          <MarkChangesPanel audience={audience} programmeId={programmeId} />
           {/* 2. Tests and filters */}
           <section className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Tests and filters">
             <p className={label}>2. Test(s) — {o.programme?.name}</p>
@@ -331,7 +331,7 @@ export default function MarksReport() {
                           {row.cells.map((cell, i) => (
                             <td key={i} className="px-3 py-2 text-right align-top">
                               {audience === "coach" && cell.state === "APPROVED" && cell.approved !== null ? (
-                                <button type="button" className="font-semibold text-[#00428C] underline decoration-dotted underline-offset-2" title="Propose a new mark"
+                                <button type="button" className="font-semibold text-[#00428C] underline decoration-dotted underline-offset-2" title="Change this mark"
                                   onClick={() => setProposing({ row, q: i + 1 })} data-testid={`mr-propose-${row.paperCode}-q${i + 1}`}>{cell.text}</button>
                               ) : <span className="font-semibold">{cell.text}</span>}
                               {showStatus && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
@@ -436,10 +436,10 @@ export default function MarksReport() {
       )}
       {paperOf && <ReportPaperDialog testId={paperOf.testId} submissionId={paperOf.submissionId} audience={audience} onClose={() => setPaperOf(null)} />}
       {proposing && report.data && (
-        <ProposeMarkDialog submissionId={proposing.row.submissionId} student={proposing.row.info.fullName ?? "this student"} question={proposing.q}
+        <ChangeMarkDialog submissionId={proposing.row.submissionId} student={proposing.row.info.fullName ?? "this student"} question={proposing.q}
           maxMarks={report.data.questions[proposing.q - 1]?.maxMarks ?? 0} current={proposing.row.cells[proposing.q - 1]?.approved ?? 0}
           onClose={() => setProposing(null)}
-          onDone={(text) => { setProposing(null); setNotice({ tone: "success", text }); void qc.invalidateQueries({ queryKey: ["marks-report", "mark-changes"] }); }} />
+          onDone={(text) => { setProposing(null); setNotice({ tone: "success", text }); void qc.invalidateQueries({ queryKey: ["marks-report"] }); }} />
       )}
     </PageFrame>
   );

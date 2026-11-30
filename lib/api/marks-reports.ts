@@ -112,7 +112,7 @@ const base = (a: MarksAudience) => (a === "coach" ? "/marking/marks-reports" : "
 /** A Coach of the subject and whether their Head Coach (or an Administrator) gave them its marks report. */
 export interface CoachAccess { coachId: string; name: string; username: string; granted: boolean; grantedBy: string | null; grantedAt: string | null }
 export type MarkChangeStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
-/** A mark change a Coach proposed from the report; the subject's Head Coach approves or rejects it. */
+/** A mark a Coach changed from the report (applied at once; owner 2026-11-30). */
 export interface MarkChange {
   id: string; status: MarkChangeStatus; submissionId: string; testId: string; testTitle: string; subject: string; student: string | null;
   question: number; maxMarks: number; oldMarks: number; newMarks: number; reason: string;
@@ -138,13 +138,11 @@ export function marksApi(a: MarksAudience) {
     paper: (testId: string, submissionId: string) => api<StaffSubmissionDetail>(`/marking/marks-reports/papers/${enc(testId)}/${enc(submissionId)}`),
     paperPage: (testId: string, submissionId: string, versionId: string, page: number): Promise<DownloadedFile> =>
       apiBlob(`/marking/marks-reports/papers/${enc(testId)}/${enc(submissionId)}/versions/${enc(versionId)}/pages/${page}`, {}, `page-${page}`),
-    // Coaches: propose / withdraw. Administrators and Head Coaches: access; the Head Coach decides.
-    propose: (body: { submissionId: string; questionOrder: number; newMarks: number; reason: string }) => api<MarkChange>(`/marking/marks-reports/mark-changes`, { method: "POST", body }),
-    withdraw: (id: string) => api<MarkChange>(`/marking/marks-reports/mark-changes/${enc(id)}/withdraw`, { method: "POST" }),
+    /** Coaches with access: change one approved mark (applied at once, the old mark kept as history). */
+    change: (body: { submissionId: string; questionOrder: number; newMarks: number; reason: string }) => api<MarkChange>(`/marking/marks-reports/mark-changes`, { method: "POST", body }),
+    // Administrators and Head Coaches: who has access.
     access: (programmeId: string) => api<CoachAccess[]>(`/admin/marks-reports/access`, { query: { programmeId } }),
     setAccess: (body: { programmeId: string; coachId: string; granted: boolean }) => api<CoachAccess[]>(`/admin/marks-reports/access`, { method: "PUT", body }),
-    decide: (id: string, approve: boolean, note?: string) =>
-      api<MarkChange>(`/admin/marks-reports/mark-changes/${enc(id)}/${approve ? "approve" : "reject"}`, { method: "POST", body: { note: note || undefined } }),
   };
 }
 

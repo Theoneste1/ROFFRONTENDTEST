@@ -111,14 +111,14 @@ const sharedReports: HelpTopic = {
 
 const coachMarksReports: HelpTopic = {
   id: "coach-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
-  summary: "The marks report of the subjects your Head Coach gave you: every student's marks, filters, Excel and PDF, and proposed mark changes.",
+  summary: "The marks report of the subjects your Head Coach gave you: every student's marks, filters, Excel and PDF, and changing approved marks.",
   steps: [
     "No subject listed? Ask the Head Coach of your subject to give you access.",
     "Choose the subject and the test; add filters (Level, school, More filters on any column, the total or a question).",
-    "To correct an approved mark, click it, enter the new mark and the reason, and send it. The Head Coach approves or rejects it.",
-    "Follow your proposals under My proposed mark changes; you can withdraw one that is still waiting.",
+    "To correct an approved mark, click it, enter the new mark and the reason, and save. It changes at once and the total follows.",
+    "Your changes are listed under My mark changes; the Head Coach sees them too.",
   ],
-  tips: ["Nothing changes until the Head Coach approves; the old mark is kept as history.", "Suspected to Cheat and Coming to Camp can be recorded from the report too."],
+  tips: ["The old mark is kept as history; every change records who made it, when and why.", "Suspected to Cheat and Coming to Camp can be recorded from the report too."],
 };
 
 export const COACH_GUIDE: RoleGuide = {
@@ -167,7 +167,7 @@ const marksReports: HelpTopic = {
   steps: ["Choose the programme, then the test and any filters (Level is the class, S1–S6; More filters lets you filter on any column, the total, a question or Suspected to Cheat / Coming to Camp).", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
   tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved.",
     "After the total: Suspected to Cheat, Coming to Camp and Submitted Paper (Open paper). Click a value to record or change it; the marks never change and every change is kept with your name.",
-    "Coach access: open it to let a Coach use this subject's report. Their proposed mark changes appear under Proposed mark changes: Approve (the mark changes, the old one kept) or Reject."],
+    "Coach access: open it to let a Coach use this subject's report. The marks they change apply at once and are listed under Mark changes made by Coaches (old → new, reason, who, when)."],
 };
 
 const testReports: HelpTopic = {
