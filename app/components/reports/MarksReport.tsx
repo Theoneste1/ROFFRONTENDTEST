@@ -334,7 +334,8 @@ export default function MarksReport() {
                                 <button type="button" className="font-semibold text-[#00428C] underline decoration-dotted underline-offset-2" title="Change this mark"
                                   onClick={() => setProposing({ row, q: i + 1 })} data-testid={`mr-propose-${row.paperCode}-q${i + 1}`}>{cell.text}</button>
                               ) : <span className="font-semibold">{cell.text}</span>}
-                              {showStatus && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
+                              {/* Owner 2026-11-30: no "Approved" label under an approved mark; other states keep theirs. */}
+                              {showStatus && cell.state !== "APPROVED" && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
                             </td>
                           ))}
                           <td className="whitespace-nowrap px-3 py-2 text-xs">
