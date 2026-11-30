@@ -59,6 +59,7 @@ const marking: HelpTopic = {
   tips: [
     "A paper \"Returned to you\" shows \"Returned for correction\" with the reviewer's reason at the top: correct it and submit again.",
     "If the page says the paper changed in another tab, reload it before you continue.",
+    "Suspect cheating, or know whether the student is coming to camp? Click Suspected to Cheat / Coming to Camp on the paper and record it (with a short note if you choose Yes). It never changes the marks.",
     "Something not working? Contact your Head Coach or technical support.",
   ],
 };
@@ -152,7 +153,8 @@ const marksReports: HelpTopic = {
   id: "hc-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
   summary: "Question-by-question marks of every student who submitted, for the programmes you head, with your choice of student details; Excel and PDF.",
   steps: ["Choose the programme, then the test and any filters.", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
-  tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved."],
+  tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved.",
+    "After the total: Suspected to Cheat, Coming to Camp and Submitted Paper (Open paper). Click a value to record or change it; the marks never change and every change is kept with your name."],
 };
 
 const testReports: HelpTopic = {

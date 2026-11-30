@@ -6,14 +6,21 @@
  * test or one student. The server computes every mark, total, state and statistic with the same rules for the preview
  * and both files: "—" when a question has no final approved mark, 0 only for an approved zero, and a total only when
  * every question is approved.
+ *
+ * Owner 2026-11-30 (§13): after the total, "Suspected to Cheat", "Coming to Camp" and, last, "Submitted Paper" (Open
+ * paper). Both decisions are recorded here by Administrators and Head Coaches (the coaches record them while marking);
+ * each can be filtered, switched off, and saved in a layout. An Excel or PDF "Open paper" link comes back to this page
+ * with ?programme&test&paper and opens that paper.
  */
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { marksReportsApi, type MarksFilters, type MarksRequest, type MarksTemplate } from "@/lib/api/marks-reports";
+import { CAMP_OPTIONS, CHEATING_OPTIONS, marksReportsApi, type MarksFilters, type MarksOptionsFlags, type MarksRequest, type MarksRow, type MarksTemplate } from "@/lib/api/marks-reports";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { DASH, STATE_BADGE, compatibleTests, infoText, markText, moveColumn, toggleColumn } from "@/lib/reports/marks-report";
+import { DASH, STATE_BADGE, compatibleTests, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
+import PaperFlagsDialog from "./PaperFlagsDialog";
+import ReportPaperDialog from "./ReportPaperDialog";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 
@@ -22,6 +29,8 @@ const primary = `${btn} bg-[#00428C] text-white hover:bg-[#00336d]`;
 const secondary = `${btn} border border-gray-300 bg-white text-gray-800 hover:bg-gray-50`;
 const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
 const label = "block text-xs font-semibold text-gray-700";
+/** The optional columns after the total: shown unless switched off (the cheating note only when switched on). */
+const TAIL_DEFAULTS: Required<Pick<MarksOptionsFlags, "showCheating" | "showCheatingNote" | "showCamp" | "showPaper">> = { showCheating: true, showCheatingNote: false, showCamp: true, showPaper: true };
 const kigaliDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric" });
 
 export default function MarksReport() {
@@ -36,6 +45,17 @@ export default function MarksReport() {
   const [templateId, setTemplateId] = useState("");
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const [tailOpts, setTailOpts] = useState(TAIL_DEFAULTS);
+  const [flagsFor, setFlagsFor] = useState<MarksRow | null>(null);
+  const [paperOf, setPaperOf] = useState<{ testId: string; submissionId: string } | null>(null);
+  // An "Open paper" link from an Excel or PDF export: choose its programme and test, then open the paper.
+  useEffect(() => {
+    const link = paperLink(window.location.search);
+    if (!link) return;
+    // The URL is read once after the first render (not during it: the server render has no URL), so the page hydrates cleanly.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setProgrammeId(link.programme); setTestIds([link.test]); setPaperOf({ testId: link.test, submissionId: link.paper });
+  }, []);
 
   const base = useQuery({ queryKey: ["marks-report", "options"], queryFn: () => marksReportsApi.options() });
   const opts = useQuery({ queryKey: ["marks-report", "options", programmeId], queryFn: () => marksReportsApi.options(programmeId!), enabled: !!programmeId });
@@ -47,7 +67,7 @@ export default function MarksReport() {
   const chosenTests = useMemo(() => (o?.tests ?? []).filter((t) => testIds.includes(t.id)), [o, testIds]);
   const compatible = compatibleTests(chosenTests);
   const request: MarksRequest | null = programmeId && testIds.length && compatible
-    ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails }, page, limit: 50 } : null;
+    ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails, ...tailOpts }, page, limit: 50 } : null;
   const report = useQuery({ queryKey: ["marks-report", "report", request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
 
   const pickProgramme = (id: string) => { setProgrammeId(id); setTestIds([]); setFilters({}); setPage(1); setTemplateId(""); setNotice(null); };
@@ -58,6 +78,10 @@ export default function MarksReport() {
     setColumns(t.columns);
     setShowStatus(t.options.showStatus ?? true);
     setShowDetails(t.options.showDetails ?? false);
+    setTailOpts({
+      showCheating: t.options.showCheating ?? TAIL_DEFAULTS.showCheating, showCheatingNote: t.options.showCheatingNote ?? TAIL_DEFAULTS.showCheatingNote,
+      showCamp: t.options.showCamp ?? TAIL_DEFAULTS.showCamp, showPaper: t.options.showPaper ?? TAIL_DEFAULTS.showPaper,
+    });
   };
 
   const exportFile = useMutation({
@@ -66,7 +90,7 @@ export default function MarksReport() {
     onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
   });
   const saveTemplate = useMutation({
-    mutationFn: (x: { name: string; id?: string }) => marksReportsApi.saveTemplate({ name: x.name, programmeId: programmeId!, columns, options: { showStatus, showDetails } }, x.id),
+    mutationFn: (x: { name: string; id?: string }) => marksReportsApi.saveTemplate({ name: x.name, programmeId: programmeId!, columns, options: { showStatus, showDetails, ...tailOpts } }, x.id),
     onSuccess: async (t) => { setTemplateId(t.id); setNotice({ tone: "success", text: `Layout "${t.name}" saved.` }); await qc.invalidateQueries({ queryKey: ["marks-report", "options", programmeId] }); },
     onError: (e) => setNotice({ tone: "error", text: errorMessage(e) }),
   });
@@ -149,6 +173,14 @@ export default function MarksReport() {
                 <select id="mr-progress" className={field} value={filters.markingProgress ?? ""} onChange={(e) => setFilter("markingProgress", e.target.value)}>
                   <option value="">Any</option><option value="COMPLETE">Fully marked</option><option value="IN_PROGRESS">Marking in progress</option><option value="NOT_STARTED">Not started</option>
                 </select></div>
+              <div><label className={label} htmlFor="mr-cheat">Suspected to Cheat</label>
+                <select id="mr-cheat" className={field} value={filters.suspectedCheating ?? ""} onChange={(e) => setFilter("suspectedCheating", e.target.value)} data-testid="mr-filter-cheat">
+                  <option value="">Any</option>{CHEATING_OPTIONS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+                </select></div>
+              <div><label className={label} htmlFor="mr-camp">Coming to Camp</label>
+                <select id="mr-camp" className={field} value={filters.comingToCamp ?? ""} onChange={(e) => setFilter("comingToCamp", e.target.value)} data-testid="mr-filter-camp">
+                  <option value="">Any</option>{CAMP_OPTIONS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+                </select></div>
             </div>
           </section>
 
@@ -165,7 +197,7 @@ export default function MarksReport() {
                 {currentTemplate?.canEdit && <button type="button" className={secondary} onClick={() => saveTemplate.mutate({ name: currentTemplate.name, id: currentTemplate.id })} data-testid="mr-save">Save changes</button>}
                 {currentTemplate && <button type="button" className={secondary} onClick={() => { const n = askName(`Copy of ${currentTemplate.name}`); if (n) saveTemplate.mutate({ name: n }); }}>Duplicate</button>}
                 {currentTemplate?.canEdit && <button type="button" className={secondary} onClick={() => { if (window.confirm(`Delete the layout "${currentTemplate.name}"?`)) deleteTemplate.mutate(currentTemplate.id); }}>Delete</button>}
-                <button type="button" className={secondary} onClick={() => { setColumns(base.data.defaultColumns); setShowStatus(true); setShowDetails(false); setTemplateId(""); }} data-testid="mr-restore">Restore default</button>
+                <button type="button" className={secondary} onClick={() => { setColumns(base.data.defaultColumns); setShowStatus(true); setShowDetails(false); setTailOpts(TAIL_DEFAULTS); setTemplateId(""); }} data-testid="mr-restore">Restore default</button>
               </div>
             </div>
             <div className="mt-3 grid gap-4 md:grid-cols-2">
@@ -196,6 +228,13 @@ export default function MarksReport() {
                   <label className="flex items-center gap-2"><input type="checkbox" checked={showStatus} onChange={(e) => setShowStatus(e.target.checked)} />Show each question&apos;s marking state</label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)} />Show marking details (proposed and final)</label>
                 </div>
+                <p className="mt-3 text-xs text-gray-600">After the total, in this order</p>
+                <div className="mt-1 flex flex-wrap gap-4 text-sm" data-testid="mr-tail-options">
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={tailOpts.showCheating} onChange={(e) => setTailOpts((x) => ({ ...x, showCheating: e.target.checked }))} />Suspected to Cheat</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={tailOpts.showCheatingNote} onChange={(e) => setTailOpts((x) => ({ ...x, showCheatingNote: e.target.checked }))} data-testid="mr-show-note" />Its note</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={tailOpts.showCamp} onChange={(e) => setTailOpts((x) => ({ ...x, showCamp: e.target.checked }))} />Coming to Camp</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={tailOpts.showPaper} onChange={(e) => setTailOpts((x) => ({ ...x, showPaper: e.target.checked }))} />Submitted Paper (Open paper)</label>
+                </div>
               </div>
             </div>
           </section>
@@ -220,9 +259,9 @@ export default function MarksReport() {
                       {r.columns.length === 0 && <th className="px-3 py-2 text-left">Paper</th>}
                       {r.columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2 text-left">{c.label}</th>)}
                       {r.questions.map((q) => <th key={q.order} className="whitespace-nowrap px-3 py-2 text-right">{q.label}</th>)}
-                      <th className="whitespace-nowrap px-3 py-2 text-right">Total ({r.summary.maxTotal})</th>
                       <th className="px-3 py-2 text-left">Progress</th>
-                      <th className="px-3 py-2"><span className="sr-only">Student report</span></th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right">Total ({r.summary.maxTotal})</th>
+                      {r.tail.map((t) => <th key={t.key} className="whitespace-nowrap px-3 py-2 text-left">{t.label}</th>)}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -237,15 +276,33 @@ export default function MarksReport() {
                               {showStatus && <span className={`mt-1 block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${STATE_BADGE[cell.state] ?? ""}`}>{cell.stateLabel}</span>}
                             </td>
                           ))}
-                          <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
-                          <td className="whitespace-nowrap px-3 py-2 text-xs">{row.progressLabel}</td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">
-                            {showDetails && row.details && <button type="button" className="mr-2 text-xs font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
-                            <button type="button" className="text-xs font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
+                          <td className="whitespace-nowrap px-3 py-2 text-xs">
+                            {row.progressLabel}
+                            <span className="mt-1 flex gap-2">
+                              {showDetails && row.details && <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
+                              <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
+                            </span>
                           </td>
+                          <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
+                          {r.tail.map((t) => (
+                            <td key={t.key} className="whitespace-nowrap px-3 py-2 text-left">
+                              {t.key === "suspectedCheating" && (
+                                <button type="button" onClick={() => setFlagsFor(row)} data-testid={`mr-cheat-${row.paperCode}`} aria-label={`Suspected to Cheat for ${row.paperCode}: ${row.flags.cheatingLabel}. Change`}
+                                  className={`rounded px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline ${row.flags.suspectedCheating === "YES" ? "bg-rose-100 text-rose-900" : "text-gray-800"}`}>{row.flags.cheatingLabel}</button>
+                              )}
+                              {t.key === "cheatingNote" && <span className="block max-w-xs whitespace-normal text-xs text-gray-700">{row.flags.cheatingNote || DASH}</span>}
+                              {t.key === "comingToCamp" && (
+                                <button type="button" onClick={() => setFlagsFor(row)} data-testid={`mr-camp-${row.paperCode}`} aria-label={`Coming to Camp for ${row.paperCode}: ${row.flags.campLabel}. Change`}
+                                  className={`rounded px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline ${row.flags.comingToCamp === "YES" ? "bg-[#00428C]/10 text-[#00428C]" : "text-gray-800"}`}>{row.flags.campLabel}</button>
+                              )}
+                              {t.key === "submittedPaper" && (
+                                <button type="button" className="text-xs font-semibold text-[#00428C] underline" onClick={() => setPaperOf({ testId: row.testId, submissionId: row.submissionId })} data-testid={`mr-paper-${row.paperCode}`}>Open paper</button>
+                              )}
+                            </td>
+                          ))}
                         </tr>
                         {openRow === row.submissionId && row.details && (
-                          <tr><td colSpan={r.columns.length + r.questions.length + 4} className="bg-gray-50 px-3 py-2">
+                          <tr><td colSpan={Math.max(r.columns.length, 1) + r.questions.length + 2 + r.tail.length} className="bg-gray-50 px-3 py-2">
                             <table className="text-xs">
                               <thead><tr className="text-left text-gray-600"><th className="pr-4">Question</th><th className="pr-4">First (proposed)</th><th className="pr-4">Second (proposed)</th><th className="pr-4">Head Coach</th><th className="pr-4">Final approved</th></tr></thead>
                               <tbody>{row.details.map((d) => (
@@ -262,7 +319,7 @@ export default function MarksReport() {
                         )}
                       </Fragment>
                     ))}
-                    {r.rows.length === 0 && <tr><td colSpan={r.columns.length + r.questions.length + 4} className="px-3 py-6 text-center text-gray-600">No student matches these filters.</td></tr>}
+                    {r.rows.length === 0 && <tr><td colSpan={Math.max(r.columns.length, 1) + r.questions.length + 2 + r.tail.length} className="px-3 py-6 text-center text-gray-600">No student matches these filters.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -298,7 +355,9 @@ export default function MarksReport() {
               <div className="mt-6 grid gap-4 md:grid-cols-3" data-testid="mr-summary">
                 {[{ title: "Official totals (fully marked)", rows: r.summary.distribution.map((d) => [d.band, String(d.students)]) },
                   { title: "By school", rows: r.summary.bySchool.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) },
-                  { title: "By level", rows: r.summary.byLevel.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) }].map((box) => (
+                  { title: "By level", rows: r.summary.byLevel.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) },
+                  { title: "Suspected to Cheat", rows: r.summary.suspectedCheating.map((x) => [x.label, String(x.students)]) },
+                  { title: "Coming to Camp", rows: r.summary.comingToCamp.map((x) => [x.label, String(x.students)]) }].map((box) => (
                   <div key={box.title} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
                     <p className="text-sm font-bold text-gray-900">{box.title}</p>
                     <ul className="mt-2 space-y-1 text-sm">{box.rows.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span>{k}</span><span className="text-gray-700">{v}</span></li>)}</ul>
@@ -309,6 +368,12 @@ export default function MarksReport() {
           )}
         </>
       ))}
+      {flagsFor && (
+        <PaperFlagsDialog paperCode={flagsFor.paperCode} queryKey={["marks-report", "flags", flagsFor.submissionId]}
+          load={() => marksReportsApi.flags(flagsFor.submissionId)} save={(c) => marksReportsApi.setFlags(flagsFor.submissionId, c)}
+          onClose={() => setFlagsFor(null)} onSaved={() => { void qc.invalidateQueries({ queryKey: ["marks-report", "report"] }); }} />
+      )}
+      {paperOf && <ReportPaperDialog testId={paperOf.testId} submissionId={paperOf.submissionId} onClose={() => setPaperOf(null)} />}
     </PageFrame>
   );
 }

@@ -3,11 +3,23 @@
  * everything (the same rules for the preview, Excel and PDF); this file only carries the data.
  *   GET  /admin/marks-reports/options[?programmeId]   POST /admin/marks-reports/report   POST /admin/marks-reports/export
  *   GET/POST /admin/marks-reports/templates            PUT/DELETE /admin/marks-reports/templates/:id
+ *   GET/PUT  /admin/marks-reports/flags/:submissionId  (Suspected to Cheat / Coming to Camp, owner 2026-11-30)
+ *   GET/PUT  /marking/papers/:code/flags               (the same, from the coaches' marking screens)
  */
 import { api, apiBlob, type DownloadedFile } from "@/lib/api/client";
 
 export type QuestionState = "NOT_ASSIGNED" | "AWAITING_MARKING" | "IN_PROGRESS" | "SUBMITTED_FOR_REVIEW" | "RETURNED" | "APPROVED";
 export type PaperProgress = "COMPLETE" | "IN_PROGRESS" | "NOT_STARTED";
+export type CheatingValue = "NOT_ASSESSED" | "YES" | "NO";
+export type CampValue = "NOT_DECIDED" | "YES" | "NO";
+export const CHEATING_OPTIONS: Array<{ value: CheatingValue; label: string }> = [
+  { value: "NOT_ASSESSED", label: "Not assessed" }, { value: "YES", label: "Yes" }, { value: "NO", label: "No" },
+];
+export const CAMP_OPTIONS: Array<{ value: CampValue; label: string }> = [
+  { value: "NOT_DECIDED", label: "Not decided" }, { value: "YES", label: "Yes" }, { value: "NO", label: "No" },
+];
+/** Which optional columns follow the total (owner §13 order). Undefined means the default: shown, except the note. */
+export interface MarksOptionsFlags { showStatus?: boolean; showDetails?: boolean; showCheating?: boolean; showCheatingNote?: boolean; showCamp?: boolean; showPaper?: boolean }
 
 export interface MarksProgramme { id: string; code: string; name: string }
 export interface MarksColumn { key: string; label: string }
@@ -17,7 +29,7 @@ export interface MarksTestOption {
 }
 export interface MarksTemplate {
   id: string; name: string; description: string | null; programmeId: string | null; columns: string[];
-  options: { showStatus?: boolean; showDetails?: boolean }; createdBy: string | null; updatedAt: string; canEdit: boolean;
+  options: MarksOptionsFlags; createdBy: string | null; updatedAt: string; canEdit: boolean;
 }
 export interface MarksOptions {
   programmes: MarksProgramme[]; columns: MarksColumn[]; defaultColumns: string[];
@@ -28,10 +40,11 @@ export interface MarksOptions {
 }
 export interface MarksFilters {
   level?: string; schoolId?: string; district?: string; studentId?: string; submissionStatus?: string; markingProgress?: PaperProgress;
+  suspectedCheating?: CheatingValue; comingToCamp?: CampValue;
 }
 export interface MarksRequest {
   programmeId: string; testIds: string[]; filters?: MarksFilters; columns?: string[];
-  options?: { showStatus?: boolean; showDetails?: boolean }; page?: number; limit?: number;
+  options?: MarksOptionsFlags; page?: number; limit?: number;
 }
 export interface Proposal { marks: number | null; by: string | null; status: string }
 export interface MarksRow {
@@ -40,7 +53,21 @@ export interface MarksRow {
   cells: Array<{ state: QuestionState; stateLabel: string; approved: number | null; text: string }>;
   total: number | null; totalText: string; progress: PaperProgress; progressLabel: string;
   details?: Array<{ order: number; first: Proposal | null; second: Proposal | null; headCoach: { marks: number; by: string | null; how: string } | null; final: number | null }>;
+  flags: {
+    suspectedCheating: CheatingValue; cheatingLabel: string; cheatingNote?: string | null; cheatingBy: string | null; cheatingAt: string | null;
+    comingToCamp: CampValue; campLabel: string; campBy: string | null; campAt: string | null;
+  };
+  paperUrl: string;
 }
+export type TailKey = "suspectedCheating" | "cheatingNote" | "comingToCamp" | "submittedPaper";
+/** One paper's two decisions and their history (newest first). */
+export interface PaperFlags {
+  submissionId: string; paperCode: string;
+  suspectedCheating: CheatingValue; cheatingNote: string | null; cheatingBy: string | null; cheatingAt: string | null;
+  comingToCamp: CampValue; campBy: string | null; campAt: string | null;
+  history: Array<{ id: string; at: string; by: string | null; role: string | null; field: string; from: string | null; to: string | null; note: string | null }>;
+}
+export interface PaperFlagsChange { suspectedCheating?: CheatingValue; cheatingNote?: string | null; comingToCamp?: CampValue }
 export interface QuestionAnalysis {
   order: number; prompt: string; maxMarks: number; submitted: number; approved: number; awaiting: number;
   average: number | null; highest: number | null; lowest: number | null;
@@ -54,12 +81,16 @@ export interface MarksReport {
     period: { from: string; to: string };
   };
   columns: MarksColumn[];
+  /** The columns after the total, in order. */
+  tail: Array<{ key: TailKey; label: string }>;
   questions: Array<{ order: number; maxMarks: number; label: string }>;
   rows: MarksRow[];
   analysis: QuestionAnalysis[];
   summary: {
     submitted: number; schools: number; fullyMarked: number; awaiting: number; maxTotal: number;
     distribution: Array<{ band: string; students: number }>; bySchool: GroupSummary[]; byLevel: GroupSummary[]; population: string;
+    suspectedCheating: Array<{ value: CheatingValue; label: string; students: number }>;
+    comingToCamp: Array<{ value: CampValue; label: string; students: number }>;
   };
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
@@ -75,4 +106,12 @@ export const marksReportsApi = {
   saveTemplate: (body: { name: string; description?: string; programmeId: string; columns: string[]; options?: MarksRequest["options"] }, id?: string) =>
     api<MarksTemplate>(id ? `${R}/templates/${encodeURIComponent(id)}` : `${R}/templates`, { method: id ? "PUT" : "POST", body }),
   deleteTemplate: (id: string) => api<{ deleted: boolean }>(`${R}/templates/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  flags: (submissionId: string) => api<PaperFlags>(`${R}/flags/${encodeURIComponent(submissionId)}`),
+  setFlags: (submissionId: string, body: PaperFlagsChange) => api<PaperFlags>(`${R}/flags/${encodeURIComponent(submissionId)}`, { method: "PUT", body }),
+};
+
+/** The same two decisions from the marking screens (Coaches and Head Coaches who mark the subject), by the paper's code. */
+export const markingFlagsApi = {
+  flags: (code: string) => api<PaperFlags>(`/marking/papers/${encodeURIComponent(code)}/flags`),
+  setFlags: (code: string, body: PaperFlagsChange) => api<PaperFlags>(`/marking/papers/${encodeURIComponent(code)}/flags`, { method: "PUT", body }),
 };

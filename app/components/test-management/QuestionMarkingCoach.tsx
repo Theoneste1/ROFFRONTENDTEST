@@ -35,6 +35,7 @@ import { PageFrame } from "@/app/components/ui/PageFrame";
 import { ConfirmDialog, Notice, TableCard, TableMessage, btnPrimary, btnSecondary, td, th } from "@/app/admin/components/adminUi";
 import { PaperViewer } from "@/app/components/marking/PaperViewer";
 import MovePaperDialog from "./MovePaperDialog";
+import PaperFlagsButton from "@/app/components/reports/PaperFlagsButton";
 import { inputBad, inputCls, inputOk, labelCls } from "./shared";
 
 const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]";
@@ -328,6 +329,7 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
             {t.test.hasPaper && <div className="text-sm"><span className="block text-xs font-semibold text-gray-700">Question paper</span><FileButton file={{ id: `${t.code}-paper`, originalName: "test-paper", mimeType: "application/octet-stream", size: 0 }} fetchFile={() => coachQmApi.paper(t.code, t.ref)} /></div>}
             {t.test.hasMarkingGuide && <div className="text-sm"><span className="block text-xs font-semibold text-gray-700">Marking guide</span><FileButton file={{ id: `${t.code}-guide`, originalName: "marking-guide", mimeType: "application/octet-stream", size: 0 }} fetchFile={() => coachQmApi.markingGuide(t.code, t.ref)} /></div>}
           </div>
+          <PaperFlagsButton code={t.code} className="w-full" />
           <MarksForm key={`${t.code}-${t.ref}-${t.myAssessment?.revision ?? 0}-${lost ? "lost" : "live"}`} task={t} live={live}
             onSaved={(x, text) => { qc.setQueryData(key, x); setNotice({ tone: "success", text }); void qc.invalidateQueries({ queryKey: queryKeys.tests.qmQueue() }); }}
             onError={(e) => { if (!onLost(e)) setNotice({ tone: "error", text: refusal(e) }); }} />
