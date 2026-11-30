@@ -25,6 +25,7 @@ import { QUEUE_VIEWS, draftFrom, queueViewCount, queueViewState, readQueueView, 
 import { MY_MARKING_STATUS, queueStatus } from "@/lib/test-management/marking-status";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import FileButton from "@/app/components/ui/FileButton";
+import PaperFlagsButton from "@/app/components/reports/PaperFlagsButton";
 import Pagination from "@/app/components/ui/Pagination";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { ConfirmDialog, Notice, TableCard, TableMessage, btnPrimary, btnSecondary, td, th } from "@/app/admin/components/adminUi";
@@ -416,6 +417,7 @@ function Workspace({ code }: { code: string }) {
                 )}
               </div>
             )}
+            <div className="mt-3"><PaperFlagsButton code={s.code} className="w-full" /></div>
           </section>
           <MarksForm s={s} />
         </div>

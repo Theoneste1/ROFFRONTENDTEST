@@ -62,7 +62,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         // Marking overview: Head Coaches (tests.view + tests.review) on a backend with `testResults` (the dashboard API).
         ...(markingOverviewNavVisible(detection, knownPermissions, "mentor") ? [MENTOR_MARKING_OVERVIEW] : []),
         // Marks reports (owner 2026-11-29): Head Coaches (tests.viewResults), for the programmes they head.
-        ...(testsNavVisible(detection, knownPermissions) && canSeeNavItem(MENTOR_MARKS_REPORTS, knownPermissions) ? [MENTOR_MARKS_REPORTS] : []),
+        // ... and (owner 2026-11-30) Coaches who mark: the page lists the subjects their Head Coach gave them.
+        ...((testsNavVisible(detection, knownPermissions) && canSeeNavItem(MENTOR_MARKS_REPORTS, knownPermissions)) || markingNavVisible(detection, knownPermissions) ? [MENTOR_MARKS_REPORTS] : []),
         ...(markingNavVisible(detection, knownPermissions) ? [MENTOR_MARKING] : []),
         // Archive tests (owner 2026-11-29): coaches and Head Coaches who mark, for the tests of their subjects.
         ...(markingNavVisible(detection, knownPermissions) ? [MENTOR_ARCHIVE_TESTS] : []),

@@ -59,6 +59,7 @@ const marking: HelpTopic = {
   tips: [
     "A paper \"Returned to you\" shows \"Returned for correction\" with the reviewer's reason at the top: correct it and submit again.",
     "If the page says the paper changed in another tab, reload it before you continue.",
+    "Suspect cheating, or know whether the student is coming to camp? Click Suspected to Cheat / Coming to Camp on the paper and record it (with a short note if you choose Yes). It never changes the marks.",
     "Something not working? Contact your Head Coach or technical support.",
   ],
 };
@@ -108,11 +109,23 @@ const sharedReports: HelpTopic = {
   steps: ["Click a report to open it.", "Download it if your access allows."],
 };
 
+const coachMarksReports: HelpTopic = {
+  id: "coach-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
+  summary: "The marks report of the subjects your Head Coach gave you: every student's marks, filters, Excel and PDF, and changing approved marks.",
+  steps: [
+    "No subject listed? Ask the Head Coach of your subject to give you access.",
+    "Choose the subject and the test; add filters (Level, school, More filters on any column, the total or a question).",
+    "To correct an approved mark, click it, enter the new mark and the reason, and save. It changes at once and the total follows.",
+    "Your changes are listed under My mark changes; the Head Coach sees them too.",
+  ],
+  tips: ["The old mark is kept as history; every change records who made it, when and why.", "Suspected to Cheat and Coming to Camp can be recorded from the report too."],
+};
+
 export const COACH_GUIDE: RoleGuide = {
   role: "COACH",
   audience: "Coaches",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
-  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachStudents, coachResults, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
+  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
 };
 
 const programme: HelpTopic = {
@@ -151,8 +164,10 @@ const markingOverview: HelpTopic = {
 const marksReports: HelpTopic = {
   id: "hc-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
   summary: "Question-by-question marks of every student who submitted, for the programmes you head, with your choice of student details; Excel and PDF.",
-  steps: ["Choose the programme, then the test and any filters.", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
-  tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved."],
+  steps: ["Choose the programme, then the test and any filters (Level is the class, S1–S6; More filters lets you filter on any column, the total, a question or Suspected to Cheat / Coming to Camp).", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
+  tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved.",
+    "After the total: Suspected to Cheat, Coming to Camp and Submitted Paper (Open paper). Click a value to record or change it; the marks never change and every change is kept with your name.",
+    "Coach access: open it to let a Coach use this subject's report. The marks they change apply at once and are listed under Mark changes made by Coaches (old → new, reason, who, when)."],
 };
 
 const testReports: HelpTopic = {
