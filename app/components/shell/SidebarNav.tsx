@@ -3,7 +3,7 @@
 /**
  * The navigation list of every portal sidebar, with a "More" menu (rules: lib/navigation/sidebar-layout.ts).
  * It measures the height it is given and shows the items that fit, in their order (most used first); the rest are
- * under "More" at the bottom. "More" opens a panel beside the sidebar — it needs no vertical space, so the sidebar
+ * under "More", right after the last item (owner 2026-11-30: close to the other menus, no gap). "More" opens a panel beside the sidebar — it needs no vertical space, so the sidebar
  * never has to scroll — and closes on a second click, Escape, a click outside, or when a page is chosen. When the
  * current page is under "More", the button is highlighted and names that page. An opened group (e.g. the student's
  * Assignments) counts with its sub-links, so opening one moves items under "More" instead of overlapping the footer. Items arrive already filtered by role
@@ -181,7 +181,7 @@ export default function SidebarNav({ items, isOpen, label = "Main navigation" }:
         <NavEntry key={item.href} item={item} isOpen={isOpen} groupOpen={groupOpen(item)} onToggleGroup={() => toggleGroup(item)} />
       ))}
       {hasMore && (
-        <div ref={moreRef} className={drawer ? "mt-auto flex flex-col gap-2" : "relative mt-auto"} data-testid="sidebar-more">
+        <div ref={moreRef} className={drawer ? "flex flex-col gap-2" : "relative"} data-testid="sidebar-more">
           <button
             type="button"
             onClick={() => setMoreOpen((o) => !o)}
