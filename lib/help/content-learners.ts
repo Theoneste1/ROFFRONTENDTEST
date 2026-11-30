@@ -19,6 +19,18 @@ export const STUDENT_GUIDE: RoleGuide = {
       steps: ["Use the switch at the top right: Students or Schools.", "Find your own row; it is highlighted."],
     },
     {
+      id: "student-find-students", paths: ["/student/students"], title: "Find students",
+      summary: "Find other Olympiad participants who chose to be found, and open their profiles.",
+      steps: ["Type a username (or a name or school, if they share it) and choose a programme if you like.", "Click a card to open the student's profile."],
+      tips: ["You only find students who switched on 'Let other students find me'. Their marks and results are never shown."],
+    },
+    {
+      id: "student-public-profile", paths: ["/student/profile/public"], title: "My public profile",
+      summary: "Choose what other students see when they open your profile, and ask ROF to correct official information.",
+      steps: ["Write a short biography.", "For each part (name, picture, school, biography, achievements, history) choose who can see it: other students, ROF staff only, or only you.", "Tick 'Let other students find me' to appear in the search.", "Click 'See how other students see me' to check, then Save."],
+      tips: ["By default other students see only your username, programme and level.", "Your school, programme, level and achievements are kept by ROF: use 'Something wrong?' to ask for a correction."],
+    },
+    {
       id: "student-courses", paths: ["/student/courses"], title: "Courses",
       summary: "The subjects of your Olympiad level, with their books, past papers, notes and discussions.",
       steps: ["Click a course card to open it.", "Use the tabs: Overview, Books, Past Papers, Notes & Materials and Discussion.", "Click a resource to read or download it."],

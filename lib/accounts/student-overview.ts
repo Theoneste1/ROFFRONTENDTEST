@@ -14,6 +14,8 @@ export interface StudentOverview {
   firstName: string;
   lastName: string;
   username: string;
+  /** Another student is viewing: firstName carries the username, there is no real name (owner 2026-11-29). */
+  nameHidden?: boolean;
   avatarUrl: string | null;
   country: string | null;
   school: { id: string; name: string } | null;

@@ -27,6 +27,8 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/admin/users", label: "Users", permission: "users.manage" },
   { href: "/admin/mentors", label: "Coaches", permission: "mentorAssignments.manage" },
   { href: "/admin/students", label: "Students", permission: "users.manage" },
+  // Student public profiles (owner 2026-11-29): students' requests to correct official profile information.
+  { href: "/admin/profile-corrections", label: "Profile corrections", permission: "users.manage" },
   // The school list is served to ADMIN and SUPER_ADMIN by role (GET /schools, no permission);
   // the page itself chooses the managed directory (schools.manage) or the read-only list.
   { href: "/admin/schools", label: "Schools" },
