@@ -204,7 +204,7 @@ export function definitionProblems(d: ReportDefinition, source: ReportSource | u
   if (!source) return ["Choose what the report lists."];
   const out: string[] = [];
   if (!d.columns.length) out.push("Choose at least one column.");
-  if (d.columns.length > 40) out.push("Choose at most 40 columns.");
+  if (d.columns.length > 100) out.push("Choose at most 100 columns.");
   for (const f of d.filters) {
     const def = source.fields.find((x) => x.key === f.field);
     if (!def?.filterable) out.push(`${def?.label ?? f.field} cannot be filtered.`);
