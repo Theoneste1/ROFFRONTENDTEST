@@ -62,7 +62,7 @@ export default function PublicStudentProfile({ data, banner }: { data: PublicPro
               {initials(p.displayName)}
             </span>
           )}
-          <div className="min-w-0 pb-1">
+          <div className="min-w-0 pb-1 sm:pt-16">
             <h1 className="text-xl font-bold text-gray-900 sm:text-2xl" data-testid="profile-name">{p.displayName}</h1>
             <p className="text-sm text-gray-600">@{p.username}</p>
             <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#00428C]/10 px-3 py-1 text-xs font-semibold text-[#00428C]">

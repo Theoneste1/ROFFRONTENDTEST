@@ -27,6 +27,8 @@ export default function MyPublicProfile() {
   const qc = useQueryClient();
   const mine = useQuery({ queryKey: ["my-public-profile"], queryFn: studentProfilesApi.mine });
   const [showPreview, setShowPreview] = useState(false);
+  // Kept here: the settings form remounts after a save (its key is the saved settings), so its own state would be lost.
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   if (mine.isPending) return <PageFrame title="My public profile"><LoadingBlock /></PageFrame>;
   if (mine.isError) return <PageFrame title="My public profile"><ErrorState error={mine.error} title="Couldn't load your profile" onRetry={() => mine.refetch()} /></PageFrame>;
   return (
@@ -40,7 +42,7 @@ export default function MyPublicProfile() {
     >
       {showPreview ? <Preview /> : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Settings key={JSON.stringify(mine.data.settings)} data={mine.data} onSaved={(d) => qc.setQueryData(["my-public-profile"], d)} />
+          <Settings key={JSON.stringify(mine.data.settings)} data={mine.data} notice={notice} setNotice={setNotice} onSaved={(d) => qc.setQueryData(["my-public-profile"], d)} />
           <Corrections />
         </div>
       )}
@@ -55,13 +57,13 @@ function Preview() {
   return <PublicStudentProfile data={q.data} banner={<Alert tone="info">This is exactly what another student sees when they open your profile.</Alert>} />;
 }
 
-function Settings({ data, onSaved }: { data: MyProfile; onSaved: (d: MyProfile) => void }) {
+type Notice = { tone: "success" | "error"; text: string } | null;
+function Settings({ data, onSaved, notice, setNotice }: { data: MyProfile; onSaved: (d: MyProfile) => void; notice: Notice; setNotice: (n: Notice) => void }) {
   const id = useId();
   const qc = useQueryClient();
   const [bio, setBio] = useState(data.settings.bio ?? "");
   const [vis, setVis] = useState<Record<ProfilePart, Visibility>>(data.settings.visibility);
   const [discoverable, setDiscoverable] = useState(data.settings.discoverable);
-  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const locked = data.settings.locked;
   const save = useMutation({
     mutationFn: () => studentProfilesApi.update({
