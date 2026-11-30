@@ -35,13 +35,22 @@ export interface MarksOptions {
   programmes: MarksProgramme[]; columns: MarksColumn[]; defaultColumns: string[];
   programme?: MarksProgramme; tests?: MarksTestOption[];
   levels?: Array<{ value: string; label: string | null }>;
+  /** The classes from registration (S1–S6): the report's "Level". */
+  grades?: Array<{ value: string; label: string }>;
   schools?: Array<{ id: string; name: string; code: string | null; district: string | null }>;
   districts?: string[]; students?: Array<{ id: string; name: string }>; templates?: MarksTemplate[];
 }
 export interface MarksFilters {
   level?: string; schoolId?: string; district?: string; studentId?: string; submissionStatus?: string; markingProgress?: PaperProgress;
   suspectedCheating?: CheatingValue; comingToCamp?: CampValue;
+  /** The class from registration (S1–S6). */
+  grade?: string;
+  /** Any further conditions (a row must meet every one). */
+  conditions?: MarksCondition[];
 }
+export type ConditionOp = "is" | "contains" | "atLeast" | "atMost";
+/** field: a student column key, "total", "q1"…, "suspectedCheating" or "comingToCamp". */
+export interface MarksCondition { field: string; op: ConditionOp; value: string }
 export interface MarksRequest {
   programmeId: string; testIds: string[]; filters?: MarksFilters; columns?: string[];
   options?: MarksOptionsFlags; page?: number; limit?: number;

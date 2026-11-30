@@ -15,10 +15,10 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { CAMP_OPTIONS, CHEATING_OPTIONS, marksReportsApi, type MarksFilters, type MarksOptionsFlags, type MarksRequest, type MarksRow, type MarksTemplate } from "@/lib/api/marks-reports";
+import { CAMP_OPTIONS, CHEATING_OPTIONS, marksReportsApi, type ConditionOp, type MarksFilters, type MarksOptionsFlags, type MarksRequest, type MarksRow, type MarksTemplate } from "@/lib/api/marks-reports";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { DASH, STATE_BADGE, compatibleTests, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
+import { CONDITION_OP_LABEL, DASH, STATE_BADGE, compatibleTests, conditionText, infoText, markText, moveColumn, paperLink, toggleColumn } from "@/lib/reports/marks-report";
 import PaperFlagsDialog from "./PaperFlagsDialog";
 import ReportPaperDialog from "./ReportPaperDialog";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -48,6 +48,7 @@ export default function MarksReport() {
   const [tailOpts, setTailOpts] = useState(TAIL_DEFAULTS);
   const [flagsFor, setFlagsFor] = useState<MarksRow | null>(null);
   const [paperOf, setPaperOf] = useState<{ testId: string; submissionId: string } | null>(null);
+  const [cond, setCond] = useState<{ field: string; op: ConditionOp; value: string }>({ field: "", op: "contains", value: "" });
   // An "Open paper" link from an Excel or PDF export: choose its programme and test, then open the paper.
   useEffect(() => {
     const link = paperLink(window.location.search);
@@ -71,7 +72,13 @@ export default function MarksReport() {
   const report = useQuery({ queryKey: ["marks-report", "report", request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
 
   const pickProgramme = (id: string) => { setProgrammeId(id); setTestIds([]); setFilters({}); setPage(1); setTemplateId(""); setNotice(null); };
-  const setFilter = (k: keyof MarksFilters, v: string) => { setFilters((f) => ({ ...f, [k]: v || undefined })); setPage(1); };
+  const addCondition = () => {
+    if (!cond.field || !cond.value.trim()) return;
+    setFilters((f) => ({ ...f, conditions: [...(f.conditions ?? []), { ...cond, value: cond.value.trim() }].slice(0, 10) }));
+    setCond((c) => ({ ...c, value: "" })); setPage(1);
+  };
+  const removeCondition = (i: number) => { setFilters((f) => ({ ...f, conditions: (f.conditions ?? []).filter((_, j) => j !== i) })); setPage(1); };
+  const setFilter = (k: Exclude<keyof MarksFilters, "conditions">, v: string) => { setFilters((f) => ({ ...f, [k]: v || undefined })); setPage(1); };
   const applyTemplate = (t: MarksTemplate | undefined) => {
     setTemplateId(t?.id ?? "");
     if (!t) return;
@@ -110,6 +117,15 @@ export default function MarksReport() {
   const allColumns = base.data.columns;
   const colLabel = (k: string) => allColumns.find((c) => c.key === k)?.label ?? k;
   const r = report.data;
+  // What "More filters" can use: the student columns, the total, each question and the two decisions.
+  const questionCount = r?.questions.length ?? (o?.tests ?? []).find((t) => testIds.includes(t.id))?.questions.length ?? 0;
+  const condFields = [
+    ...allColumns.map((c) => ({ key: c.key, label: c.label })),
+    { key: "total", label: "Total" },
+    ...Array.from({ length: questionCount }, (_, i) => ({ key: `q${i + 1}`, label: `Question ${i + 1}` })),
+    { key: "suspectedCheating", label: "Suspected to Cheat" }, { key: "comingToCamp", label: "Coming to Camp" },
+  ];
+  const condLabel = (k: string) => condFields.find((x) => x.key === k)?.label ?? (/^q\d+$/.test(k) ? `Question ${k.slice(1)}` : k);
 
   return (
     <PageFrame title="Marks reports" description="Question-by-question marks of every student who submitted, for one programme at a time. Unmarked or not yet approved questions show —; a total appears only when every question is approved.">
@@ -148,6 +164,10 @@ export default function MarksReport() {
             )}
             {!compatible && <div className="mt-2"><Alert tone="error">These tests have different questions or maximum marks, so they cannot share one report. Choose tests with the same questions.</Alert></div>}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div><label className={label} htmlFor="mr-grade">Level (class)</label>
+                <select id="mr-grade" className={field} value={filters.grade ?? ""} onChange={(e) => setFilter("grade", e.target.value)} data-testid="mr-filter-grade">
+                  <option value="">All classes</option>{(o.grades ?? []).map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                </select></div>
               <div><label className={label} htmlFor="mr-level">Olympiad level</label>
                 <select id="mr-level" className={field} value={filters.level ?? ""} onChange={(e) => setFilter("level", e.target.value)}>
                   <option value="">All levels</option>{(o.levels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
@@ -181,6 +201,33 @@ export default function MarksReport() {
                 <select id="mr-camp" className={field} value={filters.comingToCamp ?? ""} onChange={(e) => setFilter("comingToCamp", e.target.value)} data-testid="mr-filter-camp">
                   <option value="">Any</option>{CAMP_OPTIONS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
                 </select></div>
+            </div>
+            {/* Any other filter: a column, the total, a question or a decision, with a value. */}
+            <div className="mt-4 rounded-lg border border-gray-200 p-3" data-testid="mr-conditions">
+              <p className={label}>More filters (anything in the report)</p>
+              <div className="mt-1 flex flex-wrap items-end gap-2">
+                <select aria-label="Filter on" className={`${field} w-auto`} value={cond.field} onChange={(e) => setCond((c) => ({ ...c, field: e.target.value }))} data-testid="mr-cond-field">
+                  <option value="">Choose what to filter on…</option>
+                  {condFields.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                </select>
+                <select aria-label="How" className={`${field} w-auto`} value={cond.op} onChange={(e) => setCond((c) => ({ ...c, op: e.target.value as ConditionOp }))} data-testid="mr-cond-op">
+                  {(["contains", "is", "atLeast", "atMost"] as const).map((op) => <option key={op} value={op}>{CONDITION_OP_LABEL[op]}</option>)}
+                </select>
+                <input aria-label="Value" className={`${field} w-48`} value={cond.value} placeholder="e.g. Kigali, S3, 20" onChange={(e) => setCond((c) => ({ ...c, value: e.target.value }))}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCondition(); } }} data-testid="mr-cond-value" />
+                <button type="button" className={secondary} disabled={!cond.field || !cond.value.trim()} onClick={addCondition} data-testid="mr-cond-add">Add filter</button>
+              </div>
+              {(filters.conditions ?? []).length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {(filters.conditions ?? []).map((c, i) => (
+                    <li key={`${c.field}-${i}`} className="inline-flex items-center gap-1 rounded-full bg-[#00428C]/10 px-3 py-1 text-xs font-semibold text-[#00428C]">
+                      {conditionText(c, condLabel)}
+                      <button type="button" aria-label={`Remove filter ${conditionText(c, condLabel)}`} onClick={() => removeCondition(i)} className="rounded-full p-0.5 hover:bg-[#00428C]/20"><X className="h-3 w-3" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-1 text-xs text-gray-600">Text filters ignore capitals; &ldquo;at least&rdquo; / &ldquo;at most&rdquo; use numbers (a question or total without a mark never matches). A student must meet every filter.</p>
             </div>
           </section>
 
@@ -222,7 +269,7 @@ export default function MarksReport() {
                       </span>
                     </li>
                   ))}
-                  {columns.length === 0 && <li className="text-sm text-gray-600">No student information: only the paper code is shown.</li>}
+                  {columns.length === 0 && <li className="text-sm text-gray-600">No student information: rows are only numbered.</li>}
                 </ol>
                 <div className="mt-3 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="checkbox" checked={showStatus} onChange={(e) => setShowStatus(e.target.checked)} />Show each question&apos;s marking state</label>
@@ -256,7 +303,7 @@ export default function MarksReport() {
                 <table className="min-w-full text-sm" data-testid="mr-table">
                   <thead className="bg-[#00428C] text-white">
                     <tr>
-                      {r.columns.length === 0 && <th className="px-3 py-2 text-left">Paper</th>}
+                      {r.columns.length === 0 && <th className="px-3 py-2 text-left">#</th>}
                       {r.columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2 text-left">{c.label}</th>)}
                       {r.questions.map((q) => <th key={q.order} className="whitespace-nowrap px-3 py-2 text-right">{q.label}</th>)}
                       <th className="px-3 py-2 text-left">Progress</th>
@@ -265,10 +312,10 @@ export default function MarksReport() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {r.rows.map((row) => (
+                    {r.rows.map((row, ri) => (
                       <Fragment key={row.submissionId}>
                         <tr data-testid={`mr-row-${row.paperCode}`}>
-                          {r.columns.length === 0 && <td className="px-3 py-2 font-mono">{row.paperCode}</td>}
+                          {r.columns.length === 0 && <td className="px-3 py-2 text-gray-600">{(r.meta.page - 1) * r.meta.limit + ri + 1}</td>}
                           {r.columns.map((c) => <td key={c.key} className="whitespace-nowrap px-3 py-2">{c.key === "submittedAt" && row.info[c.key] ? kigaliDate(row.info[c.key]!) : infoText(row.info[c.key])}</td>)}
                           {row.cells.map((cell, i) => (
                             <td key={i} className="px-3 py-2 text-right align-top">

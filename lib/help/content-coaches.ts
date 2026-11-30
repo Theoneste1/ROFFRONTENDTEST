@@ -152,7 +152,7 @@ const markingOverview: HelpTopic = {
 const marksReports: HelpTopic = {
   id: "hc-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
   summary: "Question-by-question marks of every student who submitted, for the programmes you head, with your choice of student details; Excel and PDF.",
-  steps: ["Choose the programme, then the test and any filters.", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
+  steps: ["Choose the programme, then the test and any filters (Level is the class, S1–S6; More filters lets you filter on any column, the total, a question or Suspected to Cheat / Coming to Camp).", "Tick the student details to show and order them; save the layout to reuse it.", "Check the preview, then export Excel or PDF, or a student's own PDF."],
   tips: ["— means not marked or not yet approved; 0 is a real approved zero.", "A total appears only when every question is approved.",
     "After the total: Suspected to Cheat, Coming to Camp and Submitted Paper (Open paper). Click a value to record or change it; the marks never change and every change is kept with your name."],
 };

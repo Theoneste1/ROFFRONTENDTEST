@@ -49,3 +49,11 @@ test("marks report: an Open paper link names the programme, the test and the pap
   assert.equal(paperLink(`?programme=${id}&test=${id}`), null);
   assert.equal(paperLink(`?programme=x&test=${id}&paper=${id}`), null);
 });
+
+const { conditionText } = await import("../lib/reports/marks-report.ts");
+
+test("marks report: a filter condition reads as a sentence", () => {
+  const label = (k) => ({ total: "Total", schoolName: "School" })[k] ?? k;
+  assert.equal(conditionText({ field: "total", op: "atLeast", value: "20" }, label), "Total at least 20");
+  assert.equal(conditionText({ field: "schoolName", op: "contains", value: "Kigali" }, label), "School contains Kigali");
+});

@@ -46,6 +46,12 @@ export const STATE_BADGE: Record<string, string> = {
   NOT_ASSIGNED: "bg-slate-100 text-slate-600",
 };
 
+/** How a filter condition reads: "Total at least 20", "School contains Kigali". */
+export const CONDITION_OP_LABEL: Record<string, string> = { is: "is", contains: "contains", atLeast: "at least", atMost: "at most" };
+export function conditionText(c: { field: string; op: string; value: string }, fieldLabel: (k: string) => string): string {
+  return `${fieldLabel(c.field)} ${CONDITION_OP_LABEL[c.op] ?? c.op} ${c.value}`;
+}
+
 // ── Suspected to Cheat / Coming to Camp (owner 2026-11-30, §13) ─────────────────────────────────────────────────────
 
 export type CheatingValue = "NOT_ASSESSED" | "YES" | "NO";
