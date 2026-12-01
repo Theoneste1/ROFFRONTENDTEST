@@ -3,8 +3,8 @@
 /**
  * The complete answer paper (owner 2026-11-26): every page of the student's upload, never limited to one question.
  * Page thumbnails (numbers), previous / next (and the ← → keys), zoom (75 / 100 / 125 / 150 %, fit width), rotate,
- * full screen. Images are drawn from a private object URL; a PDF page opens in the browser's own PDF viewer inside the
- * page (its own zoom and pages); a format the browser cannot show (HEIC) is offered as a download, with the reason.
+ * full screen. Images are drawn from a private object URL; a PDF is drawn by the app (pdf.js, PdfPages) with the same
+ * zoom and rotate, so it shows on phones too (an <iframe> showed "This content is blocked" on Android); a format the browser cannot show (HEIC) is offered as a download, with the reason.
  * Used by the coach's workspace and the Head Coach's review (each passes its own page fetcher).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FileText, Maximize, Minimize, RotateCw } from "lucide-react";
 import { ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import FileButton from "@/app/components/ui/FileButton";
+import PdfPages from "@/app/components/ui/PdfPages";
 import type { DownloadedFile } from "@/lib/api/client";
 
 export interface PaperPage { page: number; name: string; mimeType: string; size: number }
@@ -68,7 +69,7 @@ export function PaperViewer({
     staleTime: 300_000,
   });
   // A private object URL per fetched page, released when the page changes or the viewer closes.
-  const url = useMemo(() => (blob.data ? URL.createObjectURL(blob.data.blob) : null), [blob.data]);
+  const url = useMemo(() => (blob.data && p && isImage(p.mimeType) ? URL.createObjectURL(blob.data.blob) : null), [blob.data, p]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   const tool = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] disabled:opacity-40";
@@ -98,8 +99,8 @@ export function PaperViewer({
               <span className="whitespace-nowrap px-1 text-sm font-semibold text-slate-800" aria-live="polite" data-testid="page-position">Page {p!.page} of {count}</span>
               <button type="button" className={`${tool} ${off} bg-transparent`} onClick={() => go(i + 1)} disabled={i >= count - 1} aria-label="Next page"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
-            {p && isImage(p.mimeType) && (
-              <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+            {p && (isImage(p.mimeType) || isPdf(p.mimeType)) && (
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Zoom">
                 {ZOOMS.map((z) => (
                   <button key={z} type="button" className={`${tool} ${zoom === z ? on : off}`} aria-pressed={zoom === z} onClick={() => setZoom(z)}>{Math.round(z * 100)}%</button>
                 ))}
@@ -147,9 +148,9 @@ export function PaperViewer({
             {p && (isImage(p.mimeType) || isPdf(p.mimeType)) ? (
               blob.isPending ? <LoadingBlock label="Loading the page…" />
                 : blob.isError ? <ErrorState error={blob.error} title="Couldn't load this page" onRetry={() => blob.refetch()} />
-                : url && (isPdf(p.mimeType) ? (
-                  <iframe src={url} title={`Answer page ${p.page} of ${count} (PDF)`} className="h-full w-full rounded-lg border border-slate-200 bg-white" data-testid="page-pdf" />
-                ) : (
+                : isPdf(p.mimeType) ? (
+                  blob.data && <PdfPages key={p.page} blob={blob.data.blob} zoom={zoom === "fit" ? 1 : zoom} rotation={rotation} label={`Answer page ${p.page} of ${count}`} testId="page-pdf" />
+                ) : url && (
                   <div className="flex justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a private blob: URL, not an optimisable asset */}
                     <img
@@ -160,7 +161,7 @@ export function PaperViewer({
                       data-testid="page-image"
                     />
                   </div>
-                ))
+                )
             ) : p && (
               <div className="mx-auto max-w-md rounded-xl bg-white p-6 text-center shadow-sm">
                 <p className="text-sm font-semibold text-slate-900">This page can&apos;t be shown in the browser</p>

@@ -81,7 +81,9 @@ test("Administrator: the paper (PDF) and the guide (image) open inside the page;
   await page.getByTestId("file-open").nth(0).click();
   const viewer = page.getByTestId("document-viewer");
   await expect(viewer.getByTestId("document-viewer-pdf")).toBeVisible({ timeout: 30_000 });
-  expect(await viewer.getByTestId("document-viewer-pdf").getAttribute("src")).toMatch(/^blob:/);
+  // Drawn by the app (pdf.js) so it shows on phones too: at least one page canvas with pixels.
+  await expect(viewer.getByTestId("document-viewer-pdf")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await expect(viewer.getByTestId("document-viewer-pdf-page").first()).toBeVisible();
   expect(page.context().pages()).toHaveLength(1);                        // no new tab
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/1-pdf-in-lms.png` });
   await viewer.getByTestId("document-viewer-close").click();
