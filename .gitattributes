@@ -1,0 +1,2 @@
+# Third-party pdf.js worker: byte-for-byte as shipped by pdfjs-dist (tests/pdf-worker.test.mjs); never convert line endings.
+public/pdf.worker.min.mjs -text
