@@ -56,7 +56,27 @@ function ValueInput({ type, values, op, value, onChange, fieldKey }: { type: Fie
     );
   }
   if (options.length) return <select className={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}><option value="">Choose…</option>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+  // Several values in one text filter (owner 2026-12-01: "many school codes", "byimana,hope"): commas, semicolons or one
+  // per line (a column pasted from Excel keeps its lines here); "is" / "contains" match any of them, "is not" none.
+  if (type === "text" && (op === "eq" || op === "contains" || op === "neq")) {
+    const s = String(value ?? "");
+    const n = countFilterValues(s);
+    return (
+      <div className="space-y-1">
+        <textarea className={`${field} min-h-[42px] resize-y`} rows={Math.min(6, Math.max(1, s.split("\n").length))} value={s} maxLength={20000}
+          onChange={(e) => onChange(e.target.value)} placeholder="One value, or several separated by commas" data-testid="report-filter-text" />
+        <p className="text-xs text-gray-500" aria-live="polite" data-testid="report-filter-count">
+          {n > 1 ? `${n} values — ${op === "neq" ? "none of them" : "any of them"} matches.` : "Several values? Separate them with commas, or paste them one per line."}
+        </p>
+      </div>
+    );
+  }
   return <input className={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} maxLength={200} />;
+}
+
+/** How many distinct values a text filter lists (commas, semicolons, new lines), as the server counts them. */
+function countFilterValues(s: string): number {
+  return new Set(s.split(/[,;\r\n]+/).map((x) => x.trim()).filter(Boolean)).size;
 }
 
 type Preset = { name: string; description: string; definition: ReportDefinition };
