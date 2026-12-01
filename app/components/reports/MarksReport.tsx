@@ -349,7 +349,8 @@ export default function MarksReport() {
                             <span className="mt-1 flex gap-2">
                               {showDetails && row.details && <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
                               <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
-                              {row.progress === "NOT_STARTED" && <button type="button" className="font-semibold text-[#00428C] underline" title="In the wrong subject or level? Move it to the right test." onClick={() => setMoving(row)} data-testid={`mr-move-${row.paperCode}`}>Move paper</button>}
+                              {/* Owner 2026-12-01: also papers with marking in progress (marks given are dropped, kept in the history; the dialog warns). Not fully marked ones only. */}
+                              {row.progress !== "COMPLETE" && <button type="button" className="font-semibold text-[#00428C] underline" title="In the wrong subject or level? Move it to the right test. Marks already given are dropped (kept in the history)." onClick={() => setMoving(row)} data-testid={`mr-move-${row.paperCode}`}>Move paper</button>}
                             </span>
                           </td>
                           <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
