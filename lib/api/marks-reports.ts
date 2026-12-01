@@ -117,6 +117,8 @@ export interface MarkChange {
   id: string; status: MarkChangeStatus; submissionId: string; testId: string; testTitle: string; subject: string; student: string | null;
   question: number; maxMarks: number; oldMarks: number; newMarks: number; reason: string;
   requestedBy: string | null; requestedAt: string; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null;
+  /** Google Workspace (2027-01): LMS (a Coach's change, applied at once) or GOOGLE_SHEET (a PENDING request for a Head Coach or Administrator). */
+  source?: "LMS" | "GOOGLE_SHEET"; sheetId?: string | null;
 }
 
 export function marksApi(a: MarksAudience) {
@@ -143,6 +145,9 @@ export function marksApi(a: MarksAudience) {
     // Administrators and Head Coaches: who has access.
     access: (programmeId: string) => api<CoachAccess[]>(`/admin/marks-reports/access`, { query: { programmeId } }),
     setAccess: (body: { programmeId: string; coachId: string; granted: boolean }) => api<CoachAccess[]>(`/admin/marks-reports/access`, { method: "PUT", body }),
+    // Google Workspace (2027-01): decide a mark change proposed in a spreadsheet (the subject's Head Coach or an Administrator).
+    approveChange: (id: string, note?: string) => api<MarkChange>(`/admin/marks-reports/mark-changes/${enc(id)}/approve`, { method: "POST", body: note ? { note } : {} }),
+    rejectChange: (id: string, note: string) => api<MarkChange>(`/admin/marks-reports/mark-changes/${enc(id)}/reject`, { method: "POST", body: { note } }),
   };
 }
 

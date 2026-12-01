@@ -318,6 +318,14 @@ export const KNOWN_FEATURES = [
    * Without it: none of these; PAPER marking is unchanged.
    */
   "questionMarking",
+  /**
+   * Google Workspace integration (2027-01; GOOGLE_WORKSPACE_ENABLED): the Super Administrators' Google Workspace page
+   * (/admin/google-workspace: the ROF Shared Drive, spreadsheets per examination / year / round, collaborators, paper
+   * copies, synchronisation, conflicts), the Administrators' queue of student details and new students proposed in
+   * spreadsheets (/admin/student-requests), and Approve / Reject on spreadsheet mark-change requests in the marks report.
+   * Without it: none of these.
+   */
+  "googleWorkspace",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 
