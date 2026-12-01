@@ -2,8 +2,8 @@
 
 /**
  * The in-LMS document viewer (owner 2026-11-29): a stored file opens inside the current page, over it, and closing it
- * returns to exactly where the user was (nothing navigates). PDF: the browser's own PDF viewer in the page (zoom, pages,
- * search). Images: zoom and rotate. Text and Word (.docx): shown as text. Anything else: why it cannot be shown, and
+ * returns to exactly where the user was (nothing navigates). PDF: drawn by the app (pdf.js, PdfPages), page under page,
+ * with zoom and rotate, so it shows on phones too (an <iframe> was blocked on Android, 2026-12-01). Images: zoom and rotate. Text and Word (.docx): shown as text. Anything else: why it cannot be shown, and
  * Download. Full screen everywhere; Download wherever the file came from (the same permission). The file is fetched
  * through the signed-in API (the caller's fetcher), kept as a private in-memory object and released on close.
  */
@@ -14,6 +14,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { formatFileSize } from "@/lib/format";
 import { documentKind, downloadReason, safeHref, safeImageSrc } from "@/lib/documents/viewer";
 import { Spinner } from "./feedback";
+import PdfPages from "./PdfPages";
 
 export interface ViewerFile { name: string; mimeType: string; size: number }
 
@@ -68,7 +69,7 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
   // Hotfix 2026-11-29: a caller may not know the type (the question paper and the marking guide are passed as
   // application/octet-stream without an extension): once downloaded, the file's REAL type and name decide.
   const kind = data ? kindOf(file, data) : documentKind(file.mimeType, file.name, file.size);
-  const url = useMemo(() => (data && (kind === "pdf" || kind === "image") ? URL.createObjectURL(data.blob) : null), [data, kind]);
+  const url = useMemo(() => (data && kind === "image" ? URL.createObjectURL(data.blob) : null), [data, kind]);
 
   // Fetch once (through the API, with the viewer's permissions); convert what needs converting.
   useEffect(() => {
@@ -125,8 +126,8 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
   if (error) body = <p className="m-auto max-w-md rounded-lg bg-white px-4 py-3 text-sm text-red-700" role="alert" data-testid="document-viewer-error">{error}</p>;
   else if (!data || (kind === "docx" && html === null) || (kind === "text" && text === null)) {
     body = <div className="m-auto flex items-center gap-2 text-sm text-white" role="status"><Spinner className="h-5 w-5" /> Opening {file.name}…</div>;
-  } else if (kind === "pdf" && url) {
-    body = <iframe src={url} title={file.name} className="h-full w-full flex-1 rounded-lg bg-white" data-testid="document-viewer-pdf" />;
+  } else if (kind === "pdf") {
+    body = <div className="min-w-0 flex-1 rounded-lg bg-slate-800/60 p-2"><PdfPages blob={data.blob} zoom={zoom} rotation={rotation} label={file.name} testId="document-viewer-pdf" /></div>;
   } else if (kind === "image" && url) {
     body = (
       <div className="flex-1 overflow-auto rounded-lg bg-slate-900/40 p-2" data-testid="document-viewer-image">
@@ -151,7 +152,7 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
     );
   }
 
-  const zoomable = kind === "image" || kind === "docx";
+  const zoomable = kind === "image" || kind === "docx" || kind === "pdf";
   return (
     <div className="fixed inset-0 z-[70] flex bg-slate-950/80" role="dialog" aria-modal="true" aria-label={`Document: ${file.name}`} data-testid="document-viewer"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -168,7 +169,7 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
               <button type="button" className={btn} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><ZoomIn className="h-4 w-4" aria-hidden="true" /></button>
             </>
           )}
-          {kind === "image" && <button type="button" className={btn} onClick={() => setRotation((r) => (r + 90) % 360)} aria-label="Rotate"><RotateCw className="h-4 w-4" aria-hidden="true" /></button>}
+          {(kind === "image" || kind === "pdf") && <button type="button" className={btn} onClick={() => setRotation((r) => (r + 90) % 360)} aria-label="Rotate"><RotateCw className="h-4 w-4" aria-hidden="true" /></button>}
           <button type="button" className={btn} onClick={toggleFull} aria-label={full ? "Leave full screen" : "Full screen"}>{full ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}</button>
           {canDownload && <button type="button" className={btn} onClick={download} data-testid="document-viewer-download"><Download className="h-4 w-4" aria-hidden="true" /> Download</button>}
           <button ref={closeBtn} type="button" className={btn} onClick={onClose} data-testid="document-viewer-close"><X className="h-4 w-4" aria-hidden="true" /> Close</button>

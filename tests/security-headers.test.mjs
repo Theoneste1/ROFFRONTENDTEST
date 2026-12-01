@@ -19,6 +19,11 @@ test("frames: only 'self' and blob: (PDF answer pages); objects off; the app is 
   assert.ok(!d["frame-src"].some((v) => v === "*" || v.startsWith("http")), "no other site can be framed");
 });
 
+test("workers: only our own file (the pdf.js worker that draws PDFs on every device, 2026-12-01)", () => {
+  const d = directives(contentSecurityPolicy({ nonce: "abc", isDev: false, https: true }));
+  assert.deepEqual(d["worker-src"], ["'self'"]);
+});
+
 test("scripts and styles keep the nonce; images still allow blob: and data:", () => {
   const d = directives(contentSecurityPolicy({ nonce: "n0nce", isDev: false, https: false }));
   assert.ok(d["script-src"].includes("'nonce-n0nce'"));
