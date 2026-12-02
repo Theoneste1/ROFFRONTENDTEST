@@ -29,9 +29,10 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { banksNavVisible } from "@/lib/admin/banks";
+import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
 import { testsNavVisible } from "@/lib/test-management/rules";
 import { markingOverviewNavVisible } from "@/lib/test-management/marking-overview";
 import { countriesNavVisible } from "@/lib/countries/reference";
@@ -103,6 +104,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(registrationDataNavVisible(detection, knownPermissions) ? [ADMIN_REGISTRATION_DATA] : []),
     // Banks: Super Administrators only, with a backend advertising managedBanks (lib/admin/banks.ts).
     ...(banksNavVisible(detection, role) ? [ADMIN_BANKS] : []),
+    ...(googleWorkspaceNavVisible(detection, role) ? [ADMIN_GOOGLE_WORKSPACE] : []),
+    ...(studentRequestsNavVisible(detection, role) ? [ADMIN_STUDENT_REQUESTS] : []),
     // Platform settings (settings.manage). Help, the user's own settings and Sign Out are in the profile menu (top right).
     ...(canSeeNavItem(ADMIN_SETTINGS, knownPermissions) ? [{ ...ADMIN_SETTINGS, label: "Platform settings" }] : []),
   ];
