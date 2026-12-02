@@ -57,7 +57,7 @@ test.describe.serial("Submission reports", () => {
     const filter = admin.getByTestId("report-builder").locator("li").filter({ has: admin.getByLabel("Field") }).first();
     await filter.getByLabel("Field").selectOption("test");
     await filter.getByLabel("Condition").selectOption("contains");
-    await filter.locator("input").fill(f.run);
+    await filter.getByTestId("report-filter-text").fill(f.run);
     await admin.getByTestId("report-name").fill(reportName);
     await admin.getByTestId("report-preview").click();
     await expect(admin.getByTestId("report-table")).toContainText(f.students.a.first);
