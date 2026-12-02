@@ -317,7 +317,8 @@ export default function MarksReport() {
                 </div>
               </div>
               <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-                <table className="min-w-full text-sm" data-testid="mr-table">
+                {/* Owner 2026-12-01 (screenshot with lines drawn between the columns): a line between every column, easier to follow. */}
+                <table className="min-w-full text-sm [&>thead>tr>th]:border-r [&>thead>tr>th]:border-white/25 [&>thead>tr>th:last-child]:border-r-0 [&>tbody>tr>td]:border-r [&>tbody>tr>td]:border-gray-200 [&>tbody>tr>td:last-child]:border-r-0" data-testid="mr-table">
                   <thead className="bg-[#00428C] text-white">
                     <tr>
                       {r.columns.length === 0 && <th className="px-3 py-2 text-left">#</th>}
