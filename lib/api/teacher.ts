@@ -5,15 +5,12 @@
  *
  * - list       students.viewScoped (Teacher default): name, username, grade, division, school
  * - profile    students.viewProfile (Administrator-granted): + account and enrolment status
- * - progress   students.viewProgress (Administrator-granted): assignments and submission
- *              history — never scores, feedback or reviews
- * - submit     submissions.submitOnBehalf (Administrator-granted): the student stays the
- *              owner; the teacher is recorded as the submitter
+ * (Teacher course homework — progress and submitting for a student — was removed, owner 2026-12-02.)
  *
  * Never returned: e-mail, phone, home location, grades, marks, feedback.
  */
 import { api, type QueryValue } from "./client";
-import type { AssignmentStatus, DivisionRef, GradeLevel, Page, Role, SubmissionStatus } from "./types";
+import type { DivisionRef, GradeLevel, Page } from "./types";
 
 export interface TeacherStudent {
   id: string;
@@ -27,7 +24,7 @@ export interface TeacherStudent {
   school: { id: string; name: string; location: string } | null;
   /** Backends with teacherStudentAccess: how you see the student, and what your permissions let you do for them. */
   access?: { school: boolean; assigned: boolean };
-  can?: { viewProfile: boolean; viewProgress: boolean; submitOnBehalf: boolean };
+  can?: { viewProfile: boolean };
 }
 
 /** GET /teacher/students/summary (teacherStudentAccess). Pending students are a number only. */
@@ -36,59 +33,6 @@ export interface TeacherStudentsSummary { schools: number; students: number; via
 export interface TeacherStudentProfile extends TeacherStudent {
   account: { isActive: boolean; isApproved: boolean; activated: boolean; registeredAt: string; lastLoginAt: string | null };
   currentEnrolment: { status: string; gradeLevel: GradeLevel | null; academicYear: { id: string; name: string } } | null;
-}
-
-/** Who sent a submission attempt: the student, or a teacher on the student's behalf. */
-export interface Submitter {
-  id: string;
-  username: string;
-  role: Role;
-}
-
-export interface TeacherProgressAttempt {
-  revisionNumber: number;
-  submittedAt: string;
-  isLate: boolean;
-  submittedBy: Submitter;
-  /** Number of attached files. */
-  files: number;
-}
-
-export interface TeacherProgressAssignment {
-  id: string;
-  title: string;
-  status: AssignmentStatus;
-  deadline: string;
-  allowResubmission: boolean;
-  maxResubmissions: number;
-  allowLateSubmission: boolean;
-  course: { id: string; code: string; title: string };
-  /** The student's submission: state and attempts only — never a score or feedback. */
-  submission: {
-    id: string;
-    status: SubmissionStatus;
-    isLate: boolean;
-    submittedAt: string;
-    revisionCount: number;
-    attempts: TeacherProgressAttempt[];
-  } | null;
-}
-
-export interface TeacherStudentProgress {
-  student: { id: string; username: string };
-  assignments: TeacherProgressAssignment[];
-}
-
-/** `POST /teacher/students/:id/submissions`: the submission's state, owned by the student, sent by the teacher. */
-export interface OnBehalfSubmission {
-  id: string;
-  assignmentId: string;
-  studentId: string;
-  status: SubmissionStatus;
-  isLate: boolean;
-  submittedAt: string;
-  revisionCount: number;
-  submittedBy: Submitter;
 }
 
 export interface TeacherStudentFilters {
@@ -115,14 +59,4 @@ export const teacherApi = {
   students: (filters: TeacherStudentFilters = {}) => api<Page<TeacherStudent>>("/teacher/students", { query: filters }),
   summary: () => api<TeacherStudentsSummary>("/teacher/students/summary"),
   profile: (studentId: string) => api<TeacherStudentProfile>(`/teacher/students/${studentId}`),
-  progress: (studentId: string) => api<TeacherStudentProgress>(`/teacher/students/${studentId}/progress`),
-  /** Multipart, the same fields as a student's own submission (assignmentId, answerText, note, files). */
-  submitOnBehalf: (studentId: string, input: { assignmentId: string; answerText?: string; note?: string; files?: File[] }) => {
-    const form = new FormData();
-    form.set("assignmentId", input.assignmentId);
-    if (input.answerText?.trim()) form.set("answerText", input.answerText.trim());
-    if (input.note?.trim()) form.set("note", input.note.trim());
-    for (const f of input.files ?? []) form.append("files", f);
-    return api<OnBehalfSubmission>(`/teacher/students/${studentId}/submissions`, { method: "POST", body: form });
-  },
 };

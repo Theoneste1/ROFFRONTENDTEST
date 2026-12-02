@@ -83,11 +83,9 @@ export function accessBadges(access: { school: boolean; assigned: boolean } | un
   return [...(access.school ? ["School"] : []), ...(access.assigned ? ["Assigned to you"] : [])];
 }
 
-export type TeacherAbility = "viewProfile" | "viewProgress" | "submitOnBehalf";
+export type TeacherAbility = "viewProfile";
 export const ABILITY_LABEL: Record<TeacherAbility, string> = {
   viewProfile: "Profile",
-  viewProgress: "Progress",
-  submitOnBehalf: "Submit for",
 };
 
 /** What the teacher may do for this student, from the backend's `can` (null = older backend: use the session). */
@@ -116,11 +114,9 @@ export function assignReasonProblem(reason: string, required: boolean): string |
 /** Most students one request may name (the backend's limit). */
 export const MAX_STUDENTS_PER_REQUEST = 200;
 
-/** The three teacher delegations, in the administrators' words. */
+/** The teacher delegation, in the administrators' words (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02). */
 export const DELEGATION_LABEL: Record<string, string> = {
   "students.viewProfile": "View student profiles",
-  "students.viewProgress": "View student progress and submissions",
-  "submissions.submitOnBehalf": "Submit work on a student's behalf",
 };
 
 /**

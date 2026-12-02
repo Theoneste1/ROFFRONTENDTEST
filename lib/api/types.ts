@@ -40,8 +40,8 @@ export type Permission =
   | "users.manageHeadCoaches" | "users.manageAdmins"
   | "programmes.manageHeads" | "programmes.manageMembers" | "coaches.monitor"
   | "settings.manageSystem" | "permissions.view" | "permissions.manageOverrides"
-  // Teacher delegations: granted to an individual Teacher by an Administrator.
-  | "students.viewProfile" | "students.viewProgress" | "submissions.submitOnBehalf"
+  // The teacher delegation: granted to an individual Teacher by an Administrator (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02).
+  | "students.viewProfile"
   | "schools.manage" | "schools.syncDirectory"
   // Account states, bulk operations and form availability (backend develop, Administrators and Super Admins).
   | "users.viewStatusHistory" | "users.changeStatus" | "users.suspend" | "users.archive"

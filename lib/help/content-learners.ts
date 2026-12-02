@@ -99,9 +99,9 @@ export const TEACHER_GUIDE: RoleGuide = {
     },
     {
       id: "teacher-student", paths: ["/teacher/students"], title: "A student's page",
-      summary: "One student of your schools: profile, progress and, with permission, work you submit for them.",
-      steps: ["Read the Profile section.", "To submit an assignment for the student, choose it, add their answer and files, then click Submit for <name>.", "Click My students at the top to go back."],
-      tips: ["Work you submit stays the student's; you are recorded as the person who sent it."],
+      summary: "One student of your schools: their profile, when an Administrator has given you permission to see it.",
+      steps: ["Read the Profile section.", "Click My students at the top to go back."],
+      tips: ["Test answers for your students are submitted from My tests, not from this page."],
     },
     {
       id: "teacher-tests", paths: ["/teacher/tests"], title: "Tests",

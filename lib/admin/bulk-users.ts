@@ -57,8 +57,6 @@ export const BULK_ACTIONS: Readonly<Record<BulkAction, ActionMeta>> = {
 export const TEACHER_STUDENT_ACTIONS: readonly BulkAction[] = ["assignTeacher", "unassignTeacher", "grantDelegation", "revokeDelegation"];
 export const TEACHER_DELEGATION_OPTIONS = [
   { value: "students.viewProfile", label: "View student profiles" },
-  { value: "students.viewProgress", label: "View student progress and submissions" },
-  { value: "submissions.submitOnBehalf", label: "Submit work on a student's behalf" },
 ] as const;
 
 /** Human label of a teacher permission (grantDelegation / revokeDelegation); unknown values are shown as they are. */
