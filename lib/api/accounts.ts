@@ -147,7 +147,8 @@ export interface TeacherSchoolAssignment {
   endedBy: { id: string; username: string } | null;
 }
 
-export const TEACHER_DELEGATIONS = ["students.viewProfile", "students.viewProgress", "submissions.submitOnBehalf"] as const;
+/** The one teacher delegation (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02). */
+export const TEACHER_DELEGATIONS = ["students.viewProfile"] as const;
 export type TeacherDelegation = (typeof TEACHER_DELEGATIONS)[number];
 
 export interface DelegationRow {

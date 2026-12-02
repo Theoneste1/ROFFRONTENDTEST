@@ -39,7 +39,7 @@ export default function TeacherStudents() {
   const summary = useTeacherStudentsSummary(tsa);
   const students = useTeacherStudents({ q: q || undefined, gradeLevel: grade || undefined, ...(tsa && access && { access }), page, limit: PAGE_SIZE });
 
-  const canOpen = can("students.viewProfile") || can("students.viewProgress") || can("submissions.submitOnBehalf");
+  const canOpen = can("students.viewProfile");
   const pending = selfService ? null : pendingText(summary.data?.pendingVerification);
   const rows = students.data?.data ?? [];
 

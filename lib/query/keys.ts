@@ -125,7 +125,6 @@ export const queryKeys = {
     summary: () => [...queryKeys.teacher.all, "summary"] as const,
     schools: () => [...queryKeys.teacher.all, "schools"] as const,
     profile: (studentId: string) => [...queryKeys.teacher.all, "profile", studentId] as const,
-    progress: (studentId: string) => [...queryKeys.teacher.all, "progress", studentId] as const,
   },
   /** Programmes (Head Coach monitoring). */
   programmes: {

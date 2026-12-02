@@ -33,8 +33,8 @@ export interface OverrideRow {
 
 export const OVERRIDE_RULES = { reason: { min: 3, max: 500 } } as const;
 
-/** Teacher delegations apply to the teacher's schools: a GRANT of these takes no course × division. */
-export const SCHOOL_SCOPED_GRANTS: readonly string[] = ["students.viewProfile", "students.viewProgress", "submissions.submitOnBehalf"];
+/** The teacher delegation applies to the teacher's schools: a GRANT of it takes no course × division (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02). */
+export const SCHOOL_SCOPED_GRANTS: readonly string[] = ["students.viewProfile"];
 
 export type OverrideState = "ACTIVE" | "EXPIRED" | "REVOKED";
 

@@ -39,7 +39,10 @@ test("results: summary in a fixed order, plain reasons, failed lines with names"
 test("teacher list: badges and abilities from the backend; older backends give none", () => {
   assert.deepEqual(accessBadges({ school: true, assigned: true }), ["School", "Assigned to you"]);
   assert.deepEqual(accessBadges(undefined), []);
-  assert.deepEqual(abilities({ viewProfile: false, viewProgress: true, submitOnBehalf: true }), ["viewProgress", "submitOnBehalf"]);
+  assert.deepEqual(abilities({ viewProfile: true }), ["viewProfile"]);
+  assert.deepEqual(abilities({ viewProfile: false }), []);
+  // An older backend may still send the removed course-homework abilities: they are ignored.
+  assert.deepEqual(abilities({ viewProfile: false, viewProgress: true, submitOnBehalf: true }), []);
   assert.equal(abilities(undefined), null);
 });
 
