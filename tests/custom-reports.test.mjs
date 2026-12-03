@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { REPORT_TEMPLATES, cellText, definitionProblems, grantInputs, levelsText, needsValue, normaliseLevels, opsFor, saveProblems, templateDefinition } from "../lib/reports/custom-reports.ts";
+import { REPORT_TEMPLATES, cellText, definitionProblems, grantInputs, initialValue, levelsText, needsValue, normaliseLevels, opsFor, saveProblems, templateDefinition } from "../lib/reports/custom-reports.ts";
 
 const SOURCE = {
   key: "STUDENTS",
@@ -77,4 +77,11 @@ test("menu: the backend feature, and reports.build for the builders' entry", asy
   assert.equal(customReportsNavVisible(on, null, false), true);
   assert.equal(customReportsNavVisible({ ...on, features: [] }, new Set(["reports.build"]), true), false);
   assert.equal(customReportsNavVisible({ state: "LEGACY" }, null, false), false);
+});
+
+test("a Yes/No filter starts at Yes, so choosing the shown Yes is saved (owner 2026-12-03)", () => {
+  assert.equal(initialValue({ type: "boolean" }), true);
+  assert.equal(initialValue({ type: "text" }), undefined);
+  const d = { source: "STUDENTS", columns: ["fullName"], filters: [{ field: "neverLoggedIn", op: "eq", value: initialValue({ type: "boolean" }) }], sort: [] };
+  assert.deepEqual(definitionProblems(d, SOURCE), []);
 });
