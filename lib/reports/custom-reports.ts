@@ -195,6 +195,11 @@ export function opsFor(field: Pick<ReportField, "type" | "key">): FilterOp[] {
   }
 }
 
+/** The value a new filter row starts with: a Yes/No field starts at Yes, so what the dropdown shows is what is saved. */
+export function initialValue(field: Pick<ReportField, "type">): unknown {
+  return field.type === "boolean" ? true : undefined;
+}
+
 export function needsValue(op: FilterOp): boolean {
   return op !== "isEmpty" && op !== "isNotEmpty";
 }
