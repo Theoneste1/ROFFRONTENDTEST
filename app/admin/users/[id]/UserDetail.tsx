@@ -155,7 +155,7 @@ export default function UserDetail({ userId }: { userId: string }) {
               .
             </p>
           )}
-          {u.role === "HEAD_COACH" && courseAccessTarget(me?.role, can, u.role) === "headCoach" && (
+          {(u.role === "HEAD_COACH" || u.role === "ROF_STAFF") && courseAccessTarget(me?.role, can, u.role) === "headCoach" && (
             <p className="mt-4 text-xs text-gray-600" data-testid="head-coach-course-access">
               To let this Head Coach prepare and grade work, give them course access on a course of a programme they head:{" "}
               <Link href={`/admin/mentors?mentor=${u.id}`} className="text-indigo-600 hover:text-indigo-800 font-medium">

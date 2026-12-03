@@ -54,6 +54,7 @@ export function userTableFor(role: string | null | undefined): string {
     case "MENTOR":
       return "users.coaches";
     case "HEAD_COACH":
+    case "ROF_STAFF":
       return "users.headCoaches";
     case "TEACHER":
       return "users.teachers";

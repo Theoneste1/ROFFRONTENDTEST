@@ -58,7 +58,7 @@ function StaffViewOfProfile({ studentId }: { studentId: string }) {
   const overview = useQuery({ queryKey: queryKeys.overview(studentId), queryFn: () => studentOverviewApi.get(studentId), enabled: supported });
   const role = user?.role;
   const admin = role === "ADMIN" || role === "SUPER_ADMIN";
-  const levels = hasFeature(detection, "olympiadLevels") && can("students.classifyLevel") && (admin || role === "MENTOR" || role === "HEAD_COACH");
+  const levels = hasFeature(detection, "olympiadLevels") && can("students.classifyLevel") && (admin || role === "MENTOR" || role === "HEAD_COACH" || role === "ROF_STAFF");
 
   return (
     <div className="min-h-screen bg-[#E6EBF2] p-4 sm:p-6 md:p-10 text-gray-800">

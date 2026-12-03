@@ -22,7 +22,7 @@ const isAdministrator = isAdministrative;
 export function memberRolesManaged(role: Role | string | null | undefined, can: Can): MemberRole[] {
   if (!can("programmes.manageMembers")) return [];
   if (isAdministrator(role)) return ["STUDENT", "MENTOR"];
-  if (role === "HEAD_COACH") return ["STUDENT"];
+  if (role === "HEAD_COACH" || role === "ROF_STAFF") return ["STUDENT"];
   return [];
 }
 
@@ -36,7 +36,7 @@ export function memberRolesManaged(role: Role | string | null | undefined, can: 
 export type PeopleSearch = "users" | "candidates";
 export function peopleSearch(role: Role | string | null | undefined, can: Can): PeopleSearch | null {
   if (can("users.manage")) return "users";
-  if (role === "HEAD_COACH" && can("programmes.manageMembers")) return "candidates";
+  if ((role === "HEAD_COACH" || role === "ROF_STAFF") && can("programmes.manageMembers")) return "candidates";
   return null;
 }
 
@@ -54,7 +54,7 @@ export type CourseAccessTarget = "coach" | "headCoach" | "notEligible";
 export function courseAccessTarget(callerRole: Role | string | null | undefined, can: Can, targetRole: Role | string | null | undefined): CourseAccessTarget {
   if (!can("mentorAssignments.manage")) return "notEligible";
   if (targetRole === "MENTOR") return "coach";
-  if (targetRole === "HEAD_COACH" && isAdministrator(callerRole)) return "headCoach";
+  if ((targetRole === "HEAD_COACH" || targetRole === "ROF_STAFF") && isAdministrator(callerRole)) return "headCoach";
   return "notEligible";
 }
 

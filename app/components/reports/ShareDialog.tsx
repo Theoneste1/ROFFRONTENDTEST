@@ -112,8 +112,10 @@ function Editor({ reportId, view, onClose }: { reportId: string; view: ReportGra
 
   return (
     <>
+      {/* Owner 2026-12-03: a shared report shows everything it contains. */}
+      <div className="mb-4"><Alert tone="info"><span data-testid="share-all-note">Everyone you share this report with sees all of it, every row and column, including personal data and bank details. Sharing with a school shows that school&apos;s students only.</span></Alert></div>
       {blind && (
-        <div className="mb-4"><Alert tone="info"><span data-testid="share-blind-note">Submission reports are never shared with students. Coaches see only their own subjects&apos; answers; Teachers only their own schools&apos; students.</span></Alert></div>
+        <div className="mb-4"><Alert tone="info"><span data-testid="share-blind-note">Submission reports are never shared with students.</span></Alert></div>
       )}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>

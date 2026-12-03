@@ -86,7 +86,7 @@ export default function CourseAccessDialog({ mentorId, mentorName, onClose }: { 
       </p>
       {target === "notEligible" ? (
         <Alert tone="error">
-          {targetRole === "HEAD_COACH"
+          {targetRole === "HEAD_COACH" || targetRole === "ROF_STAFF"
             ? "Only an administrator can give a Head Coach course access."
             : "This account is not a coach. Change its role on the user page first."}
         </Alert>

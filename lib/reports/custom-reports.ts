@@ -355,6 +355,7 @@ export const SHAREABLE_ROLES: Array<{ value: Role; label: string }> = [
   { value: "ADMIN", label: "Administrators" },
   { value: "SUPER_ADMIN", label: "Super Administrators" },
   { value: "HEAD_COACH", label: "Head Coaches" },
+  { value: "ROF_STAFF", label: "ROF Staff" },
   { value: "MENTOR", label: "Coaches" },
   { value: "TEACHER", label: "Teachers" },
 ];

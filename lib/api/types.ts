@@ -16,7 +16,8 @@ import type { BankingRowStatus } from "@/lib/accounts/banking";
  * backend still returns only STUDENT, MENTOR and ADMIN; code that branches on
  * a role must also cope with an unknown value (see lib/auth/role-rules.ts).
  */
-export type Role = "STUDENT" | "TEACHER" | "MENTOR" | "HEAD_COACH" | "ADMIN" | "SUPER_ADMIN";
+/** ROF_STAFF (owner 2026-12-03): a Head Coach of every programme (Olympiad). */
+export type Role = "STUDENT" | "TEACHER" | "MENTOR" | "HEAD_COACH" | "ROF_STAFF" | "ADMIN" | "SUPER_ADMIN";
 /** A division's code: JUNIOR, MIDDLE, SENIOR or one an Administrator created (capability adminDivisions). */
 export type DivisionCode = string;
 export type GradeLevel = "S1" | "S2" | "S3" | "S4" | "S5" | "S6";

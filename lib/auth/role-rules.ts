@@ -17,12 +17,14 @@
  * - a Head Coach uses the coach portal: like a coach, they prepare and grade
  *   only through course × division assignments an Administrator created, and
  *   the portal adds monitoring of the programmes they head;
+ * - ROF Staff (owner 2026-12-03) are Head Coaches of every programme: the same
+ *   portal and the same rules, in every Olympiad;
  * - any unknown role sees the "no access configured" page.
  *
  * Hiding by role is navigation only; the backend enforces every permission.
  */
 
-export const ROLES = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN", "SUPER_ADMIN"] as const;
+export const ROLES = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN", "SUPER_ADMIN"] as const;
 export type KnownRole = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Readonly<Record<KnownRole, string>> = {
@@ -30,6 +32,7 @@ export const ROLE_LABEL: Readonly<Record<KnownRole, string>> = {
   TEACHER: "Teacher",
   MENTOR: "Coach",
   HEAD_COACH: "Head Coach",
+  ROF_STAFF: "ROF Staff",
   ADMIN: "Administrator",
   SUPER_ADMIN: "Super Administrator",
 };
@@ -44,6 +47,7 @@ const PORTAL: Readonly<Record<KnownRole, PortalPrefix>> = {
   TEACHER: "/teacher",
   MENTOR: "/mentor",
   HEAD_COACH: "/mentor",
+  ROF_STAFF: "/mentor",
   ADMIN: "/admin",
   SUPER_ADMIN: "/admin",
 };
@@ -84,6 +88,11 @@ export function sharesPortal(role: string | null | undefined, portalRole: KnownR
   return prefix !== null && prefix === PORTAL[portalRole];
 }
 
+/** A Head Coach role: HEAD_COACH, or ROF_STAFF (a Head Coach of every programme, owner 2026-12-03). */
+export function isHeadCoachRole(role: string | null | undefined): boolean {
+  return role === "HEAD_COACH" || role === "ROF_STAFF";
+}
+
 /** Administrator or Super Administrator. */
 export function isAdministrative(role: string | null | undefined): boolean {
   return role === "ADMIN" || role === "SUPER_ADMIN";
@@ -103,11 +112,14 @@ export const BASE_ASSIGNABLE_ROLES: readonly KnownRole[] = ["STUDENT", "MENTOR",
 export function assignableRoles(opts: {
   teacherAccounts: boolean;
   headCoachAccounts: boolean;
+  /** ROF Staff (owner 2026-12-03): offered when the backend advertises `rofStaffAccounts`; managed as Head Coaches are. */
+  rofStaffAccounts?: boolean;
   can: (permission: string) => boolean;
 }): KnownRole[] {
   const roles: KnownRole[] = [...BASE_ASSIGNABLE_ROLES];
   if (opts.teacherAccounts && opts.can("users.manageTeachers")) roles.splice(1, 0, "TEACHER");
   if (opts.headCoachAccounts && opts.can("users.manageHeadCoaches")) roles.splice(roles.indexOf("ADMIN"), 0, "HEAD_COACH");
+  if (opts.rofStaffAccounts && opts.can("users.manageHeadCoaches")) roles.splice(roles.indexOf("ADMIN"), 0, "ROF_STAFF");
   return roles;
 }
 
@@ -146,6 +158,7 @@ const TAB_LABEL: Readonly<Record<KnownRole, string>> = {
   TEACHER: "Teachers",
   MENTOR: "Coaches",
   HEAD_COACH: "Head Coaches",
+  ROF_STAFF: "ROF Staff",
   ADMIN: "Admins",
   SUPER_ADMIN: "Super Admins",
 };
@@ -166,5 +179,5 @@ export function roleFilterTabs(backendRoles: readonly string[] | null, viewerRol
 
 /** Roles the backend serves `/me/notification-settings` (per-type switches) to; Teachers and students have none. */
 export function hasNotificationTypeSettings(role: string | null | undefined): boolean {
-  return role === "ADMIN" || role === "MENTOR" || role === "HEAD_COACH" || role === "SUPER_ADMIN";
+  return role === "ADMIN" || role === "MENTOR" || isHeadCoachRole(role) || role === "SUPER_ADMIN";
 }
