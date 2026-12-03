@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Lock, Plus, Star, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import {
-  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, customReportsApi, definitionProblems, hasCorrectedOnly, needsValue, opsFor, saveProblems, templateDefinition,
+  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, customReportsApi, definitionProblems, hasCorrectedOnly, initialValue, needsValue, opsFor, saveProblems, templateDefinition,
   withCorrectedOnly, type CustomReport, type FieldType, type FilterOp, type ReportDefinition, type ReportPage, type ReportSource,
 } from "@/lib/reports/custom-reports";
 import { useReportCatalogue, useReports, useSaveReport } from "@/lib/queries/custom-reports";
@@ -257,10 +257,10 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
               const set = (patch: Partial<typeof f>) => change({ ...d, filters: d.filters.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
               return (
                 <li key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-center">
-                  <select className={field} value={f.field} aria-label="Field" onChange={(e) => { const nd = source.fields.find((x) => x.key === e.target.value)!; set({ field: nd.key, op: opsFor(nd)[0], value: undefined }); }}>
+                  <select className={field} value={f.field} aria-label="Field" onChange={(e) => { const nd = source.fields.find((x) => x.key === e.target.value)!; set({ field: nd.key, op: opsFor(nd)[0], value: initialValue(nd) }); }}>
                     {source.fields.filter((x) => x.filterable).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                   </select>
-                  <select className={field} value={f.op} aria-label="Condition" onChange={(e) => set({ op: e.target.value as FilterOp, value: undefined })}>
+                  <select className={field} value={f.op} aria-label="Condition" onChange={(e) => set({ op: e.target.value as FilterOp, value: def ? initialValue(def) : undefined })}>
                     {def && opsFor(def).map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}
                   </select>
                   {def ? <ValueInput type={def.type} values={def.values} op={f.op} value={f.value} onChange={(v) => set({ value: v })} fieldKey={def.key} /> : <span />}
@@ -270,7 +270,7 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
             })}
           </ul>
           <button type="button" className={`${secondary} mt-3`} disabled={d.filters.length >= 20}
-            onClick={() => { const first = source.fields.find((x) => x.filterable)!; change({ ...d, filters: [...d.filters, { field: first.key, op: opsFor(first)[0] }] }); }} data-testid="add-filter">
+            onClick={() => { const first = source.fields.find((x) => x.filterable)!; change({ ...d, filters: [...d.filters, { field: first.key, op: opsFor(first)[0], value: initialValue(first) }] }); }} data-testid="add-filter">
             <Plus className="h-4 w-4" aria-hidden="true" /> Add a filter
           </button>
 
