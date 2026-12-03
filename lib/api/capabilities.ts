@@ -36,6 +36,8 @@ export const KNOWN_FEATURES = [
   "teacherAccounts",
   /** Optional: the HEAD_COACH role can currently be assigned (the caller still needs users.manageHeadCoaches). */
   "headCoachAccounts",
+  /** Optional: the ROF_STAFF role (a Head Coach of every programme, owner 2026-12-03) can be assigned (users.manageHeadCoaches). */
+  "rofStaffAccounts",
   /**
    * Starting an academic year (POST /admin/academic-years/:id/activate) is single-flight and
    * retry-safe on this backend: a concurrent or repeated start cannot roll students over twice,

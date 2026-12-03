@@ -169,7 +169,7 @@ export default function UsersTableClient() {
   const [exporting, setExporting] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const bulkRoles = bulkRoleOptions(
-    assignableRoles({ teacherAccounts: hasFeature(detection, "teacherAccounts"), headCoachAccounts: hasFeature(detection, "headCoachAccounts"), can: (p) => can(p as Permission) }),
+    assignableRoles({ teacherAccounts: hasFeature(detection, "teacherAccounts"), headCoachAccounts: hasFeature(detection, "headCoachAccounts"), rofStaffAccounts: hasFeature(detection, "rofStaffAccounts"), can: (p) => can(p as Permission) }),
   );
 
   const filters: UserFilters = {

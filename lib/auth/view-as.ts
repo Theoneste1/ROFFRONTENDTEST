@@ -40,9 +40,10 @@ export const VIEW_AS_EXPLANATION = (name: string) =>
 
 /** The roles each role may view (lower roles only; the backend decides again). Nobody views a Super Administrator. */
 export const VIEWABLE_ROLES: Readonly<Record<string, readonly string[]>> = {
-  SUPER_ADMIN: ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN"],
-  ADMIN: ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH"],
+  SUPER_ADMIN: ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"],
+  ADMIN: ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF"],
   HEAD_COACH: ["STUDENT", "TEACHER", "MENTOR"],
+  ROF_STAFF: ["STUDENT", "TEACHER", "MENTOR"],
 };
 
 /** Whether the rank rule lets `actor` view the platform as `target` (never themselves). */

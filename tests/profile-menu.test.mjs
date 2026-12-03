@@ -30,6 +30,7 @@ test("destinations: the role's own profile, settings and user guide, and the sha
     STUDENT: ["/student/profile", "/student/account", "/student/guide", "/student/marking-guide"],
     MENTOR: ["/mentor/profile", "/mentor/account", "/mentor/guide", "/mentor/marking-guide"],
     HEAD_COACH: ["/mentor/profile", "/mentor/account", "/mentor/guide", "/mentor/marking-guide"],
+    ROF_STAFF: ["/mentor/profile", "/mentor/account", "/mentor/guide", "/mentor/marking-guide"],
     TEACHER: ["/teacher/profile", "/teacher/account", "/teacher/guide", "/teacher/marking-guide"],
     ADMIN: ["/admin/profile", "/admin/account", "/admin/guide", "/admin/marking-guide"],
     SUPER_ADMIN: ["/admin/profile", "/admin/account", "/admin/guide", "/admin/marking-guide"],
@@ -52,7 +53,7 @@ test("Settings pages are working pages (password, sessions, notifications), neve
 });
 
 test("account title: the backend role in words (never the e-mail); Super Administrator included; no Content Manager", () => {
-  assert.deepEqual(ROLES.map(accountTitle), ["Student", "Teacher", "Coach", "Head Coach", "Administrator", "Super Administrator"]);
+  assert.deepEqual(ROLES.map(accountTitle), ["Student", "Teacher", "Coach", "Head Coach", "ROF Staff", "Administrator", "Super Administrator"]);
   assert.equal(accountTitle("CONTENT_MANAGER"), "Unknown account type");
   assert.equal(accountTitle(undefined), "Unknown account type");
 });

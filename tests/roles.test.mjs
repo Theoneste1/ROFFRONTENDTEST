@@ -25,7 +25,7 @@ import { discussionHref, isDeepLinkPath, notificationHref, resolveLink } from ".
 const UNKNOWN = ["GUEST", "", "admin", null, undefined];
 
 test("all six backend roles are known; anything else is not", () => {
-  assert.deepEqual([...ROLES], ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN", "SUPER_ADMIN"]);
+  assert.deepEqual([...ROLES], ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN", "SUPER_ADMIN"]);
   for (const r of ROLES) assert.equal(isKnownRole(r), true, r);
   for (const r of UNKNOWN) assert.equal(isKnownRole(r), false, String(r));
 });
@@ -33,7 +33,7 @@ test("all six backend roles are known; anything else is not", () => {
 test("labels: every role has its label; an unknown value gets a safe label", () => {
   assert.deepEqual(
     ROLES.map(roleLabel),
-    ["Student", "Teacher", "Coach", "Head Coach", "Administrator", "Super Administrator"],
+    ["Student", "Teacher", "Coach", "Head Coach", "ROF Staff", "Administrator", "Super Administrator"],
   );
   for (const r of UNKNOWN) assert.equal(roleLabel(r), "Unknown account type", String(r));
 });
@@ -82,7 +82,7 @@ test("portal gates: each gate admits its portal's roles only", () => {
 });
 
 test("no redirect loop: every role is sent to its own portal home (admitted there) or to /no-access (no gate)", () => {
-  const gateOf = { STUDENT: "STUDENT", TEACHER: "TEACHER", MENTOR: "MENTOR", HEAD_COACH: "MENTOR", ADMIN: "ADMIN", SUPER_ADMIN: "ADMIN" };
+  const gateOf = { STUDENT: "STUDENT", TEACHER: "TEACHER", MENTOR: "MENTOR", HEAD_COACH: "MENTOR", ROF_STAFF: "MENTOR", ADMIN: "ADMIN", SUPER_ADMIN: "ADMIN" };
   for (const r of ROLES) assert.equal(sharesPortal(r, gateOf[r]), true, `${r} is admitted where portalHome sends it (${portalHome(r)})`);
   for (const r of UNKNOWN) {
     const target = portalHome(r);
@@ -94,7 +94,7 @@ test("no redirect loop: every role is sent to its own portal home (admitted ther
 test("administrative roles and notification-type settings follow the backend", () => {
   assert.deepEqual(ROLES.filter(isAdministrative), ["ADMIN", "SUPER_ADMIN"]);
   // Head Coaches receive the coaches' notifications for assigned course work (backend fix/role-notification-settings); Teachers have none.
-  assert.deepEqual(ROLES.filter(hasNotificationTypeSettings), ["MENTOR", "HEAD_COACH", "ADMIN", "SUPER_ADMIN"]);
+  assert.deepEqual(ROLES.filter(hasNotificationTypeSettings), ["MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN", "SUPER_ADMIN"]);
   for (const r of UNKNOWN) {
     assert.equal(isAdministrative(r), false);
     assert.equal(hasNotificationTypeSettings(r), false);
@@ -281,6 +281,9 @@ test("assignable roles: Student, Coach, Administrator on every backend (no capab
 
 test("assignable roles: Teacher / Head Coach need BOTH the backend feature and the caller's permission", () => {
   assert.deepEqual(assignableRoles({ teacherAccounts: true, headCoachAccounts: true, can: can(SUPER_ADMIN_LIST) }), ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN"]);
+  // ROF Staff (owner 2026-12-03): offered with its capability, to whoever manages Head Coaches.
+  assert.deepEqual(assignableRoles({ teacherAccounts: true, headCoachAccounts: true, rofStaffAccounts: true, can: can(SUPER_ADMIN_LIST) }), ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"]);
+  assert.deepEqual(assignableRoles({ teacherAccounts: false, headCoachAccounts: false, rofStaffAccounts: true, can: () => false }), ["STUDENT", "MENTOR", "ADMIN"]);
   assert.deepEqual(assignableRoles({ teacherAccounts: true, headCoachAccounts: false, can: can(SUPER_ADMIN_LIST) }), ["STUDENT", "TEACHER", "MENTOR", "ADMIN"]);
   assert.deepEqual(assignableRoles({ teacherAccounts: false, headCoachAccounts: false, can: can(SUPER_ADMIN_LIST) }), ["STUDENT", "MENTOR", "ADMIN"], "feature off: never offered");
   // The production ADMIN list is frozen and lacks users.manageTeachers / manageHeadCoaches.
@@ -326,20 +329,20 @@ test("role filter tabs: production (LEGACY), UNKNOWN or loading → only the thr
 });
 
 test("role filter tabs: a NEW backend adds the roles it lists, in a stable order", () => {
-  const all = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN", "SUPER_ADMIN"];
-  assert.deepEqual(roleFilterTabs(all, "SUPER_ADMIN").map((t) => t.label), ["All", "Students", "Teachers", "Coaches", "Head Coaches", "Admins", "Super Admins"]);
+  const all = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN", "SUPER_ADMIN"];
+  assert.deepEqual(roleFilterTabs(all, "SUPER_ADMIN").map((t) => t.label), ["All", "Students", "Teachers", "Coaches", "Head Coaches", "ROF Staff", "Admins", "Super Admins"]);
   assert.deepEqual(roleFilterTabs(["STUDENT", "MENTOR", "ADMIN", "FUTURE_ROLE"]).map((t) => t.value), ["", "STUDENT", "MENTOR", "ADMIN"], "unknown role names ignored");
 });
 
 test("Super Administrators are undiscoverable (owner 2026-11-28): no Super Admins tab and no sharing with them, except for a Super Administrator", async () => {
-  const all = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ADMIN", "SUPER_ADMIN"];
+  const all = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN", "SUPER_ADMIN"];
   for (const viewer of ["ADMIN", "HEAD_COACH", "MENTOR", "TEACHER", "STUDENT", null, undefined, "SOMETHING_NEW"]) {
     assert.ok(!roleFilterTabs(all, viewer).some((t) => t.value === "SUPER_ADMIN"), String(viewer));
   }
   assert.ok(roleFilterTabs(all, "SUPER_ADMIN").some((t) => t.value === "SUPER_ADMIN"));
   const { shareableRolesFor } = await import("../lib/reports/custom-reports.ts");
-  assert.deepEqual(shareableRolesFor("ADMIN").map((r) => r.value), ["ADMIN", "HEAD_COACH", "MENTOR", "TEACHER"]);
-  assert.deepEqual(shareableRolesFor("SUPER_ADMIN").map((r) => r.value), ["ADMIN", "SUPER_ADMIN", "HEAD_COACH", "MENTOR", "TEACHER"]);
+  assert.deepEqual(shareableRolesFor("ADMIN").map((r) => r.value), ["ADMIN", "HEAD_COACH", "ROF_STAFF", "MENTOR", "TEACHER"]);
+  assert.deepEqual(shareableRolesFor("SUPER_ADMIN").map((r) => r.value), ["ADMIN", "SUPER_ADMIN", "HEAD_COACH", "ROF_STAFF", "MENTOR", "TEACHER"]);
 });
 
 // ─── Action buttons when /me/permissions failed ─────────────────────────────

@@ -38,6 +38,8 @@ export function helpRoleOf(role: string | null | undefined): HelpRole | null {
     case "TEACHER": return "TEACHER";
     case "MENTOR": return "COACH";
     case "HEAD_COACH": return "HEAD_COACH";
+    // ROF Staff (owner 2026-12-03): Head Coaches of every programme — the Head Coach guide.
+    case "ROF_STAFF": return "HEAD_COACH";
     case "ADMIN": return "ADMIN";
     case "SUPER_ADMIN": return "SUPER_ADMIN";
     default: return null;
