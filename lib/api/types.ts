@@ -16,7 +16,8 @@ import type { BankingRowStatus } from "@/lib/accounts/banking";
  * backend still returns only STUDENT, MENTOR and ADMIN; code that branches on
  * a role must also cope with an unknown value (see lib/auth/role-rules.ts).
  */
-export type Role = "STUDENT" | "TEACHER" | "MENTOR" | "HEAD_COACH" | "ADMIN" | "SUPER_ADMIN";
+/** ROF_STAFF (owner 2026-12-03): a Head Coach of every programme (Olympiad). */
+export type Role = "STUDENT" | "TEACHER" | "MENTOR" | "HEAD_COACH" | "ROF_STAFF" | "ADMIN" | "SUPER_ADMIN";
 /** A division's code: JUNIOR, MIDDLE, SENIOR or one an Administrator created (capability adminDivisions). */
 export type DivisionCode = string;
 export type GradeLevel = "S1" | "S2" | "S3" | "S4" | "S5" | "S6";
@@ -40,8 +41,8 @@ export type Permission =
   | "users.manageHeadCoaches" | "users.manageAdmins"
   | "programmes.manageHeads" | "programmes.manageMembers" | "coaches.monitor"
   | "settings.manageSystem" | "permissions.view" | "permissions.manageOverrides"
-  // Teacher delegations: granted to an individual Teacher by an Administrator.
-  | "students.viewProfile" | "students.viewProgress" | "submissions.submitOnBehalf"
+  // The teacher delegation: granted to an individual Teacher by an Administrator (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02).
+  | "students.viewProfile"
   | "schools.manage" | "schools.syncDirectory"
   // Account states, bulk operations and form availability (backend develop, Administrators and Super Admins).
   | "users.viewStatusHistory" | "users.changeStatus" | "users.suspend" | "users.archive"

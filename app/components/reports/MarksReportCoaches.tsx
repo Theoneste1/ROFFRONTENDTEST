@@ -13,7 +13,7 @@
  */
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { marksApi, type MarksAudience } from "@/lib/api/marks-reports";
+import { marksApi, marksReportsApi, type MarkChange, type MarksAudience } from "@/lib/api/marks-reports";
 import { errorMessage } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/format";
 import { markText } from "@/lib/reports/marks-report";
@@ -61,12 +61,14 @@ export function CoachAccessPanel({ programmeId, programmeName }: { programmeId: 
 export function MarkChangesPanel({ audience, programmeId }: { audience: MarksAudience; programmeId: string }) {
   const api = marksApi(audience);
   const q = useQuery({ queryKey: ["marks-report", "mark-changes", audience, programmeId], queryFn: () => api.markChanges({ programmeId }) });
+  const pending = audience === "staff" ? (q.data ?? []).filter((c) => c.status === "PENDING") : [];
   return (
     <details className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Mark changes" data-testid="mr-mark-changes">
       <summary className="cursor-pointer text-sm font-semibold text-gray-900">
         {audience === "coach" ? "My mark changes" : "Mark changes made by Coaches"}{q.data ? ` (${q.data.length})` : ""}
       </summary>
       {audience === "coach" && <p className="mt-1 text-xs text-gray-600">To change an approved mark, click it in the table below. The change applies at once; the old mark is kept as history.</p>}
+      {pending.length > 0 && <PendingSheetRequests items={pending} onDecided={() => q.refetch()} />}
       {q.isPending ? <LoadingBlock /> : q.isError ? <ErrorState error={q.error} title="Couldn't load the mark changes" onRetry={() => q.refetch()} /> : q.data.length === 0 ? (
         <p className="mt-2 text-sm text-gray-600">None yet.</p>
       ) : (
@@ -123,5 +125,51 @@ export function ChangeMarkDialog({ submissionId, student, question, maxMarks, cu
         </div>
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Google Workspace (2027-01; owner decision 2): mark changes proposed in a Google spreadsheet wait here for the subject's
+ * Head Coach or an Administrator. Approving applies the change exactly as a correction (the old mark kept as history);
+ * rejecting needs a reason. The LMS refuses an approval if the approved mark changed since the request.
+ */
+function PendingSheetRequests({ items, onDecided }: { items: MarkChange[]; onDecided: () => void }) {
+  const [reasonFor, setReasonFor] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: (v: { id: string; decision: "approve" | "reject" }) => (v.decision === "approve" ? marksReportsApi.approveChange(v.id) : marksReportsApi.rejectChange(v.id, reason.trim())),
+    onSuccess: (c, v) => { setReasonFor(null); setReason(""); setProblem(null); setDone(v.decision === "approve" ? `Approved: Q${c.question} is now ${markText(c.newMarks)}; the total is updated.` : "Rejected: the approved mark stays."); onDecided(); },
+    onError: (e) => setProblem(errorMessage(e)),
+  });
+  return (
+    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3" data-testid="mr-sheet-requests">
+      <p className="text-sm font-semibold text-amber-900">From spreadsheets — awaiting your decision ({items.length})</p>
+      {problem && <div className="mt-2"><Alert tone="error">{problem}</Alert></div>}
+      {done && <p className="mt-2 text-sm text-emerald-800">{done}</p>}
+      <ul className="mt-2 divide-y divide-amber-100">
+        {items.map((c) => (
+          <li key={c.id} className="py-2 text-sm">
+            <p className="font-semibold text-gray-900">{c.student ?? "—"} · {c.testTitle} · Q{c.question}: {markText(c.oldMarks)} → {markText(c.newMarks)} <span className="font-normal text-gray-600">(out of {c.maxMarks})</span></p>
+            <p className="text-xs text-gray-700">{c.reason} — {c.requestedBy ?? "—"}, {formatDateTime(c.requestedAt)}</p>
+            {reasonFor === c.id ? (
+              <div className="mt-2 space-y-2">
+                <textarea rows={2} maxLength={500} className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why the approved mark stays" aria-label="Reason for rejecting" />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={btnSecondary} onClick={() => setReasonFor(null)}>Cancel</button>
+                  <button type="button" className={btnPrimary} disabled={m.isPending || reason.trim().length < 3} onClick={() => m.mutate({ id: c.id, decision: "reject" })}>Reject</button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={btnPrimary} disabled={m.isPending} onClick={() => m.mutate({ id: c.id, decision: "approve" })} data-testid={`mr-approve-${c.id}`}>Approve</button>
+                <button type="button" className={btnSecondary} disabled={m.isPending} onClick={() => { setReasonFor(c.id); setReason(""); }}>Reject…</button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

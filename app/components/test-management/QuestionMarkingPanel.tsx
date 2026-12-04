@@ -457,7 +457,7 @@ function TaskReviewBody({ detail, testId, role, canDistribute, problem, onProble
         {a.reopen && <button type="button" className={btnSecondary} onClick={() => onAction("reopen")} data-testid="qm-reopen">Reopen</button>}
         {a.assign && canDistribute && <button type="button" className={btnSecondary} onClick={() => onAction("assign")} data-testid="qm-assign">Assign to a coach</button>}
         {a.release && canDistribute && <button type="button" className={btnSecondary} onClick={() => onAction("release")} data-testid="qm-release-staff">Release from the coach</button>}
-        {t.status === "AWAITING_SECOND" && !a.decide && detail.currentSecond?.status === "SUBMITTED" && role !== "HEAD_COACH" && (
+        {t.status === "AWAITING_SECOND" && !a.decide && detail.currentSecond?.status === "SUBMITTED" && role !== "HEAD_COACH" && role !== "ROF_STAFF" && (
           <p className="text-sm text-gray-700">Both assessments are in. The subject&apos;s Head Coach decides the marks.</p>
         )}
       </div>

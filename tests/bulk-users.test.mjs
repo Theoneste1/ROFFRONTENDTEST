@@ -177,8 +177,9 @@ test("teacher–student parameters: the teacher, and the permission for delegati
 
 import { delegationLabel } from "../lib/admin/bulk-users.ts";
 test("teacher permission labels for the confirmation and the operations list", () => {
-  assert.equal(delegationLabel("students.viewProgress"), "View student progress and submissions");
-  assert.equal(delegationLabel("submissions.submitOnBehalf"), "Submit work on a student's behalf");
+  assert.equal(delegationLabel("students.viewProfile"), "View student profiles");
+  // Teacher course homework was removed (owner 2026-12-02): its permissions are no longer offered.
+  assert.equal(delegationLabel("students.viewProgress"), "students.viewProgress");
   assert.equal(delegationLabel("something.else"), "something.else");
 });
 

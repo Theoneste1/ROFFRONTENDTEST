@@ -146,7 +146,26 @@ const ADMIN_TOPICS: HelpTopic[] = [
     "Platform settings: support contact, registration rules, marking defaults and more.",
     ["Change the settings.", "Click Save settings, or Discard."]),
   discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+  t("student-requests", ["/admin/student-requests"], "Student Requests",
+    "Corrections of students' details and new students proposed in Google spreadsheets. Nothing changes until you approve.",
+    [
+      "Open Pending: each request shows the student's details now and what the spreadsheet proposes.",
+      "Approve applies it with the normal account rules; a school change becomes a school claim to verify.",
+      "For a new student, enter their e-mail (the invitation goes there) and check the possible duplicates first.",
+      "Reject needs the reason.",
+    ],
+    ["A request made on details that changed since is refused: reject it, and a new value can be proposed again."]),
 ];
+
+const googleWorkspace: HelpTopic = t("google-workspace", ["/admin/google-workspace"], "Google Workspace",
+  "Spreadsheets and paper copies in the ROF Shared Drive; the LMS checks and synchronises every change made in a spreadsheet.",
+  [
+    "Connection: paste the Shared Drive id (the service account must be a Content manager) and connect.",
+    "Spreadsheets: New spreadsheet — choose the examination, the year and the round; it is generated in the background.",
+    "Manage a spreadsheet: choose its editable columns, add collaborators (Viewer, Commenter or Editor and their column groups), copy papers, Sync now.",
+    "Changes & conflicts: keep the LMS value or apply the spreadsheet value (camp selection and remarks).",
+  ],
+  ["Mark changes from a spreadsheet wait for a Head Coach or Administrator in the marks report; student details in Student Requests.", "Disconnecting deletes nothing in Drive."]);
 
 export const ADMIN_GUIDE: RoleGuide = {
   role: "ADMIN",
@@ -178,5 +197,5 @@ export const SUPER_ADMIN_GUIDE: RoleGuide = {
   role: "SUPER_ADMIN",
   audience: "Super Administrators",
   gettingStarted: ADMIN_GUIDE.gettingStarted,
-  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, ...ADMIN_TOPICS.slice(1)],
+  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
 };

@@ -89,6 +89,12 @@ export const ADMIN_REGISTRATION_DATA: NavItem = { href: "/admin/registration-dat
 /** The bank list (owner 2026-11-27): Super Administrators only, with a backend advertising managedBanks (lib/admin/banks.ts). */
 export const ADMIN_BANKS: NavItem = { href: "/admin/banks", label: "Banks" };
 
+/** Google Workspace (2027-01): Super Administrators only, with a backend advertising googleWorkspace (lib/admin/google-workspace.ts). */
+export const ADMIN_GOOGLE_WORKSPACE: NavItem = { href: "/admin/google-workspace", label: "Google Workspace" };
+
+/** Student change requests from spreadsheets (2027-01): Administrators (users.manage), with a backend advertising googleWorkspace. */
+export const ADMIN_STUDENT_REQUESTS: NavItem = { href: "/admin/student-requests", label: "Student Requests", permission: "users.manage" };
+
 export const ADMIN_TESTS: NavItem = { href: "/admin/tests", label: "Tests", permission: "tests.view" };
 
 /**

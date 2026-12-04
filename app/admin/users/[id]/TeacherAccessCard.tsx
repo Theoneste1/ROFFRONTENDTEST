@@ -2,9 +2,9 @@
 
 /**
  * A Teacher's access (users.manageTeachers): the schools whose students they see
- * (`/admin/teacher-assignments`) and the three delegations an Administrator may
- * grant (`/admin/teachers/:id/delegations`: students.viewProfile,
- * students.viewProgress, submissions.submitOnBehalf). The backend refuses
+ * (`/admin/teacher-assignments`) and the delegation an Administrator may
+ * grant (`/admin/teachers/:id/delegations`: students.viewProfile; teacher course
+ * homework was removed, owner 2026-12-02). The backend refuses
  * delegations to a teacher without an active school, and on your own account.
  * Ending a school or revoking a delegation applies on the teacher's next request.
  *

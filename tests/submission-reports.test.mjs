@@ -90,7 +90,7 @@ test("owner 2026-11-29 (blind marking off): a submission report is offered to Co
   assert.equal(isBlindSource("SUBMISSIONS"), true);
   assert.equal(isBlindSource("STUDENTS"), false);
   const blind = shareableRolesFor("ADMIN", "SUBMISSIONS").map((r) => r.value);
-  assert.deepEqual(blind, ["ADMIN", "HEAD_COACH", "MENTOR", "TEACHER"]);
+  assert.deepEqual(blind, ["ADMIN", "HEAD_COACH", "ROF_STAFF", "MENTOR", "TEACHER"]);
   assert.ok(shareableRolesFor("ADMIN", "STUDENTS").some((r) => r.value === "MENTOR"));
   assert.ok(shareableRolesFor("SUPER_ADMIN", "SUBMISSIONS").some((r) => r.value === "SUPER_ADMIN"));
   assert.equal(shareableUserRole("MENTOR", "SUBMISSIONS"), true);

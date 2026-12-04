@@ -47,7 +47,7 @@ export interface BulkParams {
   body?: string;
   /** Teacher–student actions: the Teacher. */
   teacherId?: string;
-  /** grantDelegation / revokeDelegation: students.viewProfile, students.viewProgress or submissions.submitOnBehalf. */
+  /** grantDelegation / revokeDelegation: students.viewProfile (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02). */
   permission?: string;
   /** setOlympiadLevel: a division code (set by hand) or AUTOMATIC (the level the grade suggests). */
   olympiadLevel?: string;

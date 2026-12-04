@@ -98,5 +98,5 @@ export function setLevelInput(choice: string, reason: string): SetLevelInput {
  * COACH_CANNOT_EDIT_STUDENTS).
  */
 export function mayChangeLevel(role: string | null | undefined): boolean {
-  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HEAD_COACH";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HEAD_COACH" || role === "ROF_STAFF";
 }

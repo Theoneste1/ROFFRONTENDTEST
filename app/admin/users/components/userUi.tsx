@@ -479,6 +479,7 @@ export function UserForm({
   const roleOptions: { label: string; value: string }[] = assignableRoles({
     teacherAccounts: hasFeature(detection, "teacherAccounts"),
     headCoachAccounts: hasFeature(detection, "headCoachAccounts"),
+    rofStaffAccounts: hasFeature(detection, "rofStaffAccounts"),
     can: (p) => session.can(p as Permission),
   }).map((r) => ({ label: roleLabel(r), value: r }));
   if (initial?.role && !roleOptions.some((o) => o.value === initial.role)) {
