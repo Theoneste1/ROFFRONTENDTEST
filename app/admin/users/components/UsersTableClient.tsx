@@ -23,7 +23,7 @@ import { useAdminDivisions, useAdminUsers, useCreateUser } from "@/lib/queries/a
 import { formatDate } from "@/lib/format";
 import { ErrorState } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
-import { FilterPills, Modal, Notice, SearchInput, TableCard, TableMessage, btnPrimary, btnSecondary, linkBtn, td, th } from "../../components/adminUi";
+import { Modal, Notice, SearchInput, SelectFilter, TableCard, TableMessage, btnPrimary, btnSecondary, linkBtn, td, th } from "../../components/adminUi";
 import { FilterBar } from "@/app/components/ui/FilterBar";
 import { AccountStatusBadge, UserForm } from "./userUi";
 import ImportUsersDialog from "./ImportUsersDialog";
@@ -251,15 +251,18 @@ export default function UsersTableClient() {
         </Notice>
       )}
 
-      {/* The role tabs (the list's sections), then search and filters (owner 2026-11-25: "+ Add filter" and chips). */}
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <FilterPills label="Role" options={roleTabs} value={role} onChange={(v) => setParam("role", v)} />
-      </div>
+      {/* One Role dropdown, "All" by default (owner 2026-12-05: in place of a row of role buttons), then search and
+          filters (owner 2026-11-25: "+ Add filter" and chips). */}
       <FilterBar
         testId="user-filters"
-        search={<SearchInput value={search} onChange={(v) => setParam("q", v)} placeholder="Search name, username or e-mail…" label="Search users" />}
+        search={
+          <>
+            <SelectFilter label="Role" value={role} onChange={(v) => setParam("role", v)} options={roleTabs} />
+            <SearchInput value={search} onChange={(v) => setParam("q", v)} placeholder="Search name, username or e-mail…" label="Search users" />
+          </>
+        }
         onClearAll={() => {
-          // Clears the filters; the role tab and the search stay.
+          // Clears the filters; the role and the search stay.
           const next = new URLSearchParams(params);
           for (const k of ["status", "divisionId", "banking", "page"]) next.delete(k);
           router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
