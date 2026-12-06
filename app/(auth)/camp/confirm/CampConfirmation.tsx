@@ -3,16 +3,20 @@
 /**
  * The student's private camp invitation link (owner 2026-12-06): the invitation, the official letter with the ROF
  * letterhead (shown here and downloadable as a PDF), and the answer — attend (expected arrival date and time, a phone
- * number) or decline. The answer can be changed until the confirmation deadline. No sign-in: the link is personal; its
- * code is read from ?token= and sent to the API in request bodies only (SEC-05).
+ * number) or decline. The answer can be changed until the confirmation deadline. No sign-in: the link is personal.
+ *
+ * The link's code is in the address FRAGMENT (/camp/confirm#token=…), which browsers never send to a server. The page
+ * reads it once, removes it from the address at once (history.replaceState: not in the browser history, not in any later
+ * Referer), keeps it in memory only, and sends it to the API in request bodies only (SEC-05). After a refresh the code is
+ * gone: the page asks for the link from the e-mail again.
  */
 import { useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Download } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { saveFile } from "@/lib/api/client";
 import type { CampAnswer, PublicInvitation } from "@/lib/api/camp-invitations";
-import { answerProblems } from "@/lib/camp-invitations/rules";
+import { answerProblems, takeLinkToken } from "@/lib/camp-invitations/rules";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import { usePublicCampInvitation, usePublicCampLetter, useRespondCampInvitation } from "@/lib/queries/camp-invitations";
 import { AuthHeading } from "@/app/components/auth/AuthUi";
 import PdfPages from "@/app/components/ui/PdfPages";
@@ -20,6 +24,18 @@ import { Alert, LoadingBlock } from "@/app/components/ui/feedback";
 import { Button, TextField } from "@/app/components/ui/form";
 
 const CONTACT = "Theoneste Nsanzabarinda — theoneste.sanzabarinda@aims.ac.rw — WhatsApp +250 780 850 611";
+
+/**
+ * The code, read from the fragment once per page load and then kept in this tab's memory only (also across React's
+ * development double renders: the fragment is already gone the second time).
+ */
+let linkToken: string | null = null;
+function useLinkToken(): string | null {
+  const hydrated = useHydrated();
+  if (!hydrated) return null;
+  linkToken ??= takeLinkToken(window);
+  return linkToken;
+}
 
 function AnswerSummary({ inv }: { inv: PublicInvitation }) {
   const a = inv.answer!;
@@ -37,9 +53,9 @@ function AnswerForm({ inv, token, onDone }: { inv: PublicInvitation; token: stri
   const respond = useRespondCampInvitation(token);
   const prev = inv.answer;
   const [attending, setAttending] = useState<boolean | null>(prev ? prev.response === "ATTENDING" : null);
+  // Phone numbers and the guardian are never sent back on the private link: an update asks for them again.
   const [v, setV] = useState({
-    arrivalDate: prev?.arrivalDate ?? "", arrivalTime: prev?.arrivalTime ?? "", contactPhone: prev?.contactPhone ?? "",
-    guardianName: prev?.guardianName ?? "", guardianPhone: prev?.guardianPhone ?? "", notes: prev?.notes ?? "",
+    arrivalDate: prev?.arrivalDate ?? "", arrivalTime: prev?.arrivalTime ?? "", contactPhone: "", guardianName: "", guardianPhone: "", notes: "",
   });
   const [problems, setProblems] = useState<string[]>([]);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
@@ -75,6 +91,7 @@ function AnswerForm({ inv, token, onDone }: { inv: PublicInvitation; token: stri
           <TextField label="Expected arrival date" type="date" required value={v.arrivalDate} onChange={set("arrivalDate")} error={problems.includes("arrivalDate") ? "Choose your expected arrival date." : undefined} />
           <TextField label="Expected arrival time" type="time" required value={v.arrivalTime} onChange={set("arrivalTime")} error={problems.includes("arrivalTime") ? "Choose your expected arrival time." : undefined} />
           <TextField label="Your phone number" type="tel" autoComplete="tel" value={v.contactPhone} onChange={set("contactPhone")} maxLength={30}
+            hint={prev ? "For your privacy we don't show the numbers you gave before: please give them again." : undefined}
             error={problems.includes("contactPhone") ? "Give your phone number or a parent's or guardian's phone number." : undefined} />
           <TextField label="Parent or guardian name (optional)" value={v.guardianName} onChange={set("guardianName")} maxLength={120} />
           <TextField label="Parent or guardian phone (optional)" type="tel" value={v.guardianPhone} onChange={set("guardianPhone")} maxLength={30} />
@@ -95,8 +112,13 @@ function AnswerForm({ inv, token, onDone }: { inv: PublicInvitation; token: stri
 }
 
 export default function CampConfirmation() {
-  // The link in the e-mail: APP_URL/camp/confirm?token=<code>; the code then goes to the API in request bodies only.
-  const token = useSearchParams().get("token") ?? "";
+  const token = useLinkToken();
+  // null = not read yet (before hydration).
+  if (token === null) return <LoadingBlock />;
+  return <Invitation token={token} />;
+}
+
+function Invitation({ token }: { token: string }) {
   const inv = usePublicCampInvitation(token);
   const letter = usePublicCampLetter(token, inv.isSuccess);
   const [editing, setEditing] = useState(false);
@@ -105,8 +127,12 @@ export default function CampConfirmation() {
   if (!token) {
     return (
       <div className="space-y-6">
-        <AuthHeading eyebrow="Olympiad Camp" title="This link is incomplete" />
-        <Alert tone="error">Part of the link is missing. Open the link in your invitation e-mail again, or copy the whole link into your browser.</Alert>
+        <AuthHeading eyebrow="Olympiad Camp" title="Open the link from your invitation e-mail" />
+        <Alert tone="info">
+          For your privacy, your personal code is removed from the address as soon as the page opens, so refreshing the page or
+          opening it from your history does not show your invitation. Open the link in your invitation e-mail again (or copy the
+          whole link into your browser).
+        </Alert>
         <p className="text-sm text-slate-600">Questions? Contact {CONTACT}.</p>
       </div>
     );

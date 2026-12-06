@@ -119,14 +119,11 @@ export interface PublicInvitation {
   confirmationDeadline: string | null;
   deadlineText: string;
   open: boolean;
+  /** Only attendance and the expected arrival: phone numbers, the guardian and the notes are never returned on the link. */
   answer: null | {
     response: Exclude<CampResponse, "PENDING">;
     arrivalDate: string | null;
     arrivalTime: string | null;
-    contactPhone: string | null;
-    guardianName: string | null;
-    guardianPhone: string | null;
-    notes: string | null;
     respondedAt: string | null;
   };
 }

@@ -50,3 +50,35 @@ test("the deadline is entered and shown in Kigali time (UTC+2)", () => {
   assert.equal(fromKigaliInput("not a date"), null);
   assert.equal(toKigaliInput(null), "");
 });
+
+test("the private link: the code comes only from the fragment (#token=), well formed", async () => {
+  const { parseLinkToken } = await import("../lib/camp-invitations/rules.ts");
+  const code = "A".repeat(20) + "b_c-" + "9".repeat(19);   // 43 characters
+  assert.equal(parseLinkToken(`#token=${code}`), code);
+  assert.equal(parseLinkToken(`token=${code}`), code);
+  assert.equal(parseLinkToken(""), "");
+  assert.equal(parseLinkToken("#token=short"), "");
+  assert.equal(parseLinkToken(`#token=${code}'--`), "");
+  assert.equal(parseLinkToken("#other=1"), "");
+});
+
+test("the private link: the code is removed from the address at once; a ?token= query is never used and is removed", async () => {
+  const { takeLinkToken } = await import("../lib/camp-invitations/rules.ts");
+  const code = "x".repeat(43);
+  const fake = (search, hash) => {
+    const calls = [];
+    return { calls, win: { location: { pathname: "/camp/confirm", search, hash }, history: { state: { k: 1 }, replaceState: (s, u, url) => calls.push([s, url]) } } };
+  };
+  let f = fake("", `#token=${code}`);
+  assert.equal(takeLinkToken(f.win), code);
+  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm"]]);   // no fragment left; the history state is kept
+  f = fake(`?token=${code}`, "");
+  assert.equal(takeLinkToken(f.win), "");                     // a query code would have reached the server: never used
+  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm"]]);
+  f = fake("?lang=en&token=abc", "");
+  takeLinkToken(f.win);
+  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm?lang=en"]]);
+  f = fake("", "");
+  assert.equal(takeLinkToken(f.win), "");
+  assert.deepEqual(f.calls, []);                              // nothing to remove: the address is not touched
+});

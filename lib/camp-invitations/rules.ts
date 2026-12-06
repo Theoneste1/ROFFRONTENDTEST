@@ -81,3 +81,36 @@ export function fromKigaliInput(value: string): string | null {
   const d = new Date(`${value}:00+02:00`);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+// ── The student's private link (owner 2026-12-06) ───────────────────────────────────────────────────────────────
+
+/**
+ * The link code from the address FRAGMENT ("#token=<code>"). Browsers never send a fragment to any server, so the code
+ * reaches no hosting or proxy log and no Referer header. "" when absent or malformed (only a 43-character code).
+ */
+export function parseLinkToken(hash: string): string {
+  const raw = new URLSearchParams(hash.replace(/^#/, "")).get("token") ?? "";
+  return /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : "";
+}
+
+export interface LinkWindow {
+  location: { pathname: string; search: string; hash: string };
+  history: { state: unknown; replaceState: (data: unknown, unused: string, url?: string) => void };
+}
+
+/**
+ * Read the code from the fragment and remove it from the address at once (history.replaceState), so it stays out of
+ * the browser history and of any later Referer. A "?token=" query is never used (it would have reached the server) and
+ * is removed too. Returns the code ("" when there is none); the caller keeps it in memory only.
+ */
+export function takeLinkToken(win: LinkWindow): string {
+  const token = parseLinkToken(win.location.hash);
+  const query = new URLSearchParams(win.location.search);
+  const hadQueryToken = query.has("token");
+  query.delete("token");
+  if (win.location.hash || hadQueryToken) {
+    const rest = query.toString();
+    win.history.replaceState(win.history.state, "", `${win.location.pathname}${rest ? `?${rest}` : ""}`);
+  }
+  return token;
+}
