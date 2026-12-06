@@ -37,25 +37,25 @@ import { countryName } from "@/lib/schools/countries";
 import BankingStatusBadge from "@/app/components/admin/BankingStatusBadge";
 
 /** One cell of the Users list per column key (the keys of lib/admin/table-layouts.ts). */
-function cell(key: string, u: AdminUser): ReactNode {
+function cell(key: string, u: AdminUser, roleColumnShown = false): ReactNode {
   switch (key) {
     case "name":
       return (
-        <Link href={`/admin/users/${u.id}`} className="inline-flex items-center gap-2 font-semibold text-gray-800 hover:text-[#00428C] whitespace-nowrap">
-          <AvatarBadge user={u} size="xs" />
+        <Link href={`/admin/users/${u.id}`} className="inline-flex items-center gap-2 text-gray-900 hover:text-brand whitespace-nowrap">
+          <AvatarBadge user={u} size="xs" light />
           <span>
             {u.firstName} {u.lastName}
-            {u.teacherSchoolRole && <TeacherRoleBadge role={u.teacherSchoolRole} className="ml-2" />}
+            {u.teacherSchoolRole && !roleColumnShown && <TeacherRoleBadge role={u.teacherSchoolRole} className="ml-2" />}
             {/* A coach's subjects under the name: shown whichever columns are chosen. */}
             <CoachSubjectsNote role={u.role} subjects={u.olympiadInterests} other={u.olympiadInterestOther} />
           </span>
         </Link>
       );
     case "email":
-      return <span className="text-gray-600 font-medium">{u.email}</span>;
+      return <span className="text-gray-600">{u.email}</span>;
     case "role":
       return (
-        <span className="text-gray-600 font-medium">
+        <span className="text-gray-900">
           {roleLabel(u.role)}
           {u.role === "TEACHER" && u.testSubmissionAllowed === false && (
             <span className="ml-2 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900" title="An administrator turned off test submission for this teacher" data-testid="test-submission-off">Test submission off</span>
@@ -89,11 +89,16 @@ function cell(key: string, u: AdminUser): ReactNode {
     case "accountStatus":
       return <AccountStatusBadge user={u} />;
     case "registeredAt":
-      return <span className="text-gray-600 whitespace-nowrap">{formatDate(u.createdAt)}</span>;
+      return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{formatDate(u.createdAt)}</span>;
     case "lastLoginAt":
-      return <span className="text-gray-600 whitespace-nowrap">{u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}</span>;
+      return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}</span>;
+    // Users Directory (owner design 2026-12-06): a teacher's Primary / Secondary role, and the school's district.
+    case "schoolRole":
+      return u.teacherSchoolRole ? <TeacherRoleBadge role={u.teacherSchoolRole} /> : <span className="text-gray-500">—</span>;
+    case "district":
+      return <span className="text-gray-600 whitespace-nowrap">{u.school?.district ?? "—"}</span>;
     case "username":
-      return <span className="text-gray-600">@{u.username}</span>;
+      return <span className="font-mono text-xs text-gray-600">{u.username}</span>;
     case "country":
       return <span className="text-gray-600">{u.country ? countryName(u.country) : "—"}</span>;
     default:
@@ -148,6 +153,8 @@ export default function UsersTableClient() {
   const table = userTableFor(role);
   const { layout } = useTableLayout(table, layoutsOn);
   const columns = visibleColumns(layout);
+  // With the Division column shown, the Primary / Secondary badge is not repeated next to the name.
+  const roleColumnShown = columns.some((c) => c.key === "schoolRole");
   const [choosing, setChoosing] = useState(false);
   const sortParam = params.get("sort") ?? "";
   const sort = layoutsOn && Object.values(USER_SORT_OF).includes(sortParam) ? sortParam : undefined;
@@ -333,7 +340,7 @@ export default function UsersTableClient() {
           footer={
             users.data && (
               <div className="px-4 pb-4">
-                <Pagination page={page} totalPages={users.data.meta.totalPages} total={users.data.meta.total} onPage={(p) => setParam("page", String(p))} disabled={users.isFetching} />
+                <Pagination page={page} totalPages={users.data.meta.totalPages} total={users.data.meta.total} pageSize={PAGE_SIZE} onPage={(p) => setParam("page", String(p))} disabled={users.isFetching} />
               </div>
             )
           }
@@ -359,7 +366,7 @@ export default function UsersTableClient() {
                   <th key={c.key} className={th} aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"}>
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-[#00428C]"
+                      className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-brand"
                       onClick={() => {
                         const n = nextSort({ sort, order }, sortKey);
                         const next = new URLSearchParams(params);
@@ -402,7 +409,7 @@ export default function UsersTableClient() {
                   )}
                   {columns.map((c) => (
                     <td key={c.key} className={td} data-column={c.key}>
-                      {cell(c.key, u)}
+                      {cell(c.key, u, roleColumnShown)}
                     </td>
                   ))}
                   <td className={td}>

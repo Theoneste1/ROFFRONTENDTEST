@@ -203,7 +203,7 @@ export default function AcademicYearsClient() {
           )}
 
           <TableCard>
-            <thead className="bg-gray-50/60 border-b border-gray-100">
+            <thead className="bg-gray-100 border-b border-gray-300">
               <tr>
                 <th className={th}>Year</th>
                 <th className={th}>Dates</th>

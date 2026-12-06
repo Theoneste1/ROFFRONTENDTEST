@@ -91,7 +91,7 @@ export default function MentorDashboard() {
     .slice(0, 4);
 
   return (
-    <div className="min-h-screen p-4 md:p-10 font-sans text-slate-800 bg-[#E6EBF2]">
+    <div className="min-h-screen p-4 md:p-10 font-sans text-slate-800 bg-gray-50">
       <div className="max-w-7xl mx-auto space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>

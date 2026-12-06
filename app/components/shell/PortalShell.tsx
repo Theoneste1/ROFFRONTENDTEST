@@ -84,8 +84,8 @@ export default function PortalShell({
   const toggle = () => (isDesktop ? setRailOpen((o) => !o) : setDrawerOpen((o) => !o));
 
   return (
-    <div className="min-h-screen w-full bg-[#e2e8f0] overflow-x-clip flex flex-col">
-      <header className="sticky top-0 z-30 w-full flex-shrink-0 shadow-[0_1px_0_rgba(148,163,184,0.55)] bg-[#e2e8f0]" data-testid="portal-topbar">
+    <div className="min-h-screen w-full bg-gray-50 overflow-x-clip flex flex-col">
+      <header className="sticky top-0 z-30 w-full flex-shrink-0 border-b border-gray-300 bg-white" data-testid="portal-topbar">
         <PortalNavbar
           onMenuClick={toggle}
           menuButtonRef={menuButtonRef}

@@ -7,7 +7,7 @@ import { TEACHER_ROLE_BADGE, TEACHER_ROLE_HINT, TEACHER_ROLE_LABEL, type Teacher
 export default function TeacherRoleBadge({ role, className = "" }: { role: TeacherSchoolRole; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${TEACHER_ROLE_BADGE[role]} ${className}`}
+      className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap ${TEACHER_ROLE_BADGE[role]} ${className}`}
       title={TEACHER_ROLE_HINT[role]}
       data-testid="teacher-role-badge"
       data-role={role}

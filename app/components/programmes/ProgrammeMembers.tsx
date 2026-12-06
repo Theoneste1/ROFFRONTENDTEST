@@ -113,7 +113,7 @@ export default function ProgrammeMembers({
       )}
 
       <TableCard footer={members.data && <Pagination page={page} totalPages={members.data.meta.totalPages} total={members.data.meta.total} onPage={setPage} disabled={members.isFetching} />}>
-        <thead className="bg-gray-50/60 border-b border-gray-100">
+        <thead className="bg-gray-100 border-b border-gray-300">
           <tr>
             <th className={th}>{student ? "Student" : "Coach"}</th>
             {student && <th className={th}>Grade</th>}

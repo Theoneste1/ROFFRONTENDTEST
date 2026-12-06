@@ -11,7 +11,7 @@ export default function ReportTable({ data, types, page, onPage, busy }: { data:
       <p className="mb-2 text-xs text-gray-600">{data.meta.total.toLocaleString("en")} row{data.meta.total === 1 ? "" : "s"}</p>
       <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white ${busy ? "opacity-60" : ""}`}>
         <table className="min-w-full text-left text-xs">
-          <thead className="bg-gray-50">
+          <thead className="bg-gray-100">
             <tr>
               {data.columns.map((c) => (
                 <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-2 font-bold uppercase tracking-wider text-gray-600">{c.label}</th>

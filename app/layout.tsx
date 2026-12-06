@@ -1,30 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_TITLE, SITE_URL, indexingAllowed } from "@/lib/site/seo";
 import { connection } from "next/server";
-import { Geist_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import { Mulish, Radio_Canada_Big, Red_Hat_Mono } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
 
-/** The text of the whole site (labels, buttons, tables, forms). */
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+/** The text of the whole site (labels, buttons, tables, forms): Radio Canada Big (owner design 2026-12-06). */
+const body = Radio_Canada_Big({
+  variable: "--font-radio",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-/** Page titles and section headings (h1–h3, app/globals.css) and the footer's wordmark: a serif at medium weight. */
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+/** Page titles and section headings (h1–h3, app/globals.css): Mulish, bold (owner design 2026-12-06). */
+const headline = Mulish({
+  variable: "--font-mulish",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
+
+/** Codes, usernames, reference numbers and dates in tables (font-mono): Red Hat Mono. */
+const code = Red_Hat_Mono({
+  variable: "--font-redhat",
   subsets: ["latin"],
   weight: ["400", "500"],
-  style: ["normal", "italic"],
   display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -51,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 /** The phone browser's bar in the logo blue. */
-export const viewport: Viewport = { themeColor: "#00428C" };
+export const viewport: Viewport = { themeColor: "#0B2545" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render per request: the CSP nonce from proxy.ts exists only at request
@@ -60,7 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${newsreader.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${body.variable} ${headline.variable} ${code.variable} h-full antialiased`}
       // Browsers and extensions add attributes to <html> (e.g. Edge's
       // data-js-focus-visible). This only silences attribute mismatches on
       // this one element, not on its children.

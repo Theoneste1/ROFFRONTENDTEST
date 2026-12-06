@@ -20,7 +20,7 @@ import { markText } from "@/lib/reports/marks-report";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { Modal, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 
-const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
+const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 export function CoachAccessPanel({ programmeId, programmeName }: { programmeId: string; programmeName: string }) {
   const qc = useQueryClient();

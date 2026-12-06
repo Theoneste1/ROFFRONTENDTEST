@@ -14,7 +14,7 @@ import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { Modal, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 
-const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
+const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 export default function ArchiveTests({ audience }: { audience: ArchiveAudience }) {
   const [archived, setArchived] = useState(false);
@@ -36,9 +36,9 @@ export default function ArchiveTests({ audience }: { audience: ArchiveAudience }
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1" role="tablist" aria-label="Which tests">
           <button type="button" role="tab" aria-selected={!archived} onClick={() => setArchived(false)} data-testid="archive-tab-active"
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${!archived ? "bg-[#00428C] text-white" : "text-gray-700"}`}>Active tests</button>
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${!archived ? "bg-brand text-white" : "text-gray-700"}`}>Active tests</button>
           <button type="button" role="tab" aria-selected={archived} onClick={() => setArchived(true)} data-testid="archive-tab-archived"
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${archived ? "bg-[#00428C] text-white" : "text-gray-700"}`}>Archived tests</button>
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${archived ? "bg-brand text-white" : "text-gray-700"}`}>Archived tests</button>
         </div>
         <input aria-label="Search tests by title" placeholder="Search by title" value={q} onChange={(e) => setQ(e.target.value)}
           className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="archive-search" />

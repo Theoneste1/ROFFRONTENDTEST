@@ -29,9 +29,9 @@ import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 
 const btn = "inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50";
-const primary = `${btn} bg-[#00428C] text-white hover:bg-[#00336d]`;
+const primary = `${btn} bg-brand text-white hover:bg-[#00336d]`;
 const secondary = `${btn} border border-gray-300 bg-white text-gray-800 hover:bg-gray-50`;
-const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
+const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 const label = "block text-xs font-semibold text-gray-700";
 /** The optional columns after the total: shown unless switched off (the cheating note only when switched on). */
 const TAIL_DEFAULTS: Required<Pick<MarksOptionsFlags, "showCheating" | "showCheatingNote" | "showCamp" | "showPaper">> = { showCheating: true, showCheatingNote: false, showCamp: true, showPaper: true };
@@ -153,7 +153,7 @@ export default function MarksReport() {
             : "No programme you may report on has tests yet."}</p>}
           {base.data.programmes.map((p) => (
             <button key={p.id} type="button" onClick={() => pickProgramme(p.id)} aria-pressed={programmeId === p.id} data-testid={`mr-programme-${p.code}`}
-              className={`${btn} ${programmeId === p.id ? "bg-[#00428C] text-white" : "border border-gray-300 bg-white text-gray-800"}`}>
+              className={`${btn} ${programmeId === p.id ? "bg-brand text-white" : "border border-gray-300 bg-white text-gray-800"}`}>
               {p.name} report
             </button>
           ))}
@@ -237,9 +237,9 @@ export default function MarksReport() {
               {(filters.conditions ?? []).length > 0 && (
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {(filters.conditions ?? []).map((c, i) => (
-                    <li key={`${c.field}-${i}`} className="inline-flex items-center gap-1 rounded-full bg-[#00428C]/10 px-3 py-1 text-xs font-semibold text-[#00428C]">
+                    <li key={`${c.field}-${i}`} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
                       {conditionText(c, condLabel)}
-                      <button type="button" aria-label={`Remove filter ${conditionText(c, condLabel)}`} onClick={() => removeCondition(i)} className="rounded-full p-0.5 hover:bg-[#00428C]/20"><X className="h-3 w-3" /></button>
+                      <button type="button" aria-label={`Remove filter ${conditionText(c, condLabel)}`} onClick={() => removeCondition(i)} className="rounded-full p-0.5 hover:bg-brand/20"><X className="h-3 w-3" /></button>
                     </li>
                   ))}
                 </ul>
@@ -319,7 +319,7 @@ export default function MarksReport() {
               <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
                 {/* Owner 2026-12-01 (screenshot with lines drawn between the columns): a line between every column, easier to follow. */}
                 <table className="min-w-full text-sm [&>thead>tr>th]:border-r [&>thead>tr>th]:border-white/25 [&>thead>tr>th:last-child]:border-r-0 [&>tbody>tr>td]:border-r [&>tbody>tr>td]:border-gray-200 [&>tbody>tr>td:last-child]:border-r-0" data-testid="mr-table">
-                  <thead className="bg-[#00428C] text-white">
+                  <thead className="bg-brand text-white">
                     <tr>
                       {r.columns.length === 0 && <th className="px-3 py-2 text-left">#</th>}
                       {r.columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2 text-left">{c.label}</th>)}
@@ -338,7 +338,7 @@ export default function MarksReport() {
                           {row.cells.map((cell, i) => (
                             <td key={i} className="px-3 py-2 text-right align-top">
                               {audience === "coach" && cell.state === "APPROVED" && cell.approved !== null ? (
-                                <button type="button" className="font-semibold text-[#00428C] underline decoration-dotted underline-offset-2" title="Change this mark"
+                                <button type="button" className="font-semibold text-brand underline decoration-dotted underline-offset-2" title="Change this mark"
                                   onClick={() => setProposing({ row, q: i + 1 })} data-testid={`mr-propose-${row.paperCode}-q${i + 1}`}>{cell.text}</button>
                               ) : <span className="font-semibold">{cell.text}</span>}
                               {/* Owner 2026-11-30: no "Approved" label under an approved mark; other states keep theirs. */}
@@ -348,10 +348,10 @@ export default function MarksReport() {
                           <td className="whitespace-nowrap px-3 py-2 text-xs">
                             {row.progressLabel}
                             <span className="mt-1 flex gap-2">
-                              {showDetails && row.details && <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
-                              <button type="button" className="font-semibold text-[#00428C] underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
+                              {showDetails && row.details && <button type="button" className="font-semibold text-brand underline" onClick={() => setOpenRow(openRow === row.submissionId ? null : row.submissionId)}>Details</button>}
+                              <button type="button" className="font-semibold text-brand underline" onClick={() => exportFile.mutate({ format: "pdf", submissionId: row.submissionId })}>Student PDF</button>
                               {/* Owner 2026-12-01: also papers with marking in progress (marks given are dropped, kept in the history; the dialog warns). Not fully marked ones only. */}
-                              {row.progress !== "COMPLETE" && <button type="button" className="font-semibold text-[#00428C] underline" title="In the wrong subject or level? Move it to the right test. Marks already given are dropped (kept in the history)." onClick={() => setMoving(row)} data-testid={`mr-move-${row.paperCode}`}>Move paper</button>}
+                              {row.progress !== "COMPLETE" && <button type="button" className="font-semibold text-brand underline" title="In the wrong subject or level? Move it to the right test. Marks already given are dropped (kept in the history)." onClick={() => setMoving(row)} data-testid={`mr-move-${row.paperCode}`}>Move paper</button>}
                             </span>
                           </td>
                           <td className="px-3 py-2 text-right font-bold">{row.totalText}</td>
@@ -364,10 +364,10 @@ export default function MarksReport() {
                               {t.key === "cheatingNote" && <span className="block max-w-xs whitespace-normal text-xs text-gray-700">{row.flags.cheatingNote || DASH}</span>}
                               {t.key === "comingToCamp" && (
                                 <button type="button" onClick={() => setFlagsFor(row)} data-testid={`mr-camp-${row.paperCode}`} aria-label={`Coming to Camp for ${row.paperCode}: ${row.flags.campLabel}. Change`}
-                                  className={`rounded px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline ${row.flags.comingToCamp === "YES" ? "bg-[#00428C]/10 text-[#00428C]" : "text-gray-800"}`}>{row.flags.campLabel}</button>
+                                  className={`rounded px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline ${row.flags.comingToCamp === "YES" ? "bg-brand/10 text-brand" : "text-gray-800"}`}>{row.flags.campLabel}</button>
                               )}
                               {t.key === "submittedPaper" && (
-                                <button type="button" className="text-xs font-semibold text-[#00428C] underline" onClick={() => setPaperOf({ testId: row.testId, submissionId: row.submissionId })} data-testid={`mr-paper-${row.paperCode}`}>Open paper</button>
+                                <button type="button" className="text-xs font-semibold text-brand underline" onClick={() => setPaperOf({ testId: row.testId, submissionId: row.submissionId })} data-testid={`mr-paper-${row.paperCode}`}>Open paper</button>
                               )}
                             </td>
                           ))}

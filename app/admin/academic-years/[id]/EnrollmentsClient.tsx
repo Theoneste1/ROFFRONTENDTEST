@@ -118,7 +118,7 @@ export default function EnrollmentsClient({ yearId }: { yearId: string }) {
         <LoadingBlock />
       ) : (
         <TableCard footer={<Pagination page={page} totalPages={rows.data.meta.totalPages} total={rows.data.meta.total} onPage={setPage} disabled={rows.isFetching} />}>
-          <thead className="bg-gray-50/60 border-b border-gray-100">
+          <thead className="bg-gray-100 border-b border-gray-300">
             <tr>
               <th className={th}>Student</th>
               <th className={th}>Grade</th>

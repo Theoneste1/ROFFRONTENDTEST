@@ -38,7 +38,7 @@ type Dashboard = StaffDashboard;
 type DashTest = Dashboard["tests"][number];
 type CoachRow = Dashboard["coaches"][number];
 
-const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] focus-visible:ring-offset-2";
+const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const openBtn = `${btnSecondary} ${focusRing}`;
 
 /** The stacked bar's colour per status (the tones of marking-status.ts; two shades where two statuses share a tone). */
@@ -148,7 +148,7 @@ function CountPill({ n, tone, label, testId }: { n: number; tone: MarkingTone; l
 
 function Avatar({ coach }: { coach: CoachRow["coach"] }) {
   return (
-    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#00428C] text-[11px] font-bold text-white" aria-hidden="true">
+    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white" aria-hidden="true">
       {initials(coach)}
     </span>
   );
@@ -162,7 +162,7 @@ function testWhen(t: DashTest, now: string): string {
 function Meter({ pct }: { pct: number }) {
   return (
     <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
-      <div className="h-full rounded-full bg-[#00428C] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -235,7 +235,7 @@ function TestProgress({ data }: { data: Dashboard }) {
   return (
     <Section eyebrow="Tests" title="Marking progress per test" caption="The 10 most recent tests (by closing date)" testId="mo-tests">
       <ScrollTable>
-        <thead className="bg-gray-50/60">
+        <thead className="bg-gray-100">
           <tr>
             <th scope="col" className={th}>Test</th>
             <th scope="col" className={th}>Papers</th>
@@ -334,7 +334,7 @@ function CoachWorkload({ rows }: { rows: CoachRow[] }) {
         />
       </div>
       <ScrollTable testId="mo-coach-table">
-        <thead className="bg-gray-50/60">
+        <thead className="bg-gray-100">
           <tr>
             <th scope="col" className={th}>Coach</th>
             <th scope="col" className={th}>Assigned</th>
@@ -370,7 +370,7 @@ function CoachWorkload({ rows }: { rows: CoachRow[] }) {
 
 function CoachProgress({ marked, assigned }: { marked: number; assigned: number }) {
   const pct = percent(marked, assigned);
-  const fill = { amber: "bg-amber-500", green: "bg-emerald-600", blue: "bg-[#00428C]" }[coachProgressTone(marked, assigned)];
+  const fill = { amber: "bg-amber-500", green: "bg-emerald-600", blue: "bg-brand" }[coachProgressTone(marked, assigned)];
   return (
     <div className="flex items-center gap-2" role="img" aria-label={`${marked} of ${assigned} marked (${pct}%)`}>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">
@@ -410,7 +410,7 @@ function BySubject({ data }: { data: Dashboard }) {
   return (
     <Section title="By subject" caption="Status of every paper, the Head Coaches and the authorised markers of each subject." testId="mo-subjects">
       <ScrollTable>
-        <thead className="bg-gray-50/60">
+        <thead className="bg-gray-100">
           <tr>
             <th scope="col" className={th}>Subject</th>
             <th scope="col" className={th}>Head Coaches</th>
@@ -455,7 +455,7 @@ function RecentTests({ data }: { data: Dashboard }) {
   return (
     <Section title="Recent tests" caption="The 10 most recent tests (by closing date)" testId="mo-recent">
       <ScrollTable>
-        <thead className="bg-gray-50/60">
+        <thead className="bg-gray-100">
           <tr>
             <th scope="col" className={th}>Test</th>
             <th scope="col" className={th}>Status</th>
@@ -499,7 +499,7 @@ function AdminCoaches({ rows }: { rows: CoachRow[] }) {
   return (
     <Section title="Coach workload (top 20)" caption="Those with the most unfinished marking first." testId="mo-coaches">
       <ScrollTable testId="mo-coach-table">
-        <thead className="bg-gray-50/60">
+        <thead className="bg-gray-100">
           <tr>
             <th scope="col" className={th}>Coach</th>
             <th scope="col" className={th}>Assigned</th>

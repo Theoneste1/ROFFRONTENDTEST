@@ -244,7 +244,7 @@ function QuestionMarkersRow({ q, candidates, busy, onAdd, onRemove }: {
         {q.coaches.map((c) => (
           <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-900">
             {personName(c)}
-            <button type="button" className="rounded-full px-2 text-slate-700 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]"
+            <button type="button" className="rounded-full px-2 text-slate-700 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               aria-label={`Remove ${personName(c)} from question ${q.order}`} onClick={() => onRemove(c)}>×</button>
           </span>
         ))}
@@ -337,7 +337,7 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
                   <input type="checkbox" aria-label={`Tick paper ${r.submission.publicCode} question ${r.question.order}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)}
                     data-testid={`qm-select-${r.submission.publicCode}-q${r.question.order}`} />
                 )}</td>
-                <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.submission.publicCode}</td>
+                <td className={`${td} font-mono font-bold text-brand`}>{r.submission.publicCode}</td>
                 <td className={td}>{name(r.submission.student)}</td>
                 <td className={td}>Q{r.question.order} <span className="text-xs text-gray-600">/ {r.question.maxMarks}</span></td>
                 <td className={td}><TaskBadge status={r.status} />{r.needsReassignment && <span className="block text-xs font-semibold text-rose-800">Needs a new coach</span>}

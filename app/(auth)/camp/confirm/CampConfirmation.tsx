@@ -80,7 +80,7 @@ function AnswerForm({ inv, token, onDone }: { inv: PublicInvitation; token: stri
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {[{ v: true, label: "Yes, I will attend" }, { v: false, label: "No, I cannot attend" }].map((o) => (
             <label key={String(o.v)} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${attending === o.v ? "border-brand bg-brand/5 text-brand" : "border-slate-300 text-slate-700"}`}>
-              <input type="radio" name="attending" checked={attending === o.v} onChange={() => setAttending(o.v)} className="accent-[#00428C]" />
+              <input type="radio" name="attending" checked={attending === o.v} onChange={() => setAttending(o.v)} className="accent-brand" />
               {o.label}
             </label>
           ))}

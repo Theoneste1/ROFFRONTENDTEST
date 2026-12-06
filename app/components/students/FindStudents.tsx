@@ -34,7 +34,7 @@ export default function FindStudents() {
         <select aria-label="Programme" value={programme} onChange={(e) => setProgramme(e.target.value)} className="rounded-xl border border-gray-300 px-3 py-2 text-sm">
           {PROGRAMMES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
-        <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00428C] px-4 py-2 text-sm font-semibold text-white" data-testid="student-search-go">
+        <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white" data-testid="student-search-go">
           <Search className="h-4 w-4" aria-hidden="true" /> Search
         </button>
       </form>
@@ -45,11 +45,11 @@ export default function FindStudents() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="search-results">
           {results.data.map((r) => (
             <li key={r.id}>
-              <Link href={`/student/profiles/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm hover:ring-2 hover:ring-[#00428C]/30">
+              <Link href={`/student/profiles/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm hover:ring-2 hover:ring-brand/30">
                 {r.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={r.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-                ) : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#00428C] font-bold text-white" aria-hidden="true">{initials(r.displayName)}</span>}
+                ) : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand font-bold text-white" aria-hidden="true">{initials(r.displayName)}</span>}
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-gray-900">{r.displayName}</span>
                   <span className="block truncate text-xs text-gray-600">@{r.username}{r.level ? ` · ${r.level.name}` : ""}</span>
