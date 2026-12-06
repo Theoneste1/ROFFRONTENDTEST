@@ -164,7 +164,7 @@ function StudentProgress() {
   const rows = report.data?.data ?? [];
   return (
     <TableCard footer={report.data && <Pagination page={page} totalPages={report.data.meta.totalPages} total={report.data.meta.total} onPage={setPage} disabled={report.isFetching} />}>
-      <thead className="bg-gray-50/60 border-b border-gray-100">
+      <thead className="bg-gray-100 border-b border-gray-300">
         <tr>
           <th className={th}>Student</th>
           <th className={th}>Division</th>
@@ -206,7 +206,7 @@ function CoachActivity() {
   const rows = report.data?.data ?? [];
   return (
     <TableCard footer={report.data && <Pagination page={page} totalPages={report.data.meta.totalPages} total={report.data.meta.total} onPage={setPage} disabled={report.isFetching} />}>
-      <thead className="bg-gray-50/60 border-b border-gray-100">
+      <thead className="bg-gray-100 border-b border-gray-300">
         <tr>
           <th className={th}>Coach</th>
           <th className={th}>Teaching</th>

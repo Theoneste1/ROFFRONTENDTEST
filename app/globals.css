@@ -9,56 +9,81 @@
   --foreground: #171717;
 }
 
-/* The colour of the ROF logo (#00428C), the one blue of the whole site: bg-brand, text-brand, ring-brand… (dark: hover;
-   deep: shading; light: tinted backgrounds) and a tonal scale brand-50 … brand-950 around it (700 = #00428C).
-   White on brand and brand on white are WCAG AA (about 9.6:1). */
+/* The site palette (owner design "Users Directory (Improved)", 2026-12-06): one blue for actions and links (brand = 600 =
+   #114B9F; dark = 700 = #003579 for hover and accents), the navy sidebar (950 = #0B2545) with its active item (500 =
+   #1D5BB8), and blue-tinted neutrals for text, borders and surfaces. The blue and indigo scales are the same scale, and so
+   are gray and slate, so every page follows. White on brand and brand on white are WCAG AA (about 8:1). */
 @theme {
-  --color-brand: #00428c;
-  --color-brand-dark: #003470;
-  --color-brand-deep: #002a5c;
-  --color-brand-light: #e6eef7;
-  --color-brand-50: #eef4fb;
-  --color-brand-100: #d9e6f4;
-  --color-brand-200: #b3cde9;
-  --color-brand-300: #82acd9;
-  --color-brand-400: #4d86c4;
-  --color-brand-500: #1f63ad;
-  --color-brand-600: #0b519e;
-  --color-brand-700: #00428c;
-  --color-brand-800: #003672;
-  --color-brand-900: #002b5c;
-  --color-brand-950: #001d3d;
-  /* Every blue of the site is the logo blue: the blue and indigo scales are the same tonal scale (700 = #00428C). */
-  --color-blue-50: #eef4fb;
-  --color-blue-100: #d9e6f4;
-  --color-blue-200: #b3cde9;
-  --color-blue-300: #82acd9;
-  --color-blue-400: #4d86c4;
-  --color-blue-500: #1f63ad;
-  --color-blue-600: #0b519e;
-  --color-blue-700: #00428c;
-  --color-blue-800: #003672;
-  --color-blue-900: #002b5c;
-  --color-blue-950: #001d3d;
-  --color-indigo-50: #eef4fb;
-  --color-indigo-100: #d9e6f4;
-  --color-indigo-200: #b3cde9;
-  --color-indigo-300: #82acd9;
-  --color-indigo-400: #4d86c4;
-  --color-indigo-500: #1f63ad;
-  --color-indigo-600: #0b519e;
-  --color-indigo-700: #00428c;
-  --color-indigo-800: #003672;
-  --color-indigo-900: #002b5c;
-  --color-indigo-950: #001d3d;
+  --color-brand: #114b9f;
+  --color-brand-dark: #003579;
+  --color-brand-deep: #002e6b;
+  --color-brand-light: #e7eeff;
+  --color-brand-50: #f0f3ff;
+  --color-brand-100: #e7eeff;
+  --color-brand-200: #c8d7ff;
+  --color-brand-300: #aec6ff;
+  --color-brand-400: #6f96db;
+  --color-brand-500: #1d5bb8;
+  --color-brand-600: #114b9f;
+  --color-brand-700: #003579;
+  --color-brand-800: #002e6b;
+  --color-brand-900: #001c3b;
+  --color-brand-950: #0b2545;
+  --color-blue-50: #f0f3ff;
+  --color-blue-100: #e7eeff;
+  --color-blue-200: #c8d7ff;
+  --color-blue-300: #aec6ff;
+  --color-blue-400: #6f96db;
+  --color-blue-500: #1d5bb8;
+  --color-blue-600: #114b9f;
+  --color-blue-700: #003579;
+  --color-blue-800: #002e6b;
+  --color-blue-900: #001c3b;
+  --color-blue-950: #0b2545;
+  --color-indigo-50: #f0f3ff;
+  --color-indigo-100: #e7eeff;
+  --color-indigo-200: #c8d7ff;
+  --color-indigo-300: #aec6ff;
+  --color-indigo-400: #6f96db;
+  --color-indigo-500: #1d5bb8;
+  --color-indigo-600: #114b9f;
+  --color-indigo-700: #003579;
+  --color-indigo-800: #002e6b;
+  --color-indigo-900: #001c3b;
+  --color-indigo-950: #0b2545;
+  /* Neutrals: text #001C3B (900), secondary text #434752 (600), muted #6B6F7B (500, AA on white), borders #C3C6D3 /
+     #DFE2F0 (300 / 200), table headers and hovers #F0F3FF (100), page background #F9F9FF (50). */
+  --color-gray-50: #f9f9ff;
+  --color-gray-100: #f0f3ff;
+  --color-gray-200: #dfe2f0;
+  --color-gray-300: #c3c6d3;
+  --color-gray-400: #8d909d;
+  --color-gray-500: #6b6f7b;
+  --color-gray-600: #434752;
+  --color-gray-700: #2f3646;
+  --color-gray-800: #193151;
+  --color-gray-900: #001c3b;
+  --color-gray-950: #00132d;
+  --color-slate-50: #f9f9ff;
+  --color-slate-100: #f0f3ff;
+  --color-slate-200: #dfe2f0;
+  --color-slate-300: #c3c6d3;
+  --color-slate-400: #8d909d;
+  --color-slate-500: #6b6f7b;
+  --color-slate-600: #434752;
+  --color-slate-700: #2f3646;
+  --color-slate-800: #193151;
+  --color-slate-900: #001c3b;
+  --color-slate-950: #00132d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta), Arial, Helvetica, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-radio), Arial, Helvetica, sans-serif;
+  --font-serif: var(--font-mulish), Arial, Helvetica, sans-serif;
+  --font-headline: var(--font-mulish), Arial, Helvetica, sans-serif;
+  --font-mono: var(--font-redhat), ui-monospace, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -71,7 +96,7 @@
 html, body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-jakarta), Arial, Helvetica, sans-serif;
+  font-family: var(--font-radio), Arial, Helvetica, sans-serif;
   /* No sideways scrolling. "clip" (not "hidden") so html/body do not become scroll containers:
      the portals' top bar and sidebar stick while the page scrolls. "hidden" stays as the fallback
      for browsers without "clip". */
@@ -85,13 +110,12 @@ html, body {
   box-sizing: border-box;
 }
 
-/* Page titles and section headings everywhere: the serif at medium weight (never bold). Unlayered, so it wins over a
-   heading's font utilities. Small headings keep the text font and their own weight, where a serif would be hard to
-   read: card and list titles (text-xs / text-sm / text-base, 16px and smaller) and all-capitals labels (.uppercase,
-   e.g. the footer's column titles). */
+/* Page titles and section headings everywhere: Mulish, bold (owner design 2026-12-06). Unlayered, so it wins over a
+   heading's font utilities. Small headings keep the text font and their own weight: card and list titles (text-xs /
+   text-sm / text-base, 16px and smaller) and all-capitals labels (.uppercase, e.g. the footer's column titles). */
 :is(h1, h2, h3):not(.uppercase, .text-xs, .text-sm, .text-base, .text-\[11px\], .text-\[0\.6875rem\]) {
-  font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
-  font-weight: 500;
+  font-family: var(--font-mulish), Arial, Helvetica, sans-serif;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 

@@ -77,14 +77,14 @@ export function FilterBar({
             aria-controls={open === "menu" ? menuId : undefined}
             disabled={offered.length === 0 && active.length === 0}
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
-              active.length ? "border-[#00428C] bg-[#00428C]/[0.06] text-[#00428C]" : "border-slate-200 bg-white text-[#00428C] hover:bg-slate-50"
+              active.length ? "border-brand bg-brand/[0.06] text-brand" : "border-slate-200 bg-white text-brand hover:bg-slate-50"
             }`}
             data-testid="filter-add"
           >
             <ListFilter className="h-4 w-4" aria-hidden="true" />
             Add filter
             {active.length > 0 && (
-              <span className="rounded-full bg-[#00428C] px-1.5 text-[11px] font-bold leading-5 text-white" data-testid="filter-count">{active.length}</span>
+              <span className="rounded-full bg-brand px-1.5 text-[11px] font-bold leading-5 text-white" data-testid="filter-count">{active.length}</span>
             )}
           </button>
           {open === "menu" && (
@@ -115,14 +115,14 @@ export function FilterBar({
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="filter-chips">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active:</span>
           {active.map((f) => (
-            <span key={f.key} className="inline-flex items-center rounded-full border border-[#00428C]/20 bg-[#00428C]/[0.06] text-sm" data-testid={`filter-chip-${f.key}`}>
+            <span key={f.key} className="inline-flex items-center rounded-full border border-brand/20 bg-brand/[0.06] text-sm" data-testid={`filter-chip-${f.key}`}>
               <button
                 type="button"
                 onClick={() => setOpen(f.key)}
                 className="rounded-l-full py-1 pl-3 pr-1 text-slate-700 hover:underline"
                 aria-label={`${f.label}: ${valueLabel(f)}. Change`}
               >
-                {f.label}: <b className="font-semibold text-[#00428C]">{valueLabel(f)}</b>
+                {f.label}: <b className="font-semibold text-brand">{valueLabel(f)}</b>
               </button>
               <button
                 type="button"
@@ -135,7 +135,7 @@ export function FilterBar({
               </button>
             </span>
           ))}
-          <button type="button" onClick={() => { setOpen(null); onClearAll(); }} className="ml-1 text-sm font-semibold text-[#00428C] underline-offset-2 hover:underline" data-testid="filter-clear-all">
+          <button type="button" onClick={() => { setOpen(null); onClearAll(); }} className="ml-1 text-sm font-semibold text-brand underline-offset-2 hover:underline" data-testid="filter-clear-all">
             Clear all ({active.length})
           </button>
         </div>
@@ -173,7 +173,7 @@ function FilterEditor({ filter, onDone }: { filter: FilterDef; onDone: () => voi
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search"
                 aria-label={`Search the ${filter.label} values`}
-                className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-sm focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/15"
+                className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
             </div>
           )}
@@ -188,7 +188,7 @@ function FilterEditor({ filter, onDone }: { filter: FilterDef; onDone: () => voi
                     role="option"
                     aria-selected={selected}
                     onClick={() => { filter.onChange(o.value); onDone(); }}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-100 focus:bg-slate-100 focus:outline-none ${selected ? "font-semibold text-[#00428C]" : "text-slate-800"}`}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-100 focus:bg-slate-100 focus:outline-none ${selected ? "font-semibold text-brand" : "text-slate-800"}`}
                   >
                     {o.label}
                     {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -211,11 +211,11 @@ function FilterEditor({ filter, onDone }: { filter: FilterDef; onDone: () => voi
             placeholder={filter.placeholder}
             aria-label={filter.label}
             maxLength={100}
-            className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/15"
+            className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
           />
           {filter.hint && <div className="text-xs text-slate-600">{filter.hint}</div>}
           <div className="flex justify-end">
-            <button type="submit" className="rounded-md bg-[#00428C] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#003574]">Apply</button>
+            <button type="submit" className="rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Apply</button>
           </div>
         </form>
       )}

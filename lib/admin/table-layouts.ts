@@ -38,11 +38,12 @@ const COMMON_END = [col("accountStatus", "Account status", true), col("registere
 
 /** The same catalogue as the backend (src/table-layouts/table-columns.ts), used before it answers or when it is older. */
 export const BUILT_IN_TABLES: Readonly<Record<string, readonly ColumnDef[]>> = {
-  "users.all": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), col("school", "School", true), ...COMMON_END],
-  "users.students": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("grade", "Grade", true), col("olympiadLevel", "Olympiad level", true), col("subjects", "Olympiad subjects", false), ...COMMON_END],
+  // Users Directory (owner design 2026-12-06): Division (a teacher's Primary / Secondary role) and District (the school's), hidden by default.
+  "users.all": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), ...COMMON_END],
+  "users.students": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("district", "District", false), col("grade", "Grade", true), col("olympiadLevel", "Olympiad level", true), col("subjects", "Olympiad subjects", false), ...COMMON_END],
   "users.coaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...COMMON_END],
   "users.headCoaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...COMMON_END],
-  "users.teachers": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("testSubmission", "Test submission", true), col("banking", "Banking information", true), ...COMMON_END],
+  "users.teachers": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), col("testSubmission", "Test submission", true), col("banking", "Banking information", true), ...COMMON_END],
   "users.admins": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), ...COMMON_END],
 };
 

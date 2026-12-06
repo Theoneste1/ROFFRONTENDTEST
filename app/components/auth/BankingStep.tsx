@@ -51,7 +51,7 @@ export default function BankingStep({ firstName, role }: { firstName: string; ro
   );
 
   return (
-    <main className="min-h-screen w-full bg-[#e2e8f0] px-4 py-8 sm:py-12" data-testid="banking-step">
+    <main className="min-h-screen w-full bg-gray-50 px-4 py-8 sm:py-12" data-testid="banking-step">
       <div className="mx-auto w-full max-w-2xl">
         {view.isPending ? (
           <div className="rounded-2xl bg-white p-6 shadow-sm"><LoadingBlock label="Loading your banking information…" /></div>
@@ -202,7 +202,7 @@ export function BankingForm({ firstName, role, view, signOut, variant = "step", 
               <input
                 type="checkbox"
                 id={`banking-confirm-${f}`}
-                className="h-4 w-4 accent-[#00428C]"
+                className="h-4 w-4 accent-brand"
                 checked={confirmed.has(f)}
                 onChange={(e) => toggleConfirm(f, e.target.checked)}
                 aria-describedby={errors[f] ? `banking-${f}-error` : undefined}

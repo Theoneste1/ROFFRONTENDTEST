@@ -59,8 +59,8 @@ export function CoachQuestionCard({
                   aria-label={`${n} of ${q.maxMarks}`}
                   disabled={disabled}
                   onClick={() => onMarks(String(n))}
-                  className={`h-10 w-10 rounded-lg border text-sm font-semibold tabular-nums transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] focus-visible:ring-offset-1 disabled:cursor-not-allowed ${
-                    on ? "border-[#00428C] bg-[#00428C] text-white" : "border-gray-200 bg-white text-gray-800 hover:border-[#00428C] hover:text-[#00428C] disabled:opacity-60 disabled:hover:border-gray-200 disabled:hover:text-gray-800"
+                  className={`h-10 w-10 rounded-lg border text-sm font-semibold tabular-nums transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:cursor-not-allowed ${
+                    on ? "border-brand bg-brand text-white" : "border-gray-200 bg-white text-gray-800 hover:border-brand hover:text-brand disabled:opacity-60 disabled:hover:border-gray-200 disabled:hover:text-gray-800"
                   }`}
                 >
                   {n}
@@ -106,7 +106,7 @@ export function CoachQuestionCard({
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={false}
-          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#00428C] hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]"
+          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-brand hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <MessageSquarePlus className="h-4 w-4" aria-hidden="true" /> Add a comment
         </button>

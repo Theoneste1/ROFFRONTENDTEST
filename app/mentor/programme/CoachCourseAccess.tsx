@@ -123,7 +123,7 @@ export default function CoachCourseAccess({ programmeId }: { programmeId: string
         <ErrorState error={access.error} title="Couldn't load coach course access" onRetry={() => access.refetch()} />
       ) : (
         <TableCard footer={access.data && <Pagination page={page} totalPages={access.data.meta.totalPages} total={access.data.meta.total} onPage={setPage} disabled={access.isFetching} />}>
-          <thead className="bg-gray-50/60 border-b border-gray-100">
+          <thead className="bg-gray-100 border-b border-gray-300">
             <tr>
               <th className={th}>Coach</th>
               <th className={th}>Course</th>

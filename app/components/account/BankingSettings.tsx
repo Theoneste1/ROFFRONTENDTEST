@@ -84,7 +84,7 @@ function BankingSettingsCard({ role, firstName }: { role: string; firstName: str
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#00428C] hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand hover:underline"
                 data-testid="settings-banking-show"
               >
                 {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}

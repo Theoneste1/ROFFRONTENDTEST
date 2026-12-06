@@ -22,9 +22,9 @@ import { activeDivisions } from "@/lib/divisions/divisions";
 import { Alert, LoadingBlock } from "@/app/components/ui/feedback";
 import ReportTable from "./ReportTable";
 
-const field = "w-full text-sm text-gray-800 bg-white border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-[#00428C]/20 focus:border-[#00428C]";
+const field = "w-full text-sm text-gray-800 bg-white border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand";
 const btn = "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
-const primary = `${btn} bg-[#00428C] text-white hover:bg-[#003370]`;
+const primary = `${btn} bg-brand text-white hover:bg-brand-dark`;
 const secondary = `${btn} border border-gray-300 bg-white text-gray-800 hover:bg-gray-50`;
 const EMPTY: ReportDefinition = { source: "STUDENTS", columns: ["fullName"], filters: [], sort: [] };
 
@@ -146,14 +146,14 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
           <h2 className="mb-2 text-sm font-bold text-gray-900">Start from a template</h2>
           <div className="flex flex-wrap gap-2">
             {REPORT_TEMPLATES.map((t) => (
-              <button key={t.name} type="button" className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 hover:border-[#00428C] hover:text-[#00428C]" title={t.description}
+              <button key={t.name} type="button" className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 hover:border-brand hover:text-brand" title={t.description}
                 onClick={() => { setName(t.name); setDescription(t.description); change(templateDefinition(t, new Date())); }}>
                 {t.name}
               </button>
             ))}
             {savedTemplates.map((t) => (
               <button key={t.id} type="button" title={t.description ?? undefined} data-testid={`saved-template-${t.id}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#00428C]/25 bg-[#00428C]/[0.06] px-3 py-1 text-xs font-semibold text-[#00428C] hover:border-[#00428C]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand/[0.06] px-3 py-1 text-xs font-semibold text-brand hover:border-brand"
                 onClick={() => { setName(t.name); setDescription(t.description ?? ""); change({ source: t.source, columns: t.columns, filters: t.filters, sort: t.sort }); }}>
                 <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" aria-hidden="true" /> {t.name}
               </button>
@@ -187,7 +187,7 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
                       return (
                         <button key={s.key} type="button" role="radio" aria-checked={on} data-testid={`report-source-${s.key}`}
                           onClick={() => { if (!on) change({ source: s.key, columns: [s.fields[0]?.key].filter(Boolean) as string[], filters: [], sort: [] }); }}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${on ? "border-[#00428C] bg-[#00428C] text-white" : "border-gray-200 bg-white text-gray-800 hover:border-[#00428C]"}`}>
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${on ? "border-brand bg-brand text-white" : "border-gray-200 bg-white text-gray-800 hover:border-brand"}`}>
                           {s.label}
                           {s.superAdminOnly && <span className={`rounded-full px-1.5 text-[10px] font-bold ${on ? "bg-white/20 text-white" : "bg-amber-100 text-amber-900"}`}>Super Admin</span>}
                         </button>
@@ -217,7 +217,7 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
         {builder && unused.some((f) => !f.protected) && (
           <div className="flex flex-wrap gap-2">
             {unused.filter((f) => !f.protected).map((f) => (
-              <button key={f.key} type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:border-[#00428C] hover:text-[#00428C]"
+              <button key={f.key} type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:border-brand hover:text-brand"
                 onClick={() => change({ ...d, columns: [...d.columns, f.key] })} data-testid={`add-column-${f.key}`}>
                 <Plus className="h-3 w-3" aria-hidden="true" /> {f.label}
               </button>
@@ -292,7 +292,7 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
 
       {builder && superAdmin && (
         <label className="flex items-start gap-2 text-sm text-gray-800" data-testid="report-as-template">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#00428C]" checked={asTemplate} onChange={(e) => setAsTemplate(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={asTemplate} onChange={(e) => setAsTemplate(e.target.checked)} />
           <span><b>Save as a template</b> — every Administrator can start a report from it; only you (the Super Admin) can change it.</span>
         </label>
       )}

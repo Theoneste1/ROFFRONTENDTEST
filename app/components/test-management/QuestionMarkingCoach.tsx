@@ -38,9 +38,9 @@ import MovePaperDialog from "./MovePaperDialog";
 import PaperFlagsButton from "@/app/components/reports/PaperFlagsButton";
 import { inputBad, inputCls, inputOk, labelCls } from "./shared";
 
-const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]";
+const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 const pill = (on: boolean) =>
-  `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] ${on ? "border-[#00428C] bg-[#00428C] text-white" : "border-gray-200 bg-white text-gray-800 hover:border-[#00428C]"}`;
+  `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${on ? "border-brand bg-brand text-white" : "border-gray-200 bg-white text-gray-800 hover:border-brand"}`;
 
 function browserStorage(): Storage | null {
   try {
@@ -175,7 +175,7 @@ function QueueRows({ data, onTake, busy, limitReached, onPage }: { data: CoachQu
           <li key={`${r.code}-${r.ref}`} className={`rounded-xl border border-gray-100 bg-white p-4 shadow-sm ${r.state === "TAKEN" ? "opacity-70" : ""}`} data-testid={`qm-card-${r.code}-${r.ref}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-base font-bold text-[#00428C]">{r.code}</p>
+                <p className="font-mono text-base font-bold text-brand">{r.code}</p>
                 {r.candidateName && <p className="text-sm font-semibold text-gray-900" data-testid="qm-candidate">{r.candidateName}{r.candidateSchool && <span className="block text-xs font-normal text-gray-600">{r.candidateSchool}</span>}</p>}
                 <p className="text-sm font-semibold text-gray-900">{refLabel(r.ref)} · out of {r.question.maxMarks}</p>
               </div>
@@ -196,7 +196,7 @@ function QueueRows({ data, onTake, busy, limitReached, onPage }: { data: CoachQu
             {data.data.length === 0 && <TableMessage colSpan={6}>Nothing here.</TableMessage>}
             {data.data.map((r) => (
               <tr key={`${r.code}-${r.ref}`} className={r.state === "TAKEN" ? "text-gray-500" : ""} data-testid={`qm-row-${r.code}-${r.ref}`}>
-                <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.code}</td>
+                <td className={`${td} font-mono font-bold text-brand`}>{r.code}</td>
                 <td className={td} data-testid="qm-candidate">{r.candidateName || "—"}{r.candidateSchool && <span className="block text-xs text-gray-600">{r.candidateSchool}</span>}</td>
                 <td className={td}>{refLabel(r.ref)} <span className="text-xs text-gray-600">· out of {r.question.maxMarks}</span></td>
                 <td className={td}>{r.test.title}<span className="block text-xs text-gray-600">{r.test.subject}</span></td>
@@ -305,7 +305,7 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
   return (
     <PageFrame
       title={`You are marking ${refLabel(t.ref)} of ${t.test.questionCount}`}
-      description={<span>Paper <span className="font-mono font-bold text-[#00428C]">{t.code}</span>{t.candidateName && <> · <span className="font-semibold text-gray-900" data-testid="qm-candidate">{t.candidateName}</span>{t.candidateSchool && <> ({t.candidateSchool})</>}</>} · {t.test.title} · {t.test.subject}</span>}
+      description={<span>Paper <span className="font-mono font-bold text-brand">{t.code}</span>{t.candidateName && <> · <span className="font-semibold text-gray-900" data-testid="qm-candidate">{t.candidateName}</span>{t.candidateSchool && <> ({t.candidateSchool})</>}</>} · {t.test.title} · {t.test.subject}</span>}
     >
       <Link href="/mentor/marking" className={backLink}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the list</Link>
       <div className="mt-4 space-y-3" aria-live="polite">
@@ -320,8 +320,8 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
             fetchPage={(n) => coachQmApi.page(t.code, t.ref, n)} title="The whole answer paper" />
         </div>
         <aside className="space-y-4" aria-label="Marks for this question">
-          <div className="rounded-xl border-2 border-[#00428C] bg-white p-4" data-testid="qm-question">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#00428C]">{refLabel(t.ref)} of {t.test.questionCount} · out of {t.question.maxMarks}</p>
+          <div className="rounded-xl border-2 border-brand bg-white p-4" data-testid="qm-question">
+            <p className="text-xs font-bold uppercase tracking-wide text-brand">{refLabel(t.ref)} of {t.test.questionCount} · out of {t.question.maxMarks}</p>
             <p className="mt-2 whitespace-pre-wrap text-sm text-gray-900">{t.question.prompt}</p>
             <p className="mt-2 text-xs text-gray-600">Mark only this question. The other questions of this paper are marked separately.</p>
           </div>
@@ -337,7 +337,7 @@ function Workspace({ code, refName }: { code: string; refName: string }) {
             <button type="button" className={`${btnSecondary} w-full`} onClick={() => setConfirmRelease(true)} data-testid="qm-release">Give this question back</button>
           )}
           {live && (
-            <button type="button" className="w-full text-sm font-semibold text-[#00428C] underline-offset-2 hover:underline" onClick={() => setMoving(true)} data-testid="qm-move">
+            <button type="button" className="w-full text-sm font-semibold text-brand underline-offset-2 hover:underline" onClick={() => setMoving(true)} data-testid="qm-move">
               Wrong test? Move this paper
             </button>
           )}
@@ -445,7 +445,7 @@ function MarksForm({ task, live, onSaved, onError }: {
         <div role="group" aria-label={`Quick marks, 0 to ${max}`} className="flex flex-wrap gap-1.5">
           {Array.from({ length: max + 1 }, (_, n) => (
             <button key={n} type="button" aria-pressed={marks === String(n)} onClick={() => setMarks(String(n))}
-              className={`h-10 min-w-10 rounded-lg border text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] ${marks === String(n) ? "border-[#00428C] bg-[#00428C] text-white" : "border-gray-200 bg-white text-gray-900 hover:border-[#00428C]"}`}
+              className={`h-10 min-w-10 rounded-lg border text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${marks === String(n) ? "border-brand bg-brand text-white" : "border-gray-200 bg-white text-gray-900 hover:border-brand"}`}
               data-testid={`qm-quick-${n}`}>{n}</button>
           ))}
         </div>

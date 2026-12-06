@@ -27,7 +27,7 @@ export function StatTile({
 }) {
   if (emphasis) {
     return (
-      <div className="flex flex-col justify-between gap-2 rounded-xl bg-[#00428C] p-5 text-white shadow-sm" data-testid={testId}>
+      <div className="flex flex-col justify-between gap-2 rounded-xl bg-brand p-5 text-white shadow-sm" data-testid={testId}>
         <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">{label}</p>
         <div className="flex items-end justify-between gap-3">
           <span className="text-4xl font-bold leading-none tabular-nums" data-testid="tile-value">{value}</span>
@@ -56,7 +56,7 @@ export function StatTile({
 /** A thin progress bar with its text (screen readers get the numbers). */
 export function ProgressBar({ value, total, tone = "blue" }: { value: number; total: number; tone?: "blue" | "green" | "amber" }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-  const fill = tone === "green" || (total > 0 && value >= total) ? "bg-emerald-600" : tone === "amber" ? "bg-amber-500" : "bg-[#00428C]";
+  const fill = tone === "green" || (total > 0 && value >= total) ? "bg-emerald-600" : tone === "amber" ? "bg-amber-500" : "bg-brand";
   return (
     <div className="flex items-center gap-2" role="img" aria-label={`${value} of ${total} (${pct}%)`}>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">

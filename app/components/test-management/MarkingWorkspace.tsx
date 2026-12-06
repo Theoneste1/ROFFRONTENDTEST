@@ -35,8 +35,8 @@ import { PaperViewer } from "@/app/components/marking/PaperViewer";
 import { CoachQuestionCard, MISSING_MARKS } from "@/app/components/marking/CoachQuestionCard";
 import { inputBad, inputCls, inputOk, labelCls } from "./shared";
 
-const BRAND = "#00428C";
-const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]";
+const BRAND = "#114B9F";
+const backLink = "inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 /** The page when the backend has no marking, or the user cannot mark; otherwise the children. */
 export function MarkingGate({ title, children }: { title: string; children: ReactNode }) {
@@ -129,10 +129,10 @@ function Queue({ before }: { before?: ReactNode }) {
               const a = queueAction(r);
               return (
                 <li key={r.code}>
-                  <Link href={`/mentor/marking/${r.code}`} className="block rounded-xl border border-gray-100 bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]"
+                  <Link href={`/mentor/marking/${r.code}`} className="block rounded-xl border border-gray-100 bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     data-testid={`queue-card-${r.code}`}>
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-mono text-base font-bold text-[#00428C]">{r.code}</p>
+                      <p className="font-mono text-base font-bold text-brand">{r.code}</p>
                       {r.candidateName && <p className="text-sm font-semibold text-gray-900" data-testid="queue-candidate">{r.candidateName}{r.candidateSchool && <span className="block text-xs font-normal text-gray-600">{r.candidateSchool}</span>}</p>}
                       <QueueBadge state={r.state} returned={r.returned} />
                     </div>
@@ -166,7 +166,7 @@ function Queue({ before }: { before?: ReactNode }) {
                   return (
                     <tr key={r.code} className="text-sm" data-testid={`queue-${r.code}`}>
                       <td className={td}>
-                        <Link id={`paper-${r.code}`} href={`/mentor/marking/${r.code}`} className="rounded font-mono text-sm font-bold text-[#00428C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C]">{r.code}</Link>
+                        <Link id={`paper-${r.code}`} href={`/mentor/marking/${r.code}`} className="rounded font-mono text-sm font-bold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">{r.code}</Link>
                       </td>
                       <td className={`${td} text-gray-900`} data-testid="queue-candidate">{r.candidateName || "—"}{r.candidateSchool && <span className="block text-xs text-gray-600">{r.candidateSchool}</span>}</td>
                       <td className={`${td} text-gray-900`}>{r.test.title}<span className="block text-xs text-gray-600">{r.test.subject.name}</span></td>
@@ -207,8 +207,8 @@ function QueueViewSwitch({ value, counts, onChange }: { value: QueueView; counts
               type="button"
               aria-pressed={active}
               onClick={() => onChange(o.value)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-sm transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] ${
-                active ? "bg-[#00428C] font-semibold text-white" : "text-gray-700 hover:bg-slate-100 hover:text-[#00428C]"
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-sm transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                active ? "bg-brand font-semibold text-white" : "text-gray-700 hover:bg-slate-100 hover:text-brand"
               }`}
               data-testid={`queue-view-${o.value}`}
             >
@@ -256,8 +256,8 @@ function TestPills({ tests, value, onChange }: { tests: QueuePage["tests"]; valu
   const all = tests.reduce((a, t) => a + left(t), 0);
   const labelId = useId();
   const pill = (active: boolean) =>
-    `inline-flex min-h-10 items-center gap-1 rounded-full border px-4 text-sm transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] focus-visible:ring-offset-1 ${
-      active ? "border-[#00428C] bg-[#00428C] font-semibold text-white" : "border-gray-200 bg-white text-gray-700 hover:border-[#00428C] hover:text-[#00428C]"
+    `inline-flex min-h-10 items-center gap-1 rounded-full border px-4 text-sm transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 ${
+      active ? "border-brand bg-brand font-semibold text-white" : "border-gray-200 bg-white text-gray-700 hover:border-brand hover:text-brand"
     }`;
   const count = (n: number) => (n === 0 ? <span>all done <span aria-hidden="true">✓</span></span> : <span><b className="font-bold">{n}</b> to mark</span>);
   return (
@@ -287,13 +287,13 @@ function MyMarks({ r }: { r: QueueItem }) {
   );
 }
 
-const actionBase = "inline-flex min-h-10 items-center justify-center gap-1 rounded-full px-4 text-xs font-semibold transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] focus-visible:ring-offset-1";
+const actionBase = "inline-flex min-h-10 items-center justify-center gap-1 rounded-full px-4 text-xs font-semibold transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1";
 
 /** The row's next step: Revise (returned), Continue (draft), Start marking (not started), View (submitted). */
 function queueAction(r: QueueItem): { label: string; className: string } {
   if (r.returned) return { label: "Revise", className: `${actionBase} bg-red-700 text-white hover:bg-red-800` };
-  if (r.state === "IN_PROGRESS") return { label: "Continue", className: `${actionBase} border border-gray-200 bg-white text-[#00428C] hover:bg-gray-50` };
-  if (r.state === "NOT_STARTED") return { label: "Start marking", className: `${actionBase} bg-[#00428C] text-white hover:bg-[#003672]` };
+  if (r.state === "IN_PROGRESS") return { label: "Continue", className: `${actionBase} border border-gray-200 bg-white text-brand hover:bg-gray-50` };
+  if (r.state === "NOT_STARTED") return { label: "Start marking", className: `${actionBase} bg-brand text-white hover:bg-brand-dark` };
   return { label: "View", className: `${actionBase} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50` };
 }
 
@@ -363,7 +363,7 @@ function Workspace({ code }: { code: string }) {
       onClick={() => setPanelOpen((o) => !o)}
       aria-expanded={panelOpen}
       aria-controls={panelId}
-      className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] motion-reduce:transition-none lg:inline-flex"
+      className="hidden h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none lg:inline-flex"
       data-testid="toggle-marks-panel"
     >
       {panelOpen ? <PanelRightClose className="h-4 w-4" aria-hidden="true" /> : <PanelRightOpen className="h-4 w-4" aria-hidden="true" />}

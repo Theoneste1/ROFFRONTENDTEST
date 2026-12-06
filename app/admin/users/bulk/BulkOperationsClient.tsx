@@ -76,7 +76,7 @@ export default function BulkOperationsClient() {
         <ErrorState error={list.error} title="Couldn't load the operations" onRetry={() => list.refetch()} />
       ) : (
         <TableCard footer={list.data && <Pagination page={page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} disabled={list.isFetching} />}>
-          <thead className="bg-gray-50/60 border-b border-gray-100">
+          <thead className="bg-gray-100 border-b border-gray-300">
             <tr>
               <th className={th}>Action</th>
               <th className={th}>Status</th>

@@ -32,11 +32,11 @@ function Empty({ text }: { text: string }) {
 function ItemCard({ item }: { item: ProfileItem }) {
   const Icon = item.kind === "AWARD" ? Medal : item.kind === "TEAM_SELECTION" ? Sparkles : item.kind === "QUALIFICATION" ? Award : BookOpen;
   return (
-    <li className="flex gap-3 rounded-2xl border border-[#00428C]/15 bg-white p-4 shadow-sm" data-testid="profile-item">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00428C]/10 text-[#00428C]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+    <li className="flex gap-3 rounded-2xl border border-brand/15 bg-white p-4 shadow-sm" data-testid="profile-item">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><Icon className="h-5 w-5" aria-hidden="true" /></span>
       <div className="min-w-0">
         <p className="font-semibold text-gray-900">{item.title}</p>
-        <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-[#00428C]">
+        <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-brand">
           {KIND_LABEL[item.kind]} · {item.year}{item.programme ? ` · ${item.programme}` : ""}
         </p>
         {item.description && <p className="mt-1 text-sm text-gray-700">{item.description}</p>}
@@ -52,20 +52,20 @@ export default function PublicStudentProfile({ data, banner }: { data: PublicPro
     <div className="mx-auto flex max-w-4xl flex-col gap-5" data-testid="public-profile">
       {banner}
       <section className="overflow-hidden rounded-3xl bg-white shadow-sm">
-        <div className="h-24 bg-gradient-to-r from-[#00428C] to-[#1f6fd1] sm:h-28" aria-hidden="true" />
+        <div className="h-24 bg-gradient-to-r from-brand to-[#1f6fd1] sm:h-28" aria-hidden="true" />
         <div className="-mt-12 flex flex-col items-center gap-3 px-5 pb-6 text-center sm:-mt-14 sm:flex-row sm:items-end sm:gap-5 sm:text-left">
           {p.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.avatarUrl} alt="" className="h-24 w-24 rounded-full border-4 border-white object-cover shadow sm:h-28 sm:w-28" />
           ) : (
-            <span className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#00428C] text-2xl font-bold text-white shadow sm:h-28 sm:w-28" aria-hidden="true">
+            <span className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-brand text-2xl font-bold text-white shadow sm:h-28 sm:w-28" aria-hidden="true">
               {initials(p.displayName)}
             </span>
           )}
           <div className="min-w-0 pb-1 sm:pt-16">
             <h1 className="text-xl font-bold text-gray-900 sm:text-2xl" data-testid="profile-name">{p.displayName}</h1>
             <p className="text-sm text-gray-600">@{p.username}</p>
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#00428C]/10 px-3 py-1 text-xs font-semibold text-[#00428C]">
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" /> {p.status}
             </span>
           </div>
@@ -75,7 +75,7 @@ export default function PublicStudentProfile({ data, banner }: { data: PublicPro
       <div role="tablist" aria-label="Profile sections" className="grid grid-cols-4 gap-1 rounded-2xl bg-white p-1 shadow-sm">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`}
-            className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold sm:flex-row sm:justify-center sm:text-sm ${tab === t.id ? "bg-[#00428C] text-white" : "text-gray-700 hover:bg-gray-50"}`}>
+            className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold sm:flex-row sm:justify-center sm:text-sm ${tab === t.id ? "bg-brand text-white" : "text-gray-700 hover:bg-gray-50"}`}>
             <t.icon className="h-4 w-4" aria-hidden="true" /> {t.label}
           </button>
         ))}
@@ -105,7 +105,7 @@ export default function PublicStudentProfile({ data, banner }: { data: PublicPro
               <dt className="text-xs font-bold uppercase tracking-wide text-gray-600">Olympiad programmes</dt>
               <dd className="mt-2 flex flex-wrap gap-2">
                 {data.academic.programmes.length ? data.academic.programmes.map((x) => (
-                  <span key={x.code} className="rounded-full bg-[#00428C]/10 px-3 py-1 text-sm font-semibold text-[#00428C]">{x.name}</span>
+                  <span key={x.code} className="rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-brand">{x.name}</span>
                 )) : "—"}
               </dd>
             </div>

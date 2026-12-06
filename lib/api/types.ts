@@ -112,6 +112,8 @@ export interface SchoolRef {
   id: string;
   name: string;
   location: string;
+  /** The school's district (GET /admin/users rows; Users Directory, owner design 2026-12-06). */
+  district?: string | null;
 }
 
 // ─── Identity ───────────────────────────────────────────────────────────────

@@ -20,8 +20,8 @@ export const TEACHER_ROLE_LABEL: Record<TeacherSchoolRole, string> = {
 
 /** Badge colours (WCAG AA on their background): indigo-700 on indigo-50, gray-700 on gray-100. */
 export const TEACHER_ROLE_BADGE: Record<TeacherSchoolRole, string> = {
-  PRIMARY: "bg-indigo-50 text-indigo-700",
-  SECONDARY: "bg-gray-100 text-gray-700",
+  PRIMARY: "bg-indigo-200 text-indigo-900",   // owner design 2026-12-06: #C8D7FF on #001C3B
+  SECONDARY: "bg-gray-200 text-gray-600",     // #DFE2F0 on #434752
 };
 
 export const TEACHER_ROLE_HINT: Record<TeacherSchoolRole, string> = {

@@ -38,7 +38,7 @@ export function compatibleTests<T extends { questions: Array<{ order: number; ma
 
 /** The colour of a question state badge (brand blue for approved). */
 export const STATE_BADGE: Record<string, string> = {
-  APPROVED: "bg-[#00428C]/10 text-[#00428C]",
+  APPROVED: "bg-brand/10 text-brand",
   SUBMITTED_FOR_REVIEW: "bg-sky-100 text-sky-900",
   RETURNED: "bg-rose-100 text-rose-900",
   IN_PROGRESS: "bg-amber-100 text-amber-900",
