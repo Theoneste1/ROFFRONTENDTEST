@@ -3,10 +3,11 @@
 /**
  * The student's private camp invitation link (owner 2026-12-06): the invitation, the official letter with the ROF
  * letterhead (shown here and downloadable as a PDF), and the answer — attend (expected arrival date and time, a phone
- * number) or decline. The answer can be changed until the confirmation deadline. No sign-in: the link is personal.
+ * number) or decline. The answer can be changed until the confirmation deadline. No sign-in: the link is personal; its
+ * code is read from ?token= and sent to the API in request bodies only (SEC-05).
  */
 import { useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Download } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { saveFile } from "@/lib/api/client";
@@ -94,12 +95,22 @@ function AnswerForm({ inv, token, onDone }: { inv: PublicInvitation; token: stri
 }
 
 export default function CampConfirmation() {
-  const token = String(useParams<{ token: string }>()?.token ?? "");
+  // The link in the e-mail: APP_URL/camp/confirm?token=<code>; the code then goes to the API in request bodies only.
+  const token = useSearchParams().get("token") ?? "";
   const inv = usePublicCampInvitation(token);
   const letter = usePublicCampLetter(token, inv.isSuccess);
   const [editing, setEditing] = useState(false);
   const [thanks, setThanks] = useState(false);
 
+  if (!token) {
+    return (
+      <div className="space-y-6">
+        <AuthHeading eyebrow="Olympiad Camp" title="This link is incomplete" />
+        <Alert tone="error">Part of the link is missing. Open the link in your invitation e-mail again, or copy the whole link into your browser.</Alert>
+        <p className="text-sm text-slate-600">Questions? Contact {CONTACT}.</p>
+      </div>
+    );
+  }
   if (inv.isPending) return <LoadingBlock />;
   if (inv.isError || !inv.data) {
     const notFound = isApiError(inv.error) && inv.error.status === 404;

@@ -1,7 +1,8 @@
 /**
  * Olympiad Camp Invitations (owner 2026-12-06; capability campInvitations). Staff: /admin/camp-invitations
  * (campInvitations.manage — template, letterhead, camp details, who may send; campInvitations.send — preview, send,
- * follow, retry, resend). Students: the private link /camp-invitations/respond/:token (no sign-in).
+ * follow, retry, resend). Students: the private link (no sign-in); its code goes to POST /camp-invitations/respond/view,
+ * /letter and /answer in the request BODY, never in a URL (SEC-05).
  */
 import { api, apiBlob, type DownloadedFile } from "./client";
 
@@ -172,8 +173,8 @@ export const campInvitationsApi = {
   invitationPdf: (id: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations/${encodeURIComponent(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
   retry: (id: string) => api<{ retried: number }>(`${A}/invitations/${encodeURIComponent(id)}/retry`, { method: "POST" }),
   resend: (id: string, reason: string) => api<{ resent: boolean }>(`${A}/invitations/${encodeURIComponent(id)}/resend`, { method: "POST", body: { reason } }),
-  // The student's private link (no sign-in).
-  publicView: (token: string) => api<PublicInvitation>(`/camp-invitations/respond/${encodeURIComponent(token)}`, { auth: false }),
-  publicLetter: (token: string): Promise<DownloadedFile> => apiBlob(`/camp-invitations/respond/${encodeURIComponent(token)}/letter.pdf`, { auth: false }, "camp-invitation.pdf"),
-  respond: (token: string, answer: CampAnswer) => api<PublicInvitation>(`/camp-invitations/respond/${encodeURIComponent(token)}`, { method: "POST", body: answer, auth: false }),
+  // The student's private link (no sign-in): the code in the request body only (SEC-05).
+  publicView: (token: string) => api<PublicInvitation>("/camp-invitations/respond/view", { method: "POST", body: { token }, auth: false }),
+  publicLetter: (token: string): Promise<DownloadedFile> => apiBlob("/camp-invitations/respond/letter", { method: "POST", body: { token }, auth: false }, "camp-invitation.pdf"),
+  respond: (token: string, answer: CampAnswer) => api<PublicInvitation>("/camp-invitations/respond/answer", { method: "POST", body: { token, ...answer }, auth: false }),
 };
