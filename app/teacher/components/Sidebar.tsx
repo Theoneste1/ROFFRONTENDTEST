@@ -9,6 +9,8 @@ import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { answerNavVisible } from "@/lib/test-management/submissions";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 
 /** The teacher portal menu (same look as the coach portal; items follow /me/permissions). */
 export default function Sidebar({ isOpen }: { isOpen: boolean }) {
@@ -17,6 +19,8 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
   const isActive = (href: string) => (href === "/teacher/dashboard" ? pathname === href || pathname.startsWith("/teacher/students") : pathname.startsWith(href));
   // Tests (G2): a backend with `testSubmissions` AND the known tests.submitForStudents.
   const { detection } = useBackendCapabilities();
+  // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+  const hidden = useHiddenMenus();
   // Results (Phase 4): a backend with `testResults` AND the known tests.viewSchoolResults.
   const items = [
     ...visibleNav(TEACHER_NAV, knownPermissions),
@@ -37,7 +41,7 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
         <SidebarNav
           isOpen={isOpen}
           label="Teacher portal"
-          items={items.map((item) => ({ href: item.href, label: item.label, icon: iconOf(item.href), active: isActive(item.href) }))}
+          items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: iconOf(item.href), active: isActive(item.href) }))}
         />
       </div>
     </aside>
