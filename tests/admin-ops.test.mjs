@@ -139,6 +139,18 @@ test("overrides: payload — DENY has no scope; a non-delegation GRANT needs cou
   assert.ok(grantOk.payload.expiresAt && Date.parse(grantOk.payload.expiresAt) > now);
 });
 
+test("overrides: a GRANT that applies everywhere (View as, Camp Invitations) needs no course × division, and never sends one", () => {
+  const now = Date.parse("2026-06-01T12:00:00Z");
+  for (const permission of ["users.impersonate", "campInvitations.manage", "campInvitations.send"]) {
+    assert.equal(grantNeedsCourseDivision("GRANT", permission), false, permission);
+    // Even if the form still held a course and division, they are not sent (the backend refuses them on a global grant).
+    const r = buildOverridePayload({ effect: "GRANT", permission, reason: "December camp", expiresOn: "", courseId: U1, divisionId: U2 }, now);
+    assert.deepEqual(r, { ok: true, payload: { permission, effect: "GRANT", reason: "December camp" } }, permission);
+  }
+  // A course × division grant still needs both.
+  assert.equal(grantNeedsCourseDivision("GRANT", "assignments.prepare"), true);
+});
+
 test("overrides: payload validation — permission, reason length, future end date", () => {
   const now = Date.parse("2026-06-01T12:00:00Z");
   const f = { effect: "DENY", permission: "reviews.grade", reason: "Reason", expiresOn: "", courseId: "", divisionId: "" };

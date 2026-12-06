@@ -161,6 +161,14 @@ const markingOverview: HelpTopic = {
   steps: ["Choose a test to follow it.", "Open a paper waiting for approval to review it.", "Look at the coaches' workload before you distribute more papers."],
 };
 
+/** Olympiad Camp Invitations (owner 2026-12-06): Head Coaches and ROF Staff given sending access. */
+const campInvitations: HelpTopic = {
+  id: "hc-camp-invitations", paths: ["/mentor/camp-invitations"], title: "Camp Invitations",
+  summary: "Official invitations to the December Olympiad Camp for the selected students of a subject (when you have been given sending access).",
+  steps: ["Send: choose the subject, preview a student's e-mail and letter, tick students and click Send. A student is never invited twice.", "Responses: who will attend, their expected arrival and contacts; Download CSV."],
+  tips: ["The school's Olympiad coordinator receives a copy; a school without one gets a warning and only the student is invited.", "Retry re-sends only failed e-mails; Resend needs a reason and gives the student a new link."],
+};
+
 const marksReports: HelpTopic = {
   id: "hc-marks-reports", paths: ["/mentor/marks-reports"], title: "Marks reports",
   summary: "Question-by-question marks of every student who submitted, for the programmes you head, with your choice of student details; Excel and PDF.",
@@ -182,6 +190,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, marksReports, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, campInvitations, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };

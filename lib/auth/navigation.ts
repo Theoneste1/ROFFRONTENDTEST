@@ -177,6 +177,14 @@ export const MENTOR_MARKS_REPORTS: NavItem = { href: "/mentor/marks-reports", la
  */
 export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "Subscribers", permission: "subscribers.manage" };
 
+/**
+ * Olympiad Camp Invitations (owner 2026-12-06): for those who manage the template (campInvitations.manage) or send
+ * (campInvitations.send) — Administrators in their portal; ROF Staff and Head Coaches given sending access in theirs.
+ * Separately gated (lib/camp-invitations/rules.ts → campInvitationsNavVisible): the backend feature AND either permission.
+ */
+export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camp Invitations" };
+export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
+
 /** The administrators' "Settings" link (platform settings). */
 export const ADMIN_SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", permission: "settings.manage" };
 
