@@ -13,17 +13,21 @@ import {
     PenLine,
     Users,
     Award,
-    Gauge
+    Gauge,
+    Send
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
 import { markingNavVisible } from "@/lib/test-management/marking";
 import { markingOverviewNavVisible } from "@/lib/test-management/marking-overview";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
+import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
 
 interface SidebarProps {
     isOpen: boolean;
@@ -41,6 +45,7 @@ const ICONS: Record<string, LucideIcon> = {
     "/mentor/marking-overview": Gauge,
     "/mentor/students": Users,
     "/mentor/results": Award,
+    "/mentor/camp-invitations": Send,
 };
 
 /**
@@ -52,6 +57,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     const pathname = usePathname();
     const { knownPermissions } = useSession();
     const { detection } = useBackendCapabilities();
+    // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+    const hidden = useHiddenMenus();
     // Tests: Head Coaches (tests.view) on a backend with `testManagement` (lib/test-management/rules.ts). Marking: coaches
     // (tests.mark) on a backend with `testMarking` (lib/test-management/marking.ts).
     const items = [
@@ -71,6 +78,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         ...(coachNavVisible(detection, knownPermissions, MENTOR_STUDENTS.permission!) ? [MENTOR_STUDENTS] : []),
         ...(coachNavVisible(detection, knownPermissions, MENTOR_RESULTS.permission!) ? [MENTOR_RESULTS] : []),
         ...(customReportsNavVisible(detection, knownPermissions, false) ? [MENTOR_SHARED_REPORTS] : []),
+        // Olympiad Camp Invitations (owner 2026-12-06): ROF Staff and Head Coaches given sending access.
+        ...(campInvitationsNavVisible(detection, knownPermissions) ? [MENTOR_CAMP_INVITATIONS] : []),
     ];
 
     // Function to check if link is active
@@ -97,7 +106,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                 <SidebarNav
                     isOpen={isOpen}
                     label="Coach portal"
-                    items={items.map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+                    items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
                 />
             </div>
 

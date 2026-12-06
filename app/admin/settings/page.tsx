@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { RefreshCw } from "lucide-react";
+import { PanelLeft, RefreshCw } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import type { PlatformSetting, SettingValue } from "@/lib/api/types";
 import { usePlatformSettings, useRecomputeLeaderboard, useUpdateSettings } from "@/lib/queries/admin";
+import { useSidebarVisibilitySupported } from "@/lib/queries/sidebar-visibility";
 import { formatDateTime, personName } from "@/lib/format";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -195,9 +196,18 @@ function SettingsForm({ settings }: { settings: PlatformSetting[] }) {
 /** Platform settings (`GET`/`PATCH /admin/settings`), generated from the backend registry. */
 export default function SettingsPage() {
   const settings = usePlatformSettings();
+  // Sidebar Menu Management (owner 2026-12-06): on a backend that has it.
+  const sidebarOn = useSidebarVisibilitySupported();
   return (
     <AdminPage
       title="Settings"
+      actions={
+        sidebarOn ? (
+          <Link href="/admin/settings/sidebar" className={btnSecondary}>
+            <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" /> Sidebar Menu Management
+          </Link>
+        ) : undefined
+      }
       description={
         <>
           Platform-wide settings. Your own profile, password and notification preferences are under{" "}

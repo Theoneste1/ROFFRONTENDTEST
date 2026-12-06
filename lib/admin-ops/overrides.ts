@@ -36,6 +36,13 @@ export const OVERRIDE_RULES = { reason: { min: 3, max: 500 } } as const;
 /** The teacher delegation applies to the teacher's schools: a GRANT of it takes no course × division (teacher course homework — students.viewProgress, submissions.submitOnBehalf — was removed, owner 2026-12-02). */
 export const SCHOOL_SCOPED_GRANTS: readonly string[] = ["students.viewProfile"];
 
+/**
+ * GRANTs that apply everywhere (the backend's GLOBAL_GRANTS, src/auth/override-policy.ts): no course × division and no
+ * students — the backend refuses a course or division on them. View as for a Head Coach or ROF Staff (2026-11-23);
+ * Olympiad Camp Invitations for chosen Administrators, ROF Staff and Head Coaches (2026-12-06).
+ */
+export const GLOBAL_GRANTS: readonly string[] = ["users.impersonate", "campInvitations.manage", "campInvitations.send"];
+
 export type OverrideState = "ACTIVE" | "EXPIRED" | "REVOKED";
 
 export function overrideState(o: Pick<OverrideRow, "revokedAt" | "expiresAt">, now: number = Date.now()): OverrideState {
@@ -66,9 +73,9 @@ export function overrideOptions(catalogue: PermissionCatalogue, role: string, ef
   return Object.keys(catalogue.roles[role].grants).filter((p) => catalogue.permissions.includes(p)).sort();
 }
 
-/** Whether a GRANT of this permission needs a course × division (anything but a teacher delegation). */
+/** Whether a GRANT of this permission needs a course × division (anything but a teacher delegation or a global grant). */
 export function grantNeedsCourseDivision(effect: OverrideEffect, permission: string): boolean {
-  return effect === "GRANT" && !!permission && !SCHOOL_SCOPED_GRANTS.includes(permission);
+  return effect === "GRANT" && !!permission && !SCHOOL_SCOPED_GRANTS.includes(permission) && !GLOBAL_GRANTS.includes(permission);
 }
 
 export interface OverrideForm {

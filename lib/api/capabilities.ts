@@ -210,6 +210,10 @@ export const KNOWN_FEATURES = [
   "customReports",
   /** Saved table layouts and a sortable Users list (owner 2026-11-22). */
   "tableLayouts",
+  /** Sidebar Menu Management (owner 2026-12-06): GET /me/sidebar and /admin/sidebar-visibility — hidden sidebar menus per role. */
+  "sidebarVisibility",
+  /** Olympiad Camp Invitations (owner 2026-12-06): /admin/camp-invitations and the students' private confirmation link. */
+  "campInvitations",
   /** Teachers submit answers for, and follow the results of, their schools' students AND the students assigned to them (owner 2026-11-23). */
   "teacherAssignedTestStudents",
   /**

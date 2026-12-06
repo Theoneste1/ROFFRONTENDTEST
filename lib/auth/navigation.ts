@@ -177,6 +177,14 @@ export const MENTOR_MARKS_REPORTS: NavItem = { href: "/mentor/marks-reports", la
  */
 export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "Subscribers", permission: "subscribers.manage" };
 
+/**
+ * Olympiad Camp Invitations (owner 2026-12-06): for those who manage the template (campInvitations.manage) or send
+ * (campInvitations.send) — Administrators in their portal; ROF Staff and Head Coaches given sending access in theirs.
+ * Separately gated (lib/camp-invitations/rules.ts → campInvitationsNavVisible): the backend feature AND either permission.
+ */
+export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camp Invitations" };
+export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
+
 /** The administrators' "Settings" link (platform settings). */
 export const ADMIN_SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", permission: "settings.manage" };
 
@@ -193,6 +201,19 @@ export const MENTOR_NAV: readonly NavItem[] = [
   { href: "/mentor/reviews", label: "Reviews", permission: "reviews.grade" },
   { href: "/mentor/programme", label: "Programme", permission: "coaches.monitor" },
 ];
+
+/**
+ * The student portal (its sidebar adds My tests and My results after Assignments, and Resources only with
+ * resources.view). Written here, not in the sidebar, so Sidebar Menu Management can list them (owner 2026-12-06).
+ */
+export const STUDENT_DASHBOARD: NavItem = { href: "/student/dashboard", label: "Dashboard" };
+export const STUDENT_LEADERBOARD: NavItem = { href: "/student/leaderboard", label: "Leaderboard" };
+export const STUDENT_COURSES: NavItem = { href: "/student/courses", label: "Courses" };
+export const STUDENT_RESOURCES: NavItem = { href: "/student/resources", label: "Resources", permission: "resources.view" };
+export const STUDENT_ASSIGNMENTS: NavItem = { href: "/student/assignments", label: "Assignments" };
+/** Student public profiles (owner 2026-11-29): find other participants; manage what they see of me. */
+export const STUDENT_FIND_STUDENTS: NavItem = { href: "/student/students", label: "Find students" };
+export const STUDENT_PUBLIC_PROFILE: NavItem = { href: "/student/profile/public", label: "My public profile" };
 
 /** The teacher portal: the students of the teacher's assigned schools (students.viewScoped, a Teacher default). */
 export const TEACHER_NAV: readonly NavItem[] = [

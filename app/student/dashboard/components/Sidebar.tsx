@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
+import { STUDENT_ASSIGNMENTS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { answerNavVisible } from "@/lib/test-management/submissions";
 import SidebarNav from "@/app/components/shell/SidebarNav";
@@ -33,6 +35,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const showTests = answerNavVisible(detection, knownPermissions, "tests.submit");
   // My results: a backend with `testResults` AND the known tests.viewOwnResults (lib/test-management/results.ts).
   const showResults = resultsNavVisible(detection, knownPermissions, "tests.viewOwnResults");
+  // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+  const hidden = useHiddenMenus();
 
   // Function to check if link is active
   const isActive = (path: string) => {
@@ -57,13 +61,13 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         <SidebarNav
           isOpen={isOpen}
           label="Student portal"
-          items={[
-            { href: "/student/dashboard", label: "Dashboard", icon: LayoutGrid, active: isActive("/student/dashboard") },
-            { href: "/student/leaderboard", label: "Leaderboard", icon: Trophy, active: isActive("/student/leaderboard") },
-            { href: "/student/courses", label: "Courses", icon: BookOpen, active: isActive("/student/courses") },
-            ...(showResources ? [{ href: "/student/resources", label: "Resources", icon: Library, active: isActive("/student/resources") }] : []),
+          items={withoutHidden([
+            { href: STUDENT_DASHBOARD.href, label: STUDENT_DASHBOARD.label, icon: LayoutGrid, active: isActive(STUDENT_DASHBOARD.href) },
+            { href: STUDENT_LEADERBOARD.href, label: STUDENT_LEADERBOARD.label, icon: Trophy, active: isActive(STUDENT_LEADERBOARD.href) },
+            { href: STUDENT_COURSES.href, label: STUDENT_COURSES.label, icon: BookOpen, active: isActive(STUDENT_COURSES.href) },
+            ...(showResources ? [{ href: STUDENT_RESOURCES.href, label: STUDENT_RESOURCES.label, icon: Library, active: isActive(STUDENT_RESOURCES.href) }] : []),
             {
-              href: "/student/assignments", label: "Assignments", icon: FileText, active: isActive("/student/assignments"),
+              href: STUDENT_ASSIGNMENTS.href, label: STUDENT_ASSIGNMENTS.label, icon: FileText, active: isActive(STUDENT_ASSIGNMENTS.href),
               children: [
                 { href: "/student/assignments", label: "All Assignments", active: pathname === "/student/assignments" },
                 { href: "/student/assignments/results", label: "Results", active: pathname === "/student/assignments/results" },
@@ -72,9 +76,9 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             ...(showTests ? [{ href: STUDENT_TESTS.href, label: STUDENT_TESTS.label, icon: FileQuestion, active: isActive(STUDENT_TESTS.href) }] : []),
             ...(showResults ? [{ href: STUDENT_RESULTS.href, label: STUDENT_RESULTS.label, icon: Award, active: isActive(STUDENT_RESULTS.href) }] : []),
             // Student public profiles (owner 2026-11-29): find other participants; manage what they see of me.
-            { href: "/student/students", label: "Find students", icon: Users, active: isActive("/student/students") },
-            { href: "/student/profile/public", label: "My public profile", icon: UserCircle, active: isActive("/student/profile/public") },
-          ]}
+            { href: STUDENT_FIND_STUDENTS.href, label: STUDENT_FIND_STUDENTS.label, icon: Users, active: isActive(STUDENT_FIND_STUDENTS.href) },
+            { href: STUDENT_PUBLIC_PROFILE.href, label: STUDENT_PUBLIC_PROFILE.label, icon: UserCircle, active: isActive(STUDENT_PUBLIC_PROFILE.href) },
+          ], hidden)}
         />
       </div>
 

@@ -25,11 +25,12 @@ import {
   FileQuestion,
   Database,
   Gauge,
+  Send,
   Settings
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_CAMP_INVITATIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
@@ -39,7 +40,10 @@ import { countriesNavVisible } from "@/lib/countries/reference";
 import { teacherApplicationsNavVisible } from "@/lib/admin/teacher-applications";
 import { notificationDeliveriesNavVisible } from "@/lib/admin/notification-deliveries";
 import { formsNavVisible } from "@/lib/admin/form-availability";
+import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -67,6 +71,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/tests": FileQuestion,
   "/admin/marking-overview": Gauge,
   "/admin/registration-data": Database,
+  "/admin/camp-invitations": Send,
   "/admin/settings": Settings,
 };
 
@@ -80,6 +85,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const pathname = usePathname();
   const { knownPermissions, role } = useSession();
   const { detection } = useBackendCapabilities();
+  // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+  const hidden = useHiddenMenus();
   // Teacher applications: only with the backend feature AND the (known) users.manageTeachers.
   const items = [
     ...visibleNav(ADMIN_NAV, knownPermissions),
@@ -106,6 +113,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(banksNavVisible(detection, role) ? [ADMIN_BANKS] : []),
     ...(googleWorkspaceNavVisible(detection, role) ? [ADMIN_GOOGLE_WORKSPACE] : []),
     ...(studentRequestsNavVisible(detection, role) ? [ADMIN_STUDENT_REQUESTS] : []),
+    // Olympiad Camp Invitations (owner 2026-12-06): those who manage the template or send invitations.
+    ...(campInvitationsNavVisible(detection, knownPermissions) ? [ADMIN_CAMP_INVITATIONS] : []),
     // Platform settings (settings.manage). Help, the user's own settings and Sign Out are in the profile menu (top right).
     ...(canSeeNavItem(ADMIN_SETTINGS, knownPermissions) ? [{ ...ADMIN_SETTINGS, label: "Platform settings" }] : []),
   ];
@@ -134,7 +143,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         <SidebarNav
           isOpen={isOpen}
           label="Administration"
-          items={items.map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+          items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
         />
       </div>
 
