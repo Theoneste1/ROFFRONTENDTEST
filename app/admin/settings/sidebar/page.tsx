@@ -167,7 +167,9 @@ export default function SidebarMenuManagementPage() {
         <div className="mb-4">
           <FilterPills label="Role" options={roles.map((r) => ({ value: r.role, label: labelOf(r.role) }))} value={current?.role ?? ""} onChange={setPicked} />
         </div>
-        {current && <RoleEditor key={`${current.role}:${current.updatedAt ?? "default"}:${current.hidden.join(",")}`} entry={current} />}
+        {/* Keyed by role only: a refetch after saving keeps the editor (and its confirmation message); a save or reset
+            sets the switches from the server's answer. */}
+        {current && <RoleEditor key={current.role} entry={current} />}
       </>
     );
 
