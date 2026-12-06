@@ -153,8 +153,8 @@ export default function UsersTableClient() {
   const table = userTableFor(role);
   const { layout } = useTableLayout(table, layoutsOn);
   const columns = visibleColumns(layout);
-  // With the Division column shown, the Primary / Secondary badge is not repeated next to the name.
-  const roleColumnShown = columns.some((c) => c.key === "schoolRole");
+  // Once the backend offers the Division column, the Primary / Secondary badge lives only there (owner 2026-12-07), never next to the name.
+  const roleColumnShown = layout.available.some((c) => c.key === "schoolRole");
   const [choosing, setChoosing] = useState(false);
   const sortParam = params.get("sort") ?? "";
   const sort = layoutsOn && Object.values(USER_SORT_OF).includes(sortParam) ? sortParam : undefined;
