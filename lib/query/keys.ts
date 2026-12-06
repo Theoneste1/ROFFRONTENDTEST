@@ -17,6 +17,8 @@ export const queryKeys = {
     all: ["me"] as const,
     profile: () => [...queryKeys.me.all, "profile"] as const,
     permissions: () => [...queryKeys.me.all, "permissions"] as const,
+    /** Sidebar Menu Management: the menus hidden for the caller's role. */
+    sidebar: () => [...queryKeys.me.all, "sidebar"] as const,
     /** Students: GET /me/school-affiliation. */
     schoolAffiliation: () => [...queryKeys.me.all, "school-affiliation"] as const,
   },
@@ -303,6 +305,7 @@ export const queryKeys = {
     all: ["admin"] as const,
     dashboard: (filters: ReportFilters = {}) => [...queryKeys.admin.all, "dashboard", filters] as const,
     overview: () => [...queryKeys.admin.all, "overview"] as const,
+    sidebarVisibility: () => [...queryKeys.admin.all, "sidebar-visibility"] as const,
     campInvitations: {
       all: ["admin", "camp-invitations"] as const,
       template: () => ["admin", "camp-invitations", "template"] as const,

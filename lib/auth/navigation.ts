@@ -202,6 +202,19 @@ export const MENTOR_NAV: readonly NavItem[] = [
   { href: "/mentor/programme", label: "Programme", permission: "coaches.monitor" },
 ];
 
+/**
+ * The student portal (its sidebar adds My tests and My results after Assignments, and Resources only with
+ * resources.view). Written here, not in the sidebar, so Sidebar Menu Management can list them (owner 2026-12-06).
+ */
+export const STUDENT_DASHBOARD: NavItem = { href: "/student/dashboard", label: "Dashboard" };
+export const STUDENT_LEADERBOARD: NavItem = { href: "/student/leaderboard", label: "Leaderboard" };
+export const STUDENT_COURSES: NavItem = { href: "/student/courses", label: "Courses" };
+export const STUDENT_RESOURCES: NavItem = { href: "/student/resources", label: "Resources", permission: "resources.view" };
+export const STUDENT_ASSIGNMENTS: NavItem = { href: "/student/assignments", label: "Assignments" };
+/** Student public profiles (owner 2026-11-29): find other participants; manage what they see of me. */
+export const STUDENT_FIND_STUDENTS: NavItem = { href: "/student/students", label: "Find students" };
+export const STUDENT_PUBLIC_PROFILE: NavItem = { href: "/student/profile/public", label: "My public profile" };
+
 /** The teacher portal: the students of the teacher's assigned schools (students.viewScoped, a Teacher default). */
 export const TEACHER_NAV: readonly NavItem[] = [
   { href: "/teacher/dashboard", label: "My students", permission: "students.viewScoped" },

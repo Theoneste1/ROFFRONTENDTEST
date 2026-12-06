@@ -82,3 +82,14 @@ test("the private link: the code is removed from the address at once; a ?token= 
   assert.equal(takeLinkToken(f.win), "");
   assert.deepEqual(f.calls, []);                              // nothing to remove: the address is not touched
 });
+
+test("Sidebar Menu Management: the Camp Invitations menu is in both catalogues, can be hidden per role, and hiding removes it", async () => {
+  const { SIDEBAR_CATALOGUE, effectiveHidden, hiddenToSave, protectedMenus, withoutHidden } = await import("../lib/navigation/sidebar-visibility.ts");
+  for (const [portal, nav] of [["/admin", ADMIN_CAMP_INVITATIONS], ["/mentor", MENTOR_CAMP_INVITATIONS]]) {
+    assert.ok(SIDEBAR_CATALOGUE[portal].some((i) => i.href === nav.href), `${nav.href} in the ${portal} catalogue`);
+    assert.ok(!protectedMenus(portal).includes(nav.href), "not a protected menu");
+    assert.deepEqual(hiddenToSave(portal, new Set([nav.href])), [nav.href]);
+    const items = [{ href: `${portal}/dashboard` }, { href: nav.href }];
+    assert.deepEqual(withoutHidden(items, effectiveHidden([nav.href], portal)).map((i) => i.href), [`${portal}/dashboard`]);
+  }
+});

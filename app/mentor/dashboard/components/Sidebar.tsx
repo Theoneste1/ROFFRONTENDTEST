@@ -25,6 +25,8 @@ import { testsNavVisible } from "@/lib/test-management/rules";
 import { markingNavVisible } from "@/lib/test-management/marking";
 import { markingOverviewNavVisible } from "@/lib/test-management/marking-overview";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
 
 interface SidebarProps {
@@ -55,6 +57,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     const pathname = usePathname();
     const { knownPermissions } = useSession();
     const { detection } = useBackendCapabilities();
+    // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+    const hidden = useHiddenMenus();
     // Tests: Head Coaches (tests.view) on a backend with `testManagement` (lib/test-management/rules.ts). Marking: coaches
     // (tests.mark) on a backend with `testMarking` (lib/test-management/marking.ts).
     const items = [
@@ -102,7 +106,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                 <SidebarNav
                     isOpen={isOpen}
                     label="Coach portal"
-                    items={items.map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+                    items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
                 />
             </div>
 

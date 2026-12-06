@@ -42,6 +42,8 @@ import { notificationDeliveriesNavVisible } from "@/lib/admin/notification-deliv
 import { formsNavVisible } from "@/lib/admin/form-availability";
 import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
+import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -83,6 +85,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const pathname = usePathname();
   const { knownPermissions, role } = useSession();
   const { detection } = useBackendCapabilities();
+  // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
+  const hidden = useHiddenMenus();
   // Teacher applications: only with the backend feature AND the (known) users.manageTeachers.
   const items = [
     ...visibleNav(ADMIN_NAV, knownPermissions),
@@ -139,7 +143,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         <SidebarNav
           isOpen={isOpen}
           label="Administration"
-          items={items.map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+          items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
         />
       </div>
 

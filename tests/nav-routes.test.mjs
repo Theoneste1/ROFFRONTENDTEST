@@ -7,6 +7,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ADMIN_NAV, ADMIN_SETTINGS, MENTOR_NAV, TEACHER_NAV } from "../lib/auth/navigation.ts";
+import { SIDEBAR_CATALOGUE } from "../lib/navigation/sidebar-visibility.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const APP = join(ROOT, "app");
@@ -75,10 +76,13 @@ test("every link written in the portal sidebars has a page", () => {
     const hrefs = literalHrefs(file);
     for (const href of hrefs) assert.ok(exists(href), `${file}: ${href} has no app/**/page.tsx`);
   }
-  // The student menu is written in its sidebar: make sure the scan found its items.
+  // The student menu's items are defined in lib/auth/navigation.ts (Sidebar Menu Management, owner 2026-12-06); only the
+  // Assignments sub-link stays written in its sidebar.
   const student = literalHrefs(SIDEBARS[0]);
-  for (const href of ["/student/dashboard", "/student/leaderboard", "/student/courses", "/student/resources", "/student/assignments", "/student/assignments/results"]) {
-    assert.ok(student.includes(href), `student sidebar scan missed ${href}`);
+  assert.ok(student.includes("/student/assignments/results"), "student sidebar scan missed /student/assignments/results");
+  // Every menu of every portal's catalogue (the student menu included) has a page.
+  for (const [portal, items] of Object.entries(SIDEBAR_CATALOGUE)) {
+    for (const i of items) assert.ok(exists(i.href), `${portal}: ${i.href} (${i.label}) has no app/**/page.tsx`);
   }
   // Help, Settings (/student/account) and Sign Out are in the profile menu only, not in the sidebar (owner 2026-11-25;
   // the profile menu's links are checked in tests/profile-menu.test.mjs).
