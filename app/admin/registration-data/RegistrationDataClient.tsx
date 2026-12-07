@@ -220,7 +220,7 @@ function Workspace({ catalogue, initialColumns }: { catalogue: FieldCatalogue; i
           )
         }
       >
-        <thead className="bg-gray-50">
+        <thead className="bg-gray-100">
           <tr>
             {columns.map((k) => {
               const f = byKey.get(k);

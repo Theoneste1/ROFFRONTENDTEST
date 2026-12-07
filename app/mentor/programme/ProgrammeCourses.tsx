@@ -54,7 +54,7 @@ export default function ProgrammeCourses({ compact = false }: { compact?: boolea
   return (
     <div className="space-y-6">
       <TableCard>
-        <thead className="bg-gray-50/60 border-b border-gray-100">
+        <thead className="bg-gray-100 border-b border-gray-300">
           <tr>
             <th className={th}>Course</th>
             <th className={th}>Division</th>
@@ -127,7 +127,7 @@ function CourseAnalyticsPanel({ courseId, divisionId, label, onClose }: { course
             <MetricCard label="Resources" value={formatNumber(a.data.resources.published)} subtext={`${formatNumber(a.data.resources.totalViews)} views`} />
           </div>
           <TableCard>
-            <thead className="bg-gray-50/60 border-b border-gray-100">
+            <thead className="bg-gray-100 border-b border-gray-300">
               <tr>
                 <th className={th}>Assignment</th>
                 <th className={th}>Deadline</th>

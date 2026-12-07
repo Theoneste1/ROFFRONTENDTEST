@@ -64,7 +64,7 @@ export default function MovePaperDialog({ code, refName, onClose, onMoved }: {
           {problem && <Alert tone="error">{problem}</Alert>}
           {opts.data.candidateName && (
             <p className="text-sm text-gray-900" data-testid="qm-move-candidate">
-              Paper <span className="font-mono font-bold text-[#00428C]">{code}</span> of <span className="font-semibold">{opts.data.candidateName}</span>
+              Paper <span className="font-mono font-bold text-brand">{code}</span> of <span className="font-semibold">{opts.data.candidateName}</span>
               {opts.data.candidateSchool && <> ({opts.data.candidateSchool})</>}.
             </p>
           )}

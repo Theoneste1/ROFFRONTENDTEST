@@ -231,7 +231,7 @@ export default function SchoolAccess({ schoolId }: { schoolId: string }) {
         <ErrorState error={students.error} title="Couldn't load the students" onRetry={() => students.refetch()} />
       ) : (
         <TableCard footer={students.data ? <Pagination page={page} totalPages={students.data.meta.totalPages} total={students.data.meta.total} onPage={setPage} disabled={students.isFetching} /> : undefined}>
-          <thead className="bg-gray-50/60 border-b border-gray-100">
+          <thead className="bg-gray-100 border-b border-gray-300">
             <tr>
               <th className={th}>
                 <input type="checkbox" aria-label="Select every student on this page" checked={allOnPage} onChange={togglePage} disabled={pageIds.length === 0} />

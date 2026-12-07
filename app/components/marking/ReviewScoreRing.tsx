@@ -14,7 +14,7 @@ export function ReviewScoreRing({ total, max, caption }: { total: number | null;
         {total != null && (
           <circle
             cx="22" cy="22" r={r} fill="none" strokeWidth="5" strokeLinecap="round"
-            className="stroke-[#00428C] transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
+            className="stroke-brand transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
             strokeDasharray={c} strokeDashoffset={c * (1 - pct)}
           />
         )}

@@ -35,7 +35,7 @@ export default function ProgrammeActivity({ courseTitle }: { courseTitle: (cours
         ]}
       />
       <TableCard footer={log.data && <Pagination page={page} totalPages={log.data.meta.totalPages} total={log.data.meta.total} onPage={setPage} disabled={log.isFetching} />}>
-        <thead className="bg-gray-50/60 border-b border-gray-100">
+        <thead className="bg-gray-100 border-b border-gray-300">
           <tr>
             <th className={th}>When</th>
             <th className={th}>Who</th>

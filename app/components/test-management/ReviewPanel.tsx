@@ -56,7 +56,7 @@ const TABS: ReadonlyArray<{ value: StatusTab; label: string; empty: string }> = 
 
 const LIMIT = 20;
 const LG = "(min-width: 1024px)";
-const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] focus-visible:ring-offset-2";
+const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const initials = (p: { firstName: string; lastName: string }) => `${p.firstName.trim()[0] ?? ""}${p.lastName.trim()[0] ?? ""}`.toUpperCase() || "?";
 const matches = (query: string) => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 const isWide = () => matches(LG);
@@ -121,7 +121,7 @@ export default function ReviewPanel({ testId }: { testId: string }) {
               type="button"
               aria-pressed={on}
               onClick={() => changeTab(t.value)}
-              className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors ${focusRing} ${on ? "bg-[#00428C] text-white shadow-sm" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+              className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors ${focusRing} ${on ? "bg-brand text-white shadow-sm" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
             >
               {t.label}
               <span className={`ml-1.5 tabular-nums ${on ? "text-blue-100" : t.value === "RETURNED" && n > 0 ? "text-red-700" : "text-slate-600"}`}>· {list.data ? n : "…"}</span>
@@ -202,7 +202,7 @@ function PaperCard({ r, maxMarks, selected, onOpen }: { r: ReviewRow; maxMarks: 
           onClick={onOpen}
           aria-label={`Review ${name}`}
           aria-current={selected ? "true" : undefined}
-          className={`${box} transition-colors ${focusRing} ${selected ? "border-[#00428C] bg-[#00428C]/[0.04] ring-1 ring-[#00428C]" : "border-slate-100 bg-slate-50 hover:border-slate-300 hover:bg-white"}`}
+          className={`${box} transition-colors ${focusRing} ${selected ? "border-brand bg-brand/[0.04] ring-1 ring-brand" : "border-slate-100 bg-slate-50 hover:border-slate-300 hover:bg-white"}`}
           data-testid={`open-review-${r.student.username}`}
         >
           {body}
@@ -332,7 +332,7 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
       {/* Header */}
       <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm" aria-labelledby={`${ids}-name`}>
         <div className="flex items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-base font-bold text-[#00428C]" aria-hidden="true">{initials(d.student)}</span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-base font-bold text-brand" aria-hidden="true">{initials(d.student)}</span>
           <div className="min-w-0 flex-1">
             <h3 id={`${ids}-name`} className="break-words text-xl font-semibold text-slate-900">{personName(d.student)}</h3>
             <p className="mt-0.5 break-words text-sm text-slate-700">
@@ -366,7 +366,7 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
       )}
       {why.length > 0 && (
         <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800" data-testid="review-why">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#00428C]" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <ul className="space-y-0.5">{why.map((w) => <li key={w}>{w}</li>)}</ul>
         </div>
       )}
@@ -375,7 +375,7 @@ function ReviewBody({ d, testId, notice, onNotice, onDone, onClose, onConflict }
       <section className="rounded-xl border border-gray-100 bg-white shadow-sm" aria-label="Answer">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-[#00428C]"><FileText className="h-5 w-5" aria-hidden="true" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-brand"><FileText className="h-5 w-5" aria-hidden="true" /></span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-900">
                 {d.answer ? <>Answer pages · {pages.length} page{pages.length === 1 ? "" : "s"} · version {d.answer.version}{d.answer.versionCount > 1 && ` of ${d.answer.versionCount}`}</> : "No answer on file"}
@@ -501,7 +501,7 @@ function MarksTable({ d, columns, actions }: { d: ReviewDetail; columns: StaffMa
                 {columns.map((m) => {
                   const s = m.scores.find((x) => x.questionId === q.id);
                   return (
-                    <td key={m.id} className={`${td} whitespace-nowrap font-semibold tabular-nums text-[#00428C]`}>
+                    <td key={m.id} className={`${td} whitespace-nowrap font-semibold tabular-nums text-brand`}>
                       {s?.marks ?? "—"}<span className="font-normal text-slate-600"> / {q.maxMarks}</span>
                     </td>
                   );

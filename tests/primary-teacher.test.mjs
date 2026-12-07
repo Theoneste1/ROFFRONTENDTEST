@@ -25,8 +25,8 @@ test("labels and badges never call a teacher 'verified'", () => {
   assert.deepEqual(TEACHER_ROLE_LABEL, { PRIMARY: "Primary", SECONDARY: "Secondary" });
   for (const v of [...Object.values(TEACHER_ROLE_LABEL), NO_PRIMARY_TEACHER]) assert.doesNotMatch(v, /verified/i);
   // AA contrast pairs: dark text (700) on a 50/100 background.
-  assert.match(TEACHER_ROLE_BADGE.PRIMARY, /text-indigo-700/);
-  assert.match(TEACHER_ROLE_BADGE.SECONDARY, /text-gray-700/);
+  assert.match(TEACHER_ROLE_BADGE.PRIMARY, /text-indigo-900/);   // owner design 2026-12-06
+  assert.match(TEACHER_ROLE_BADGE.SECONDARY, /text-gray-600/);
 });
 
 test("'Make primary' only for an active secondary teacher, only for users.manageTeachers", () => {

@@ -72,9 +72,9 @@ export function PaperViewer({
   const url = useMemo(() => (blob.data && p && isImage(p.mimeType) ? URL.createObjectURL(blob.data.blob) : null), [blob.data, p]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
-  const tool = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] disabled:opacity-40";
+  const tool = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-40";
   const off = "bg-slate-100 text-slate-700 hover:bg-slate-200";
-  const on = "bg-[#00428C] text-white";
+  const on = "bg-brand text-white";
 
   return (
     <section
@@ -86,7 +86,7 @@ export function PaperViewer({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-[#00428C]"><FileText className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-brand"><FileText className="h-5 w-5" aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-slate-900">{title}{count ? ` · ${count} page${count === 1 ? "" : "s"}` : ""}</p>
             <p className="text-xs text-slate-500">Every question, every page</p>
@@ -136,10 +136,10 @@ export function PaperViewer({
                   type="button"
                   onClick={() => setI(idx)}
                   aria-current={idx === i ? "page" : undefined}
-                  className={`block w-full rounded-lg p-1.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00428C] ${idx === i ? "bg-blue-50 ring-2 ring-[#00428C]" : "hover:bg-slate-100"}`}
+                  className={`block w-full rounded-lg p-1.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${idx === i ? "bg-blue-50 ring-2 ring-brand" : "hover:bg-slate-100"}`}
                 >
                   <span className="mx-auto block aspect-[3/4] w-full rounded bg-white shadow-sm" aria-hidden="true" />
-                  <span className={`mt-1 block text-xs ${idx === i ? "font-bold text-[#00428C]" : "text-slate-500"}`}>Page {pg.page}</span>
+                  <span className={`mt-1 block text-xs ${idx === i ? "font-bold text-brand" : "text-slate-500"}`}>Page {pg.page}</span>
                 </button>
               ))}
             </nav>

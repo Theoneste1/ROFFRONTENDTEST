@@ -50,7 +50,7 @@ export default function ArchivedMarks() {
           <p className="mb-2 text-sm text-gray-700" data-testid="archived-total">{list.data.meta.total} archived mark(s)</p>
           <div className="hidden overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm md:block">
             <table className="w-full" data-testid="archived-table">
-              <thead className="bg-gray-50"><tr>
+              <thead className="bg-gray-100"><tr>
                 <th className={th}>Moved</th><th className={th}>Paper</th><th className={th}>Student</th><th className={th}>From → to</th>
                 <th className={th}>Question</th><th className={th}>Marks</th><th className={th}>Marked by</th><th className={th}>Moved by · reason</th>
               </tr></thead>
@@ -58,7 +58,7 @@ export default function ArchivedMarks() {
                 {list.data.data.map((r, i) => (
                   <tr key={`${r.movedAt}-${r.paperCode}-${r.question}-${i}`}>
                     <td className={td}>{formatDateTime(r.movedAt)}</td>
-                    <td className={`${td} font-mono font-bold text-[#00428C]`}>{r.paperCode || "—"}</td>
+                    <td className={`${td} font-mono font-bold text-brand`}>{r.paperCode || "—"}</td>
                     <td className={td}>{r.student || "—"}</td>
                     <td className={td}><span className="block text-gray-600">{r.fromSubject}: {r.fromTest}</span><span className="block">→ {r.toSubject}: {r.toTest}</span></td>
                     <td className={td}>{r.question === null ? "—" : `Q${r.question}`}</td>
@@ -74,7 +74,7 @@ export default function ArchivedMarks() {
           <ul className="space-y-2 md:hidden" data-testid="archived-cards">
             {list.data.data.map((r, i) => (
               <li key={`${r.movedAt}-${r.paperCode}-${r.question}-${i}`} className="rounded-xl border border-gray-100 bg-white p-3 text-sm shadow-sm">
-                <p className="font-mono font-bold text-[#00428C]">{r.paperCode} · {r.question === null ? "—" : `Q${r.question}`} · {marksLabel(r.marks)} ({stateLabel(r.state)})</p>
+                <p className="font-mono font-bold text-brand">{r.paperCode} · {r.question === null ? "—" : `Q${r.question}`} · {marksLabel(r.marks)} ({stateLabel(r.state)})</p>
                 <p>{r.student || "—"}</p>
                 <p className="text-xs text-gray-600">{r.fromTest} → {r.toTest}</p>
                 <p className="text-xs text-gray-600">Marked by {r.markedBy || "—"} · moved by {r.movedBy || "—"} on {formatDateTime(r.movedAt)}</p>

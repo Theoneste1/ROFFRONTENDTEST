@@ -49,13 +49,14 @@ const BADGE_SIZE = {
   lg: "h-14 w-14 text-lg",
 } as const;
 
-export function AvatarBadge({ user, size = "md", className = "" }: { user: AvatarUser | null | undefined; size?: keyof typeof BADGE_SIZE; className?: string }) {
+/** `light`: the initials on light blue, as in tables (owner design 2026-12-06); otherwise the brand blue. */
+export function AvatarBadge({ user, size = "md", className = "", light = false }: { user: AvatarUser | null | undefined; size?: keyof typeof BADGE_SIZE; className?: string; light?: boolean }) {
   const src = useAvatarSrc(user?.avatarUrl);
   const [broken, setBroken] = useState<string | null>(null);
   const showImage = src && broken !== src;
   return (
     <span
-      className={`relative inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full font-bold ring-2 ring-white shadow-sm ${BADGE_SIZE[size]} ${showImage ? "bg-slate-200" : avatarTone(user)} ${className}`}
+      className={`relative inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full ${light ? "font-medium" : "font-bold ring-2 ring-white shadow-sm"} ${BADGE_SIZE[size]} ${showImage ? "bg-slate-200" : light ? "bg-indigo-200 text-indigo-900" : avatarTone(user)} ${className}`}
       aria-hidden="true"
       data-testid="avatar-badge"
       data-avatar={showImage ? "picture" : "generated"}

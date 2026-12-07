@@ -25,7 +25,7 @@ import { useSchoolDirectoryMode } from "@/lib/queries/school-directory";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { displayStatus, type DisplayStatus } from "@/lib/accounts/account-lifecycle";
 import { Alert, Spinner } from "@/app/components/ui/feedback";
-import { Badge, btnPrimary } from "../../components/adminUi";
+import { btnPrimary } from "../../components/adminUi";
 
 import { usernameProblem } from "@/lib/accounts/username";
 // ─── Status ─────────────────────────────────────────────────────────────────
@@ -37,18 +37,24 @@ export function accountStatus(u: Pick<AdminUser, "isActive" | "isApproved" | "ac
   return displayStatus(u);
 }
 
-const STATUS: Record<AccountStatus, { label: string; badge: string }> = {
-  ACTIVE: { label: "Active", badge: "bg-emerald-50 text-emerald-700" },
-  AWAITING_SETUP: { label: "Awaiting setup", badge: "bg-amber-50 text-amber-700" },
-  AWAITING_APPROVAL: { label: "Awaiting approval", badge: "bg-orange-50 text-orange-700" },
-  SUSPENDED: { label: "Suspended", badge: "bg-gray-100 text-gray-600" },
-  DEACTIVATED: { label: "Deactivated", badge: "bg-gray-100 text-gray-600" },
-  ARCHIVED: { label: "Archived", badge: "bg-slate-200 text-slate-700" },
+/** An account state as a coloured dot and its name (owner design 2026-12-06). */
+const STATUS: Record<AccountStatus, { label: string; dot: string }> = {
+  ACTIVE: { label: "Active", dot: "bg-[#006C4A]" },
+  AWAITING_SETUP: { label: "Awaiting setup", dot: "bg-[#AC3400]" },
+  AWAITING_APPROVAL: { label: "Awaiting approval", dot: "bg-[#AC3400]" },
+  SUSPENDED: { label: "Suspended", dot: "bg-red-700" },
+  DEACTIVATED: { label: "Deactivated", dot: "bg-gray-400" },
+  ARCHIVED: { label: "Archived", dot: "bg-gray-300" },
 };
 
 export function AccountStatusBadge({ user }: { user: Pick<AdminUser, "isActive" | "isApproved" | "activatedAt" | "accountStatus"> }) {
   const s = STATUS[accountStatus(user)];
-  return <Badge className={s.badge}>{s.label}</Badge>;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-900">
+      <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${s.dot}`} aria-hidden="true" />
+      {s.label}
+    </span>
+  );
 }
 
 export const GRADES: GradeLevel[] = ["S1", "S2", "S3", "S4", "S5", "S6"];

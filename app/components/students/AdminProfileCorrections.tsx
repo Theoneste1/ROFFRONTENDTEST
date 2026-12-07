@@ -26,7 +26,7 @@ export default function AdminProfileCorrections() {
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
       <div role="tablist" aria-label="Status" className="mb-4 inline-flex rounded-xl border border-gray-200 bg-white p-1">
         {STATUSES.map((s) => <button key={s.value} type="button" role="tab" aria-selected={status === s.value} onClick={() => setStatus(s.value)}
-          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${status === s.value ? "bg-[#00428C] text-white" : "text-gray-700"}`}>{s.label}</button>)}
+          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${status === s.value ? "bg-brand text-white" : "text-gray-700"}`}>{s.label}</button>)}
       </div>
       {list.isPending ? <LoadingBlock /> : list.isError ? <ErrorState error={list.error} title="Couldn't load the requests" onRetry={() => list.refetch()} /> : list.data.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-600 shadow-sm">No requests here.</p>
@@ -52,14 +52,14 @@ function Row({ r, onDone, onFail }: { r: CorrectionRequest; onDone: (t: string) 
     <li className="rounded-2xl bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold text-gray-900">{CORRECTION_FIELDS.find((f) => f.value === r.field)?.label.replace("My ", "") ?? r.field}
-          {r.student && <> · <Link href={`/admin/profiles/${r.student.id}/public-profile`} className="text-[#00428C] hover:underline">{name}</Link> <span className="text-xs text-gray-600">@{r.student.username}{r.student.school ? ` · ${r.student.school.name}` : ""}</span></>}</p>
+          {r.student && <> · <Link href={`/admin/profiles/${r.student.id}/public-profile`} className="text-brand hover:underline">{name}</Link> <span className="text-xs text-gray-600">@{r.student.username}{r.student.school ? ` · ${r.student.school.name}` : ""}</span></>}</p>
         <span className="text-xs text-gray-600">{formatDateTime(r.createdAt)}</span>
       </div>
       <p className="mt-1 text-sm text-gray-800">{r.message}</p>
       {r.status === "OPEN" ? (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input aria-label="Your answer to the student" placeholder="Your answer to the student" className="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-sm" value={response} onChange={(e) => setResponse(e.target.value)} />
-          <button type="button" className="rounded-xl bg-[#00428C] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={response.trim().length < 3 || review.isPending} onClick={() => review.mutate("RESOLVED")}>Corrected</button>
+          <button type="button" className="rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={response.trim().length < 3 || review.isPending} onClick={() => review.mutate("RESOLVED")}>Corrected</button>
           <button type="button" className="rounded-xl border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 disabled:opacity-60" disabled={response.trim().length < 3 || review.isPending} onClick={() => review.mutate("REJECTED")}>Not changed</button>
         </div>
       ) : r.response && <p className="mt-2 text-xs text-gray-600">Answer: {r.response}</p>}

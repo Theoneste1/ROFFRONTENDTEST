@@ -103,7 +103,7 @@ function BanksEditor({ initial, onSaved, notice, setNotice }: {
                     </td>
                     <td className="px-4 py-3">
                       <label className="inline-flex min-h-9 items-center gap-2">
-                        <input type="checkbox" className="h-4 w-4 accent-[#00428C]" checked={sacco || r.active} disabled={sacco} onChange={(e) => set(i, { active: e.target.checked })} aria-label={`Offer ${r.name || "this bank"}`} />
+                        <input type="checkbox" className="h-4 w-4 accent-brand" checked={sacco || r.active} disabled={sacco} onChange={(e) => set(i, { active: e.target.checked })} aria-label={`Offer ${r.name || "this bank"}`} />
                         <span className="text-slate-700">{sacco || r.active ? "Offered" : "Switched off"}</span>
                       </label>
                     </td>

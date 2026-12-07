@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 /** Page background, padding and title row, as on the existing portal pages. */
 export function PageFrame({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#E6EBF2] p-4 sm:p-6 md:p-10 text-gray-800 font-sans">
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800 font-sans">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">{title}</h1>

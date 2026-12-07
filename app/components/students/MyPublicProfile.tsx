@@ -19,9 +19,9 @@ import { PageFrame } from "@/app/components/ui/PageFrame";
 import PublicStudentProfile from "./PublicStudentProfile";
 
 const btn = "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
-const primary = `${btn} bg-[#00428C] text-white hover:bg-[#003672]`;
+const primary = `${btn} bg-brand text-white hover:bg-brand-dark`;
 const secondary = `${btn} border border-gray-300 bg-white text-gray-800 hover:bg-gray-50`;
-const field = "mt-1 block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#00428C] focus:outline-none focus:ring-2 focus:ring-[#00428C]/30";
+const field = "mt-1 block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 export default function MyPublicProfile() {
   const qc = useQueryClient();

@@ -20,7 +20,7 @@ import type { AssignmentStatus, Permission, SubmissionStatus } from "@/lib/api/t
 export { PageFrame as AdminPage, FilterPills } from "@/app/components/ui/PageFrame";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`bg-white rounded-2xl border border-gray-100 shadow-xs ${className}`}>{children}</div>;
+  return <div className={`bg-white rounded-xl border border-gray-300 ${className}`}>{children}</div>;
 }
 
 // ─── Filters ────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ export function SearchInput({ value, onChange, placeholder = "Search…", label 
         value={text}
         maxLength={100}
         onChange={(e) => setText(e.target.value)}
-        className="w-full min-h-10 bg-white text-sm pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00428C]/15 focus:border-[#00428C] transition-all placeholder:text-slate-500"
+        className="w-full min-h-10 bg-white text-sm pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/15 focus:border-brand transition-all placeholder:text-slate-500"
       />
     </div>
   );
@@ -77,8 +77,8 @@ export function SelectFilter({ label, value, onChange, options, id }: { label: s
 
 // ─── Tables ─────────────────────────────────────────────────────────────────
 
-export const th = "px-4 sm:px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-gray-500 whitespace-nowrap";
-export const td = "px-4 sm:px-6 py-3.5";
+export const th = "px-2 sm:px-3 py-3 bg-gray-100 border-b border-gray-300 text-[11px] font-medium uppercase tracking-[0.4px] text-gray-600 whitespace-nowrap";
+export const td = "px-2 sm:px-3 py-3 text-sm text-gray-900";
 
 /** Table card with horizontal scroll inside the card (never the page). */
 export function TableCard({ children, footer, tableClassName = "", scrollTestId }: { children: ReactNode; footer?: ReactNode; tableClassName?: string; scrollTestId?: string }) {
@@ -105,7 +105,7 @@ export function TableMessage({ colSpan, children }: { colSpan: number; children:
 // ─── Badges ─────────────────────────────────────────────────────────────────
 
 export function Badge({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={`inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${className}`}>{children}</span>;
+  return <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap ${className}`}>{children}</span>;
 }
 
 /** Assignment states as the administrator sees them. */
@@ -144,12 +144,12 @@ export function SubmissionBadge({ status }: { status: SubmissionStatus }) {
 // ─── Buttons ────────────────────────────────────────────────────────────────
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-full shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-dark rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 export const btnSecondary =
-  "inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-gray-900 bg-white border border-gray-300 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 export const btnDanger =
-  "inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-full shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-export const linkBtn = "text-indigo-600 hover:text-indigo-800 font-medium transition-colors text-xs";
+  "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+export const linkBtn = "text-brand hover:text-brand-dark font-medium transition-colors text-xs";
 
 /** Download an authenticated CSV export. */
 export function CsvButton({ onDownload, label = "Export CSV", disabledReason, note }: { onDownload: () => Promise<void>; label?: string; disabledReason?: string; note?: string }) {

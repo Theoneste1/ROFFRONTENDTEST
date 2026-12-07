@@ -49,7 +49,7 @@ export default function BankingCard({ userId, role, className = "" }: { userId: 
     <section className={`rounded-2xl border border-gray-100 bg-white p-6 shadow-sm ${className}`} data-testid="banking-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
-          <Landmark className="h-4 w-4 text-[#00428C]" aria-hidden="true" /> Banking information
+          <Landmark className="h-4 w-4 text-brand" aria-hidden="true" /> Banking information
         </h2>
         {v?.status && <BankingStatusBadge banking={{ status: v.status, missing: v.missing, invalid: v.invalid }} />}
       </div>
@@ -108,7 +108,7 @@ export default function BankingCard({ userId, role, className = "" }: { userId: 
               <button
                 type="button"
                 onClick={() => setReveal((r) => !r)}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#00428C] hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand hover:underline"
                 data-testid="banking-reveal"
               >
                 {reveal ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}

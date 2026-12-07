@@ -91,7 +91,7 @@ export default function TeacherStudents() {
             ) : undefined
           }
         >
-            <thead className="bg-gray-50/60 border-b border-gray-100">
+            <thead className="bg-gray-100 border-b border-gray-300">
               <tr>
                 <th className={th}>Student</th>
                 <th className={th}>Username</th>
