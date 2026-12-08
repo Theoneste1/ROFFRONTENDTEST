@@ -362,6 +362,19 @@ export const competitionResourcesApi = {
   markingGuide: (id: string) => apiBlob(`/competitions/resources/${id}/marking-guide`, {}, "marking-guide"),
 };
 
+/** A published resource as everyone sees it without signing in (no staff names, no status fields). */
+export type PublicCompetitionResource = Pick<
+  CompetitionResource,
+  "id" | "title" | "description" | "category" | "subject" | "type" | "academicYear" | "edition" | "questionPaper" | "markingGuide" | "publishedAt" | "updatedAt"
+>;
+
+/** Published resources for anyone, no sign-in (owner 2026-12-08): the same resources and question papers as the signed-in libraries; marking guides need a sign-in. */
+export const competitionPublicResourcesApi = {
+  list: (filters: ResourceFilters) => api<Page<PublicCompetitionResource>>("/competitions/public/resources", { query: { ...filters }, auth: false }),
+  filters: (category: CompetitionCategory) => api<ResourceFilterOptions>("/competitions/public/resources/filters", { query: { category }, auth: false }),
+  questionPaper: (id: string) => apiBlob(`/competitions/public/resources/${id}/question-paper`, { auth: false }, "question-paper"),
+};
+
 export const competitionResourcesAdminApi = {
   list: (filters: ResourceFilters) => api<Page<CompetitionResource>>("/admin/competitions/resources", { query: { ...filters } }),
   get: (id: string) => api<CompetitionResourceDetail>(`/admin/competitions/resources/${id}`),

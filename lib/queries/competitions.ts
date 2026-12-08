@@ -3,7 +3,7 @@
 /** Competitions (capability `competitions`): public, administration and resources queries. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  competitionResourcesAdminApi, competitionResourcesApi, competitionsAdminApi, competitionsPublicApi,
+  competitionPublicResourcesApi, competitionResourcesAdminApi, competitionResourcesApi, competitionsAdminApi, competitionsPublicApi,
   type CompetitionCategory, type CompetitionRegistrationStatus, type EditionInput, type RegistrationCorrection, type RegistrationFilters,
   type ResourceAction, type ResourceFilters, type ResourceMetadataInput,
 } from "../api/competitions";
@@ -74,6 +74,13 @@ export const usePublishedResources = (filters: ResourceFilters, enabled: boolean
 
 export const useResourceFilterOptions = (category: CompetitionCategory, enabled: boolean) =>
   useQuery({ queryKey: K.resourceFilters(category), queryFn: () => competitionResourcesApi.filters(category), enabled, staleTime: 60_000 });
+
+/** The same published resources for anyone, without signing in (owner 2026-12-08). */
+export const usePublicResources = (filters: ResourceFilters, enabled: boolean) =>
+  useQuery({ queryKey: K.publicResources(filters), queryFn: () => competitionPublicResourcesApi.list(filters), enabled, placeholderData: keepPreviousData });
+
+export const usePublicResourceFilterOptions = (category: CompetitionCategory, enabled: boolean) =>
+  useQuery({ queryKey: K.publicResourceFilters(category), queryFn: () => competitionPublicResourcesApi.filters(category), enabled, staleTime: 60_000 });
 
 export const useAdminResources = (filters: ResourceFilters, enabled: boolean) =>
   useQuery({ queryKey: K.admin.resources(filters), queryFn: () => competitionResourcesAdminApi.list(filters), enabled, placeholderData: keepPreviousData });

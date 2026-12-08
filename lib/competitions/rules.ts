@@ -22,6 +22,16 @@ export function competitionsSupported(detection: BackendDetection | null | undef
   return hasFeature(detection, "competitions");
 }
 
+/** Owner 2026-12-08: published resources and question papers without signing in (the backend's public routes). */
+export function publicResourcesSupported(detection: BackendDetection | null | undefined): boolean {
+  return competitionsSupported(detection) && hasFeature(detection, "competitionPublicResources");
+}
+
+/** The sign-in link that brings a visitor back to the resources of a category (in their own portal, once signed in). */
+export function signInForResources(category: CompetitionCategory): string {
+  return `/login?next=${encodeURIComponent(`/competitions/resources?category=${CATEGORY_SLUG[category]}`)}`;
+}
+
 // ─── Categories and URL slugs ───────────────────────────────────────────────
 
 export const CATEGORIES: readonly CompetitionCategory[] = ["PRIMARY", "JUNIOR", "SENIOR"];
@@ -143,18 +153,19 @@ export function homeCompetitionLinks(detection: BackendDetection | null | undefi
   return [
     { href: "/competitions/register", label: "Register your school" },
     { href: "/competitions/check", label: "Check registration" },
-    ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: "Resources (sign in required)" })),
+    ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: publicResourcesSupported(detection) ? "Resources" : "Resources (sign in required)" })),
   ];
 }
 
 /**
  * Where /competitions/resources?category=… sends a visitor: a signed-in person to their portal's resources of that
- * category; anyone else to sign in, then back here. An unknown category means Primary School.
+ * category; anyone else to the public library of that category (owner 2026-12-08: published resources need no sign-in)
+ * when the backend has it, else to sign in and back. An unknown category means Primary School.
  */
-export function resourcesDestination(role: string | null | undefined, portal: string | null, slug: string | null | undefined): string {
+export function resourcesDestination(role: string | null | undefined, portal: string | null, slug: string | null | undefined, publicLibrary = false): string {
   const category = categoryFromSlug(slug) ?? "PRIMARY";
   const s = CATEGORY_SLUG[category];
-  if (!role || !portal) return `/login?next=${encodeURIComponent(`/competitions/resources?category=${s}`)}`;
+  if (!role || !portal) return publicLibrary ? `/competitions/resources/${s}` : signInForResources(category);
   if (portal === "/student" || portal === "/teacher") return `${portal}/competitions/resources/${s}`;
   if (portal === "/mentor" || portal === "/admin") return `${portal}/competitions/resources?category=${s}`;
   return portal;
