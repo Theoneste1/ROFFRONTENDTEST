@@ -22,6 +22,11 @@ async function mock(page: Page) {
   await page.route("**/api/v1/schools/search**", (r) => json(r, SCHOOLS));
   await page.route("**/api/v1/competitions/registrations/check**", (r) =>
     json(r, { edition: { id: "ed1", year: 2027, name: EDITION.name }, school: { id: "s1", name: "GS Remera", code: "110101", district: "Gasabo" }, registered: false, registration: null }));
+  await page.route("**/api/v1/competitions/registrations/registered-schools**", (r) =>
+    json(r, { edition: { id: "ed1", year: 2027, name: EDITION.name }, data: [
+      { schoolName: "EP Kacyiru", schoolCode: "110100", province: "Kigali City", district: "Gasabo", sector: "Kacyiru", status: "APPROVED", submittedAt: "2026-12-07T09:00:00.000Z" },
+      { schoolName: "GS Remera", schoolCode: "110101", province: "Kigali City", district: "Gasabo", sector: "Remera", status: "SUBMITTED", submittedAt: "2026-12-08T10:00:00.000Z" },
+    ], meta: { total: 2, page: 1, limit: 20, totalPages: 1 } }));
   await page.route("**/api/v1/competitions/registrations", (r) =>
     json(r, { registration: { id: "r1", reference: "ROC27-000123", status: "SUBMITTED", schoolName: "GS Remera", editionName: EDITION.name, submittedAt: "2026-12-08T10:00:00.000Z" }, replayed: false }, 201));
 }
@@ -48,7 +53,7 @@ test("home: the Competitions menu opens in the phone menu with its five links", 
   await expectFits(page);
 });
 
-test("registration: sections fit the phone, then review and confirmation with the reference", async ({ page }) => {
+test("registration: sections fit the phone, then review; after submitting, the school finds itself on the registered list", async ({ page }) => {
   await page.goto("/competitions/register");
   await expect(page.getByRole("heading", { name: "Register your school" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Estimated number of students" })).toBeVisible();
@@ -85,7 +90,13 @@ test("registration: sections fit the phone, then review and confirmation with th
   await expect(page.getByText("Estimated S1–S3")).toBeVisible();
   await expectFits(page);
   await page.getByTestId("competition-submit").click();
+  // Owner 2026-12-08: after registering, the school lands on the check page and finds itself on the list.
+  await page.waitForURL("**/competitions/check?registered=110101");
   await expect(page.getByTestId("competition-reference")).toHaveText("ROC27-000123");
+  const mine = page.getByTestId("registered-schools").locator("[data-mine]");
+  await expect(mine).toHaveCount(1);
+  await expect(mine).toContainText("GS Remera");
+  await expect(mine).toContainText("Your school");
   await expectFits(page);
 });
 

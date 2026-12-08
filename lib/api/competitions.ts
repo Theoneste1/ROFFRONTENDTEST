@@ -108,11 +108,30 @@ export interface RegistrationReceipt {
   replayed: boolean;
 }
 
+/** One row of the public list of registered schools: school facts only, never people, numbers or bank data. */
+export interface RegisteredSchool {
+  schoolName: string;
+  schoolCode: string | null;
+  province: string;
+  district: string;
+  sector: string;
+  status: CompetitionRegistrationStatus;
+  submittedAt: string;
+}
+export interface RegisteredSchoolsPage {
+  edition: { id: string; year: number; name: string } | null;
+  data: RegisteredSchool[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
 export const competitionsPublicApi = {
   currentEdition: () => api<{ edition: CurrentEdition | null }>("/competitions/editions/current", { auth: false }),
   banks: () => api<{ banks: CompetitionBank[] }>("/competitions/banks", { auth: false }),
   check: (params: { schoolId?: string; schoolCode?: string; editionId?: string }) =>
     api<RegistrationCheck>("/competitions/registrations/check", { query: params, auth: false }),
+  /** The public list of registered schools (school facts only). */
+  registeredSchools: (params: { q?: string; district?: string; editionId?: string; page?: number; limit?: number }) =>
+    api<RegisteredSchoolsPage>("/competitions/registrations/registered-schools", { query: params, auth: false }),
   schoolFacts: (id: string) => api<SchoolFacts>(`/competitions/schools/${encodeURIComponent(id)}/facts`, { auth: false }),
   register: (input: RegistrationInput, idempotencyKey: string) =>
     api<RegistrationReceipt>("/competitions/registrations", {

@@ -7,7 +7,10 @@
  */
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, CircleSlash, Search } from "lucide-react";
+import { clearJustRegistered, readJustRegistered, registeredCodeFrom, type JustRegistered } from "@/lib/competitions/just-registered";
+import { JustRegisteredNotice, RegisteredSchoolsList } from "@/app/components/competitions/RegisteredSchools";
 import { competitionsPublicApi, type RegistrationCheck } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
@@ -28,7 +31,39 @@ export default function CheckRegistration() {
     <>
       <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Check registration</h1>
       <p className="mt-2 text-sm text-slate-600">See whether a school is already registered for the ROF competitions. Only the status and the date are shown.</p>
-      <div className="mt-6">{competitionsSupported(detection) ? <Checker /> : <Alert tone="info">Competition registration is not available yet. Please check again later.</Alert>}</div>
+      <div className="mt-6">{competitionsSupported(detection) ? <CheckAndList /> : <Alert tone="info">Competition registration is not available yet. Please check again later.</Alert>}</div>
+    </>
+  );
+}
+
+/**
+ * Owner 2026-12-08: after registering, the form brings the school here (`?registered=<code>`): the "Registration
+ * received" notice (once, from this tab's session) and the list of registered schools with its school highlighted.
+ */
+function CheckAndList() {
+  const params = useSearchParams();
+  const justRegistered = params.has("registered");
+  const code = registeredCodeFrom(params.get("registered"));
+  // Read once on the client (sessionStorage); the server render has none.
+  const [receipt, setReceipt] = useState<JustRegistered | null>(() => (typeof window === "undefined" || !justRegistered ? null : readJustRegistered(code)));
+  const close = () => {
+    clearJustRegistered();
+    setReceipt(null);
+  };
+  if (justRegistered) {
+    return (
+      <>
+        {receipt && <JustRegisteredNotice receipt={receipt} onClose={close} />}
+        <RegisteredSchoolsList highlightCode={code} />
+        <h2 className="mt-10 text-lg font-bold text-slate-900">Check another school</h2>
+        <div className="mt-3"><Checker /></div>
+      </>
+    );
+  }
+  return (
+    <>
+      <Checker />
+      <RegisteredSchoolsList highlightCode="" />
     </>
   );
 }

@@ -13,20 +13,22 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, Pencil } from "lucide-react";
-import { competitionsPublicApi, type CompetitionBank, type CurrentEdition, type RegistrationCheck, type RegistrationReceipt } from "@/lib/api/competitions";
+import { Pencil } from "lucide-react";
+import { competitionsPublicApi, type CompetitionBank, type CurrentEdition, type RegistrationCheck } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useCompetitionBanks, useCurrentEdition } from "@/lib/queries/competitions";
 import {
   CONTACT_ROLES, CONTACT_ROLE_LABEL, COUNT_FIELDS, COUNT_LABEL, COUNTS_HELP, COUNTS_TITLE, REGISTRATION_STATUS_LABEL, SCHOOL_TYPES, SCHOOL_TYPE_LABEL,
-  competitionsSupported, formatDateTime, formatDay,
+  competitionsSupported, formatDay,
 } from "@/lib/competitions/rules";
 import {
   COUNT_SHORT, MAX_TEXT, SECTIONS, buildRegistration, cleanCode, countsOf, editionNotice, emptyDraft, fieldErrorsFromDetails, levelWarnings,
   newIdempotencyKey, validateRegistration, type FieldErrors, type RegistrationDraft, type SectionId,
 } from "@/lib/competitions/registration";
+import { checkUrlAfterRegistration, saveJustRegistered } from "@/lib/competitions/just-registered";
 import type { Place } from "@/lib/schools/school-cascade";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { Button, TextField } from "@/app/components/ui/form";
@@ -95,14 +97,15 @@ function schoolKey(d: RegistrationDraft): string | null {
 
 function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: CurrentEdition; banks: CompetitionBank[]; banksError: boolean; onClosed: () => void }) {
   const [draft, setDraft] = useState<RegistrationDraft>(emptyDraft);
-  const [step, setStep] = useState<"form" | "review" | "done">("form");
+  const router = useRouter();
+  const [step, setStep] = useState<"form" | "review">("form");
+  const [leaving, setLeaving] = useState(false);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<ReactNode | null>(null);
   const [facts, setFacts] = useState<{ schoolId: string; levels: SchoolRow["levels"] } | null>(null);
   const [check, setCheck] = useState<CheckState | null>(null);
-  const [receipt, setReceipt] = useState<RegistrationReceipt | null>(null);
   const [focus, setFocus] = useState<{ seq: number; target: string } | null>(null);
   // One Idempotency-Key per form session (created on the first submission), reused for every retry of it.
   const keyRef = useRef<string | null>(null);
@@ -215,10 +218,18 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
     setMessage(null);
     try {
       const r = await submit.mutateAsync();
-      setReceipt(r);
+      // Owner 2026-12-08: after registering, the school finds itself on the list of registered schools (check page),
+      // with its reference shown there once.
+      const code = draft.school.mode === "notListed" ? cleanCode(draft.school.notListed.code) : draft.school.schoolCode;
+      const counts = countsOf(draft);
+      saveJustRegistered({
+        reference: r.registration.reference, schoolName: r.registration.schoolName, schoolCode: code,
+        editionName: r.registration.editionName, submittedAt: r.registration.submittedAt, status: r.registration.status,
+        counts: { primaryP5P6: counts.primaryP5P6, juniorS1S3: counts.juniorS1S3, seniorS4S5: counts.seniorS4S5 },
+      });
       keyRef.current = null;
-      setStep("done");
-      window.scrollTo({ top: 0 });
+      setLeaving(true);
+      router.push(checkUrlAfterRegistration(code));
     } catch (e) {
       handleError(e);
     }
@@ -259,24 +270,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
     setMessage(errorMessage(e));
   }
 
-  if (step === "done" && receipt) {
-    return (
-      <Confirmation
-        receipt={receipt}
-        draft={draft}
-        onAnother={() => {
-          setDraft(emptyDraft());
-          setTouched(new Set());
-          setAttempted(false);
-          setCheck(null);
-          setFacts(null);
-          setReceipt(null);
-          setStep("form");
-          window.scrollTo({ top: 0 });
-        }}
-      />
-    );
-  }
+  if (leaving) return <LoadingBlock label="Registration received — opening the list of registered schools…" />;
 
   const placeErrors =
     draft.school.mode === "notListed"
@@ -590,52 +584,6 @@ function Review({ draft: d, onEdit }: { draft: RegistrationDraft; onEdit: (s: Se
           <Rows rows={content[sec.id]} />
         </section>
       ))}
-    </div>
-  );
-}
-
-// ─── Confirmation ───────────────────────────────────────────────────────────
-
-function Confirmation({ receipt, draft, onAnother }: { receipt: RegistrationReceipt; draft: RegistrationDraft; onAnother: () => void }) {
-  const r = receipt.registration;
-  const counts = countsOf(draft);
-  return (
-    <div data-testid="competition-confirmation">
-      <div className="flex items-start gap-3">
-        <CheckCircle2 className="mt-1 h-8 w-8 flex-shrink-0 text-emerald-600" aria-hidden="true" />
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Registration received</h1>
-          <p className="mt-1 text-sm text-slate-600">{r.schoolName} is registered for {r.editionName}.</p>
-        </div>
-      </div>
-      <div className="mt-6 rounded-xl border border-brand/30 bg-brand-50 p-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Your reference number</p>
-        <p className="mt-1 break-all font-mono text-2xl font-bold text-brand-700" data-testid="competition-reference">{r.reference}</p>
-        <p className="mt-1 text-xs text-slate-600">Keep it: quote it whenever you contact ROF about this registration.</p>
-      </div>
-      <dl className="mt-6 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <div><dt className="text-xs text-slate-600">Submitted</dt><dd className="text-slate-900">{formatDateTime(r.submittedAt)}</dd></div>
-        <div><dt className="text-xs text-slate-600">Status</dt><dd className="text-slate-900">{REGISTRATION_STATUS_LABEL[r.status] ?? r.status}</dd></div>
-        <div className="sm:col-span-2">
-          <dt className="text-xs text-slate-600">Estimated students</dt>
-          <dd className="text-slate-900">P5–P6: {counts.primaryP5P6} · S1–S3: {counts.juniorS1S3} · S4–S5: {counts.seniorS4S5}</dd>
-        </div>
-      </dl>
-      <h2 className="mt-8 text-base font-bold text-slate-900">What happens next</h2>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
-        <li>We have e-mailed a confirmation to you and to the coordinating teacher.</li>
-        <li>ROF reviews the registration and contacts you if anything needs correcting.</li>
-        <li>The competition tests are sent to the e-mail given for receiving the tests.</li>
-        <li>You can tell us the final number of students later.</li>
-      </ol>
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link href="/competitions/check" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark">
-          Check registration
-        </Link>
-        <button type="button" onClick={onAnother} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-400 bg-white px-6 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-          Register another school
-        </button>
-      </div>
     </div>
   );
 }
