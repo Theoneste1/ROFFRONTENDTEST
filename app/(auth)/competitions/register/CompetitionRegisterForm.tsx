@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
-import { competitionsPublicApi, type CompetitionBank, type CurrentEdition, type RegistrationCheck } from "@/lib/api/competitions";
+import { competitionsPublicApi, type CompetitionBank, type CurrentEdition, type PrimaryTeacherHint, type RegistrationCheck } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useCompetitionBanks, useCurrentEdition } from "@/lib/queries/competitions";
@@ -104,7 +104,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<ReactNode | null>(null);
-  const [facts, setFacts] = useState<{ schoolId: string; levels: SchoolRow["levels"] } | null>(null);
+  const [facts, setFacts] = useState<{ schoolId: string; levels: SchoolRow["levels"]; primaryTeacher: PrimaryTeacherHint | null } | null>(null);
   const [check, setCheck] = useState<CheckState | null>(null);
   const [focus, setFocus] = useState<{ seq: number; target: string } | null>(null);
   // One Idempotency-Key per form session (created on the first submission), reused for every retry of it.
@@ -166,31 +166,44 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
     update("school", (d) => ({
       ...d,
       school: { ...d.school, mode: row ? "listed" : "", schoolId: row?.id ?? "", schoolName: row?.name ?? "", schoolCode: row?.code ?? "" },
+      // Another school: "Use our records" belonged to the previous one.
+      coordinator: d.coordinator.record ? { ...d.coordinator, record: null } : d.coordinator,
     }));
     touch("school.schoolId");
     if (!row) return;
     void runCheck(`id:${row.id}`, { schoolId: row.id });
-    // The school's levels and ownership: from the search row on newer backends, else from the facts endpoint (optional).
+    // The school's levels, ownership and (masked) primary teacher from the facts endpoint; levels and ownership may also
+    // come with the search row.
     let levels = row.levels;
     let ownership = row.ownership;
-    if (levels === undefined) {
-      try {
-        const f = await competitionsPublicApi.schoolFacts(row.id);
-        levels = f.levels;
-        ownership = f.ownership;
-      } catch {
-        levels = null;
-      }
+    let primaryTeacher: PrimaryTeacherHint | null = null;
+    try {
+      const f = await competitionsPublicApi.schoolFacts(row.id);
+      levels = levels ?? f.levels;
+      ownership = ownership ?? f.ownership;
+      primaryTeacher = f.primaryTeacher ?? null;
+    } catch {
+      levels = levels ?? null;
     }
-    setFacts({ schoolId: row.id, levels: levels ?? null });
+    setFacts({ schoolId: row.id, levels: levels ?? null, primaryTeacher });
     if (ownership && (SCHOOL_TYPES as readonly string[]).includes(ownership)) {
       setDraft((d) => (d.schoolType || d.school.schoolId !== row.id ? d : { ...d, schoolType: ownership as RegistrationDraft["schoolType"] }));
     }
   }
 
   function setPlace(p: Place) {
-    update("school", (d) => ({ ...d, school: { ...d.school, ...p, ...(p.sector !== d.school.sector || p.district !== d.school.district ? { schoolId: "", schoolName: "", schoolCode: "", mode: d.school.mode === "listed" ? "" : d.school.mode } : {}) } }));
+    update("school", (d) => {
+      const moved = p.sector !== d.school.sector || p.district !== d.school.district;
+      return {
+        ...d,
+        school: { ...d.school, ...p, ...(moved ? { schoolId: "", schoolName: "", schoolCode: "", mode: d.school.mode === "listed" ? "" : d.school.mode } : {}) },
+        coordinator: moved && d.coordinator.record ? { ...d.coordinator, record: null } : d.coordinator,
+      };
+    });
   }
+
+  // "Use our records" (owner 2026-12-08): offered only for the school chosen from the list, when it has a primary teacher.
+  const recordHint = draft.school.mode === "listed" && facts?.schoolId === draft.school.schoolId ? facts.primaryTeacher : null;
 
   function review() {
     setAttempted(true);
@@ -346,7 +359,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
             schoolId={s.schoolId}
             notListed={s.mode === "notListed"}
             onSchool={(row) => void chooseSchool(row)}
-            onNotListed={() => update("school", (d) => ({ ...d, school: { ...d.school, mode: "notListed", schoolId: "", schoolName: "", schoolCode: "" } }))}
+            onNotListed={() => update("school", (d) => ({ ...d, school: { ...d.school, mode: "notListed", schoolId: "", schoolName: "", schoolCode: "" }, coordinator: { ...d.coordinator, record: null } }))}
             errors={errors}
             placeErrors={placeErrors}
           />
@@ -422,8 +435,51 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
         </Section>
 
         <Section id="teacher" number={3} title="Coordinating teacher" description="One teacher coordinates the competition at your school for Mathematics, Physics and Computing.">
-          <PersonFields prefix="coordinator" value={draft.coordinator} onChange={(v) => update("coordinator", (d) => ({ ...d, coordinator: v }))} errors={errors} onBlur={touch} />
-          <Wide>
+          {recordHint && (
+            <Wide>
+              <PrimaryTeacherCard
+                hint={recordHint}
+                using={!!draft.coordinator.record}
+                onUse={() => update("coordinator", (d) => ({ ...d, coordinator: { ...d.coordinator, record: recordHint, firstName: "", lastName: "", email: "", phone: "", testDeliveryEmail: "" } }))}
+                onOther={() => update("coordinator", (d) => ({ ...d, coordinator: { ...d.coordinator, record: null } }))}
+                error={errors["coordinator.useSchoolRecord"]}
+              />
+            </Wide>
+          )}
+          {draft.coordinator.record ? (
+            <>
+              <TextField
+                label={draft.coordinator.record.hasPhone ? "Another phone number (optional)" : "Phone number"}
+                required={!draft.coordinator.record.hasPhone}
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={draft.coordinator.phone}
+                onChange={(e) => update("coordinator.phone", (d) => ({ ...d, coordinator: { ...d.coordinator, phone: e.target.value } }))}
+                onBlur={() => touch("coordinator.phone")}
+                error={errors["coordinator.phone"]}
+                hint={draft.coordinator.record.hasPhone ? `Leave empty to use the number in our records (${draft.coordinator.record.phone}).` : "Our records have no phone number for this teacher."}
+                maxLength={20}
+              />
+              <Wide>
+                <TextField
+                  label="E-mail for receiving the tests (optional)"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={draft.coordinator.testDeliveryEmail}
+                  onChange={(e) => update("coordinator.testDeliveryEmail", (d) => ({ ...d, coordinator: { ...d.coordinator, testDeliveryEmail: e.target.value } }))}
+                  onBlur={() => touch("coordinator.testDeliveryEmail")}
+                  error={errors["coordinator.testDeliveryEmail"]}
+                  hint={`Leave empty to send the tests to the teacher's e-mail (${draft.coordinator.record.email}).`}
+                  maxLength={254}
+                />
+              </Wide>
+            </>
+          ) : (
+            <PersonFields prefix="coordinator" value={draft.coordinator} onChange={(v) => update("coordinator", (d) => ({ ...d, coordinator: { ...d.coordinator, ...v } }))} errors={errors} onBlur={touch} />
+          )}
+          {!draft.coordinator.record && <Wide>
             <TextField
               label="E-mail for receiving the tests"
               required
@@ -448,7 +504,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
               }
               maxLength={254}
             />
-          </Wide>
+          </Wide>}
           <BankFields
             prefix="coordinatorBank"
             title="Teacher's bank details"
@@ -555,13 +611,21 @@ function Review({ draft: d, onEdit }: { draft: RegistrationDraft; onEdit: (s: Se
       ["Head teacher's phone", d.headTeacher.phone],
       ["School bank", bankRow(d.schoolBank)],
     ],
-    teacher: [
-      ["Coordinating teacher", fullName(d.coordinator)],
-      ["E-mail", d.coordinator.email.trim().toLowerCase()],
-      ["Phone", d.coordinator.phone],
-      ["E-mail for receiving the tests", d.coordinator.testDeliveryEmail.trim().toLowerCase()],
-      ["Teacher's bank", bankRow(d.coordinatorBank)],
-    ],
+    teacher: d.coordinator.record
+      ? [
+          ["Coordinating teacher", `${d.coordinator.record.name} (from our records)`],
+          ["E-mail", d.coordinator.record.email],
+          ["Phone", d.coordinator.phone.trim() ? d.coordinator.phone : d.coordinator.record.phone ?? ""],
+          ["E-mail for receiving the tests", d.coordinator.testDeliveryEmail.trim() ? d.coordinator.testDeliveryEmail.trim().toLowerCase() : `The teacher's e-mail (${d.coordinator.record.email})`],
+          ["Teacher's bank", bankRow(d.coordinatorBank)],
+        ]
+      : [
+          ["Coordinating teacher", fullName(d.coordinator)],
+          ["E-mail", d.coordinator.email.trim().toLowerCase()],
+          ["Phone", d.coordinator.phone],
+          ["E-mail for receiving the tests", d.coordinator.testDeliveryEmail.trim().toLowerCase()],
+          ["Teacher's bank", bankRow(d.coordinatorBank)],
+        ],
     students: [
       ...COUNT_FIELDS.map((f) => [`Estimated ${COUNT_SHORT[f]}`, String(counts[f])] as [string, ReactNode]),
       ["Estimated total", String(counts.primaryP5P6 + counts.juniorS1S3 + counts.seniorS4S5)],
@@ -588,3 +652,36 @@ function Review({ draft: d, onEdit }: { draft: RegistrationDraft; onEdit: (s: Se
   );
 }
 
+
+// ─── "Use our records" ────────────────────────────────────────────────────────
+
+/**
+ * Owner 2026-12-08: after choosing the school, offer its primary teacher from our records as the coordinator. Only a
+ * masked summary is shown; the server fills the real name, e-mail and phone when the form is submitted.
+ */
+function PrimaryTeacherCard({ hint, using, onUse, onOther, error }: { hint: PrimaryTeacherHint; using: boolean; onUse: () => void; onOther: () => void; error?: string }) {
+  return (
+    <div className={`rounded-xl border p-4 ${using ? "border-brand bg-brand-light" : "border-gray-300 bg-white"}`} data-testid="primary-teacher-card">
+      <p className="text-sm font-semibold text-gray-900">{using ? "Using the primary teacher from our records" : "Our records list a primary teacher for this school"}</p>
+      <p className="mt-1 text-sm text-gray-700">
+        <span className="font-medium text-gray-900">{hint.name}</span>
+        {" · "}
+        {hint.email}
+        {hint.phone ? ` · ${hint.phone}` : ""}
+      </p>
+      <p className="mt-1 text-xs text-gray-600">For privacy we show these details partly hidden. We use the full details from the teacher&apos;s account.</p>
+      {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        {using ? (
+          <button type="button" onClick={onOther} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-100">
+            Enter another teacher instead
+          </button>
+        ) : (
+          <button type="button" onClick={onUse} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark">
+            Use this teacher
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

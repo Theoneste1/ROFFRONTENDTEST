@@ -60,6 +60,16 @@ export interface SchoolFacts {
   ownership: CompetitionSchoolType | null;
   /** Education level codes (PPR, PR, OL, AL, PE) — strings or { code } objects; empty or absent when unknown. */
   levels: Array<string | { code: string }> | null;
+  /** The school's primary teacher in the LMS, MASKED (owner 2026-12-08), or null; absent on older backends. */
+  primaryTeacher?: PrimaryTeacherHint | null;
+}
+
+/** A masked summary of a school's primary teacher: the full details stay on the server. */
+export interface PrimaryTeacherHint {
+  name: string;
+  email: string;
+  phone: string | null;
+  hasPhone: boolean;
 }
 
 export interface PersonInput {
@@ -95,7 +105,8 @@ export interface RegistrationInput {
   school: { schoolId: string } | { notListed: NotListedSchoolInput };
   schoolType: CompetitionSchoolType;
   headTeacher: PersonInput;
-  coordinator: PersonInput & { testDeliveryEmail: string };
+  /** Typed details, or "Use our records": the chosen school's primary teacher, filled by the server. */
+  coordinator: (PersonInput & { testDeliveryEmail: string }) | { useSchoolRecord: true; phone?: string; testDeliveryEmail?: string };
   schoolBank?: BankInput;
   coordinatorBank?: BankInput;
   studentCounts: StudentCounts;
@@ -228,7 +239,8 @@ export interface RegistrationDetail extends RegistrationRow {
   proposedSchool?: (NotListedSchoolInput & { cell?: string | null }) | null;
   contact: PersonInput & { role: CompetitionContactRole; roleOther?: string | null };
   headTeacher: PersonInput;
-  coordinator: PersonInput & { testDeliveryEmail: string };
+  /** fromLmsAccount: filled from the school's primary teacher's LMS account ("Use our records"). */
+  coordinator: PersonInput & { testDeliveryEmail: string; fromLmsAccount?: boolean };
   schoolBank: BankInput | null;
   coordinatorBank: BankInput | null;
   comments: string | null;

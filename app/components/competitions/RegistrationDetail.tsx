@@ -169,6 +169,7 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
                 ["E-mail", r.coordinator?.email],
                 ["Phone", r.coordinator?.phone],
                 ["E-mail for receiving the tests", r.coordinator?.testDeliveryEmail],
+                ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's primary teacher in the LMS)" : "Typed in the form"],
                 ["Teacher's bank", bank(r.coordinatorBank)],
               ]}
             />
@@ -259,7 +260,7 @@ function draftFrom(r: Detail): RegistrationDraft {
     school: { ...d.school, mode: "listed", schoolId: r.school?.id ?? "unchanged" },
     schoolType: r.schoolType ?? "",
     headTeacher: p(r.headTeacher),
-    coordinator: { ...p(r.coordinator), testDeliveryEmail: r.coordinator?.testDeliveryEmail ?? "" },
+    coordinator: { ...p(r.coordinator), testDeliveryEmail: r.coordinator?.testDeliveryEmail ?? "", record: null },
     schoolBank: { bankName: r.schoolBank?.bankName ?? "", accountNumber: r.schoolBank?.accountNumber ?? "" },
     coordinatorBank: { bankName: r.coordinatorBank?.bankName ?? "", accountNumber: r.coordinatorBank?.accountNumber ?? "" },
     studentCounts: { primaryP5P6: String(r.studentCounts?.primaryP5P6 ?? 0), juniorS1S3: String(r.studentCounts?.juniorS1S3 ?? 0), seniorS4S5: String(r.studentCounts?.seniorS4S5 ?? 0) },

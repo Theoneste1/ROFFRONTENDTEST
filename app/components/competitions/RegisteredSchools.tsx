@@ -10,7 +10,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { CheckCircle2, X } from "lucide-react";
 import { competitionsPublicApi, type RegisteredSchool } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
-import { REGISTRATION_STATUS_LABEL, formatDateTime, formatDay } from "@/lib/competitions/rules";
+import { REGISTRATION_STATUS_BADGE, REGISTRATION_STATUS_LABEL, formatDateTime, formatDay } from "@/lib/competitions/rules";
 import type { JustRegistered } from "@/lib/competitions/just-registered";
 import { SearchInput } from "@/app/admin/components/adminUi";
 import Pagination from "@/app/components/ui/Pagination";
@@ -21,12 +21,12 @@ const PAGE_SIZE = 20;
 export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegistered; onClose: () => void }) {
   const c = receipt.counts;
   return (
-    <section className="relative rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 text-emerald-950" role="status" aria-labelledby="just-registered-title" data-testid="competition-confirmation">
-      <button type="button" onClick={onClose} aria-label="Close this message" className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-emerald-800 hover:bg-emerald-100">
+    <section className="relative rounded-xl border border-brand/30 bg-brand-light p-4 sm:p-5 text-gray-900" role="status" aria-labelledby="just-registered-title" data-testid="competition-confirmation">
+      <button type="button" onClick={onClose} aria-label="Close this message" className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 hover:bg-white">
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
       <div className="flex items-start gap-3 pr-10">
-        <CheckCircle2 className="mt-0.5 h-6 w-6 flex-shrink-0 text-emerald-600" aria-hidden="true" />
+        <CheckCircle2 className="mt-0.5 h-6 w-6 flex-shrink-0 text-brand" aria-hidden="true" />
         <div>
           <h2 id="just-registered-title" className="text-lg font-bold">Registration received</h2>
           <p className="mt-1 text-sm">
@@ -34,15 +34,15 @@ export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegist
           </p>
         </div>
       </div>
-      <div className="mt-4 rounded-lg border border-emerald-300 bg-white p-3 text-center">
+      <div className="mt-4 rounded-lg border border-brand/30 bg-white p-3 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Your reference number</p>
         <p className="mt-1 break-all font-mono text-2xl font-bold text-brand-700" data-testid="competition-reference">{receipt.reference}</p>
         <p className="mt-1 text-xs text-slate-600">Keep it: quote it whenever you contact ROF about this registration. It is also in the confirmation e-mail.</p>
       </div>
       <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
-        <div><dt className="text-xs text-emerald-800">Submitted</dt><dd>{formatDateTime(receipt.submittedAt)}</dd></div>
-        <div><dt className="text-xs text-emerald-800">Status</dt><dd>{REGISTRATION_STATUS_LABEL[receipt.status as keyof typeof REGISTRATION_STATUS_LABEL] ?? receipt.status}</dd></div>
-        <div><dt className="text-xs text-emerald-800">Estimated students</dt><dd>P5–P6: {c.primaryP5P6} · S1–S3: {c.juniorS1S3} · S4–S5: {c.seniorS4S5}</dd></div>
+        <div><dt className="text-xs text-gray-600">Submitted</dt><dd>{formatDateTime(receipt.submittedAt)}</dd></div>
+        <div><dt className="text-xs text-gray-600">Status</dt><dd>{REGISTRATION_STATUS_LABEL[receipt.status as keyof typeof REGISTRATION_STATUS_LABEL] ?? receipt.status}</dd></div>
+        <div><dt className="text-xs text-gray-600">Estimated students</dt><dd>P5–P6: {c.primaryP5P6} · S1–S3: {c.juniorS1S3} · S4–S5: {c.seniorS4S5}</dd></div>
       </dl>
       <p className="mt-4 text-sm font-semibold">What happens next</p>
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
@@ -124,11 +124,11 @@ export function RegisteredSchoolsList({ highlightCode }: { highlightCode: string
 
 function Row({ school: s, mine }: { school: RegisteredSchool; mine: boolean }) {
   return (
-    <li className={`flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${mine ? "bg-emerald-50 ring-2 ring-inset ring-emerald-400" : ""}`} data-mine={mine || undefined}>
+    <li className={`flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${mine ? "bg-brand-light ring-2 ring-inset ring-brand" : ""}`} data-mine={mine || undefined}>
       <div className="min-w-0">
         <p className="font-semibold text-slate-900 break-words">
           {s.schoolName}
-          {mine && <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-xs font-semibold text-white">Your school</span>}
+          {mine && <span className="ml-2 rounded-full bg-brand px-2.5 py-0.5 align-middle text-[11px] font-medium text-white">Your school</span>}
         </p>
         <p className="text-xs text-slate-600">
           {s.schoolCode ? <span className="font-mono">{s.schoolCode}</span> : null}
@@ -137,7 +137,7 @@ function Row({ school: s, mine }: { school: RegisteredSchool; mine: boolean }) {
         </p>
       </div>
       <div className="flex flex-shrink-0 items-center gap-3 text-xs text-slate-700">
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium">{REGISTRATION_STATUS_LABEL[s.status] ?? s.status}</span>
+        <span className={`rounded-full px-3 py-1 text-[11px] font-medium ${REGISTRATION_STATUS_BADGE[s.status] ?? "bg-gray-100 text-gray-600"}`}>{REGISTRATION_STATUS_LABEL[s.status] ?? s.status}</span>
         <span className="whitespace-nowrap">Registered {formatDay(s.submittedAt)}</span>
       </div>
     </li>

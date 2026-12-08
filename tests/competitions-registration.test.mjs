@@ -21,7 +21,7 @@ function valid() {
   d.school = { ...d.school, mode: "listed", province: "Kigali City", district: "Gasabo", sector: "Remera", schoolId: "s1", schoolName: "GS Remera", schoolCode: "110101" };
   d.schoolType = "PUBLIC";
   d.headTeacher = { firstName: "Jean", lastName: "Mugabo", email: "head@example.rw", phone: "+250788000111" };
-  d.coordinator = { firstName: "Eric", lastName: "Habimana", email: "eric@example.rw", phone: "0722000111", testDeliveryEmail: "tests@example.rw" };
+  d.coordinator = { firstName: "Eric", lastName: "Habimana", email: "eric@example.rw", phone: "0722000111", testDeliveryEmail: "tests@example.rw", record: null };
   d.studentCounts = { primaryP5P6: "", juniorS1S3: "40", seniorS4S5: "0" };
   return d;
 }
@@ -170,4 +170,24 @@ test("the edition's notice: open, not yet open (with its date), closed (the admi
   assert.deepEqual(editionNotice({ ...base, registrationState: "OPEN" }, day), { tone: "open", text: "" });
   assert.equal(editionNotice({ ...base, registrationState: "NOT_YET_OPEN" }, day).text, "Registration for ROC 2027 opens on 2027-01-10.");
   assert.equal(editionNotice({ ...base, registrationState: "CLOSED", message: "See you next year." }, day).text, "See you next year.");
+});
+
+test("\"Use our records\": only a phone (when none is on record) and an optional tests e-mail; the body asks the server to fill the rest", () => {
+  const hint = { name: "C. Ingabire", email: "r***y@school.rw", phone: "+250••••••566", hasPhone: true };
+  const d = valid();
+  d.coordinator = { firstName: "", lastName: "", email: "", phone: "", testDeliveryEmail: "", record: hint };
+  assert.deepEqual(validateRegistration(d, BANKS), {});
+  assert.deepEqual(buildRegistration(d, "ed1").coordinator, { useSchoolRecord: true });
+  d.coordinator.phone = "0733 111 222";
+  d.coordinator.testDeliveryEmail = " Exams@School.RW ";
+  assert.deepEqual(buildRegistration(d, "ed1").coordinator, { useSchoolRecord: true, phone: "+250733111222", testDeliveryEmail: "exams@school.rw" });
+  d.coordinator.testDeliveryEmail = "not-an-email";
+  assert.ok(validateRegistration(d, BANKS)["coordinator.testDeliveryEmail"]);
+  // No phone on record: a phone is required.
+  d.coordinator = { firstName: "", lastName: "", email: "", phone: "", testDeliveryEmail: "", record: { ...hint, phone: null, hasPhone: false } };
+  assert.ok(validateRegistration(d, BANKS)["coordinator.phone"]);
+  // The record is never sent as names or e-mails.
+  d.coordinator.phone = "0733111222";
+  const text = JSON.stringify(buildRegistration(d, "ed1"));
+  for (const v of ["Ingabire", "r***y", "566"]) assert.ok(!text.includes(v), v);
 });

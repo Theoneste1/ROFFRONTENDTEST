@@ -5,7 +5,7 @@
  */
 import { normalisePhone } from "../accounts/phone";
 import type {
-  BankInput, CompetitionBank, CompetitionContactRole, CompetitionSchoolType, RegistrationInput, StudentCounts,
+  BankInput, CompetitionBank, CompetitionContactRole, CompetitionSchoolType, PrimaryTeacherHint, RegistrationInput, StudentCounts,
 } from "../api/competitions";
 import { COUNT_FIELDS, COUNT_SHORT, type CountField } from "./rules";
 
@@ -154,7 +154,8 @@ export interface RegistrationDraft {
   };
   schoolType: CompetitionSchoolType | "";
   headTeacher: PersonDraft;
-  coordinator: PersonDraft & { testDeliveryEmail: string };
+  /** `record`: "Use our records" — the school's primary teacher (masked hint); the server fills the details. */
+  coordinator: PersonDraft & { testDeliveryEmail: string; record: PrimaryTeacherHint | null };
   schoolBank: BankInput;
   coordinatorBank: BankInput;
   studentCounts: Record<CountField, string>;
@@ -170,7 +171,7 @@ export function emptyDraft(): RegistrationDraft {
     school: { mode: "", province: "", district: "", sector: "", schoolId: "", schoolName: "", schoolCode: "", notListed: { name: "", code: "", cell: "" } },
     schoolType: "",
     headTeacher: person(),
-    coordinator: { ...person(), testDeliveryEmail: "" },
+    coordinator: { ...person(), testDeliveryEmail: "", record: null },
     schoolBank: { bankName: "", accountNumber: "" },
     coordinatorBank: { bankName: "", accountNumber: "" },
     studentCounts: { primaryP5P6: "", juniorS1S3: "", seniorS4S5: "" },
@@ -220,9 +221,22 @@ export function validateRegistration(d: RegistrationDraft, banks: readonly Compe
   if (!d.schoolType) e.schoolType = "Choose the type of school.";
 
   personErrors("headTeacher", d.headTeacher, e);
-  personErrors("coordinator", d.coordinator, e);
-  const tde = emailProblem(d.coordinator.testDeliveryEmail);
-  if (tde) e["coordinator.testDeliveryEmail"] = tde;
+  if (d.coordinator.record) {
+    // "Use our records": only a phone (when our record has none) and, optionally, another e-mail for the tests.
+    const phone = d.coordinator.phone.trim();
+    if (!d.coordinator.record.hasPhone || phone) {
+      const p = phoneProblem(d.coordinator.phone);
+      if (p) e["coordinator.phone"] = p;
+    }
+    if (d.coordinator.testDeliveryEmail.trim()) {
+      const tde = emailProblem(d.coordinator.testDeliveryEmail);
+      if (tde) e["coordinator.testDeliveryEmail"] = tde;
+    }
+  } else {
+    personErrors("coordinator", d.coordinator, e);
+    const tde = emailProblem(d.coordinator.testDeliveryEmail);
+    if (tde) e["coordinator.testDeliveryEmail"] = tde;
+  }
 
   for (const [key, value] of [["schoolBank", d.schoolBank], ["coordinatorBank", d.coordinatorBank]] as const) {
     const p = bankProblems(value, banks);
@@ -292,7 +306,13 @@ export function buildRegistration(d: RegistrationDraft, editionId: string): Regi
           },
     schoolType: d.schoolType as CompetitionSchoolType,
     headTeacher: personBody(d.headTeacher),
-    coordinator: { ...personBody(d.coordinator), testDeliveryEmail: cleanEmail(d.coordinator.testDeliveryEmail) },
+    coordinator: d.coordinator.record
+      ? {
+          useSchoolRecord: true,
+          ...(d.coordinator.phone.trim() ? { phone: tidyPhone(d.coordinator.phone) } : {}),
+          ...(d.coordinator.testDeliveryEmail.trim() ? { testDeliveryEmail: cleanEmail(d.coordinator.testDeliveryEmail) } : {}),
+        }
+      : { ...personBody(d.coordinator), testDeliveryEmail: cleanEmail(d.coordinator.testDeliveryEmail) },
     studentCounts: countsOf(d),
   };
   const sb = bankBody(d.schoolBank);
@@ -372,7 +392,7 @@ export { COUNT_SHORT };
 
 /** Paths the form can show next to a field. */
 export function knownPath(path: string): boolean {
-  return /^(contact\.(firstName|lastName|email|phone|role|roleOther)|school(\.schoolId|\.notListed(\.(name|code|province|district|sector|cell))?)?|schoolType|(headTeacher|coordinator)\.(firstName|lastName|email|phone)|coordinator\.testDeliveryEmail|(schoolBank|coordinatorBank)(\.(bankName|accountNumber))?|studentCounts(\.(primaryP5P6|juniorS1S3|seniorS4S5))?|comments|additionalInfo)$/.test(path);
+  return /^(contact\.(firstName|lastName|email|phone|role|roleOther)|school(\.schoolId|\.notListed(\.(name|code|province|district|sector|cell))?)?|schoolType|(headTeacher|coordinator)\.(firstName|lastName|email|phone)|coordinator\.testDeliveryEmail|coordinator\.useSchoolRecord|(schoolBank|coordinatorBank)(\.(bankName|accountNumber))?|studentCounts(\.(primaryP5P6|juniorS1S3|seniorS4S5))?|comments|additionalInfo)$/.test(path);
 }
 
 function asMessage(v: unknown): string | null {
