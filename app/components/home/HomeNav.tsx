@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LogoLink from "@/app/components/shell/LogoLink";
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { portalHome } from "@/lib/auth/roles";
+import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { homeCompetitionLinks } from "@/lib/competitions/rules";
 
 const LINKS = [
   { href: "#impact", label: "Our community" },
@@ -39,6 +41,9 @@ export default function HomeNav() {
     if (session.status === "authenticated" && session.role) router.replace(portalHome(session.role));
   }, [session.status, session.role, router]);
   const solid = scrolled || open;
+  // Competitions (2026-12-08): a menu just before Contact, only on a backend with the feature.
+  const competitions = homeCompetitionLinks(useBackendCapabilities().detection);
+  const menu = [...LINKS.filter((l) => l.href !== "#contact"), ...(competitions.length ? [null] : []), ...LINKS.filter((l) => l.href === "#contact")];
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? "bg-brand-950/95 shadow-lg backdrop-blur" : "bg-transparent"}`}>
@@ -52,13 +57,19 @@ export default function HomeNav() {
         </LogoLink>
 
         <ul className="hidden lg:flex items-center gap-8 text-sm font-medium text-blue-50">
-          {LINKS.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} className="rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
-                {l.label}
-              </a>
-            </li>
-          ))}
+          {menu.map((l) =>
+            l ? (
+              <li key={l.href}>
+                <a href={l.href} className="rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                  {l.label}
+                </a>
+              </li>
+            ) : (
+              <li key="competitions">
+                <CompetitionsMenu links={competitions} />
+              </li>
+            ),
+          )}
         </ul>
 
         <div className="hidden lg:flex items-center gap-3">
@@ -93,13 +104,19 @@ export default function HomeNav() {
       {open && (
         <div id="home-mobile-menu" className="lg:hidden border-t border-white/10 bg-brand-950 px-4 pb-6 pt-2">
           <ul className="space-y-1">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-base font-medium text-blue-50 hover:bg-white/10">
-                  {l.label}
-                </a>
-              </li>
-            ))}
+            {menu.map((l) =>
+              l ? (
+                <li key={l.href}>
+                  <a href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-base font-medium text-blue-50 hover:bg-white/10">
+                    {l.label}
+                  </a>
+                </li>
+              ) : (
+                <li key="competitions">
+                  <MobileCompetitions links={competitions} onNavigate={() => setOpen(false)} />
+                </li>
+              ),
+            )}
           </ul>
           <div className="mt-4 grid gap-3">
             {signedIn ? (
@@ -120,5 +137,139 @@ export default function HomeNav() {
         </div>
       )}
     </header>
+  );
+}
+
+type CompetitionLink = { href: string; label: string; group?: string };
+
+/** Desktop: "Competitions" opens a menu (Escape, a click outside or choosing a link closes it; ↓ / ↑ move through it). */
+function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [open]);
+  const focusItem = (delta: number) => {
+    const items = Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("[data-competitions-item]") ?? []);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement as HTMLAnchorElement);
+    items[(i + delta + items.length) % items.length].focus();
+  };
+  const plain = links.filter((l) => !l.group);
+  const grouped = links.filter((l) => l.group);
+  return (
+    <div
+      ref={ref}
+      className="relative"
+      onBlur={(e) => {
+        if (!ref.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls="home-competitions-menu"
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setOpen(true);
+            setTimeout(() => focusItem(1), 0);
+          }
+        }}
+        className="inline-flex items-center gap-1 rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        data-testid="home-competitions-toggle"
+      >
+        Competitions
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div
+        id="home-competitions-menu"
+        hidden={!open}
+        className="absolute left-1/2 top-full z-50 mt-3 w-64 -translate-x-1/2 rounded-xl bg-white p-2 text-slate-800 shadow-xl ring-1 ring-slate-200"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            focusItem(e.key === "ArrowDown" ? 1 : -1);
+          }
+        }}
+      >
+        <ul>
+          {plain.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} data-competitions-item onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-brand-50 focus:bg-brand-50 focus:outline-none">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {grouped.length > 0 && (
+          <>
+            <p className="mt-1 border-t border-slate-200 px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{grouped[0].group}</p>
+            <ul>
+              {grouped.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} data-competitions-item onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-brand-50 focus:bg-brand-50 focus:outline-none">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Phones and tablets: "Competitions" expands its links inside the menu. */
+function MobileCompetitions({ links, onNavigate }: { links: CompetitionLink[]; onNavigate: () => void }) {
+  const [open, setOpen] = useState(false);
+  const plain = links.filter((l) => !l.group);
+  const grouped = links.filter((l) => l.group);
+  const item = "block rounded-lg px-3 py-3 text-base text-blue-50 hover:bg-white/10";
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="home-mobile-competitions"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-base font-medium text-blue-50 hover:bg-white/10"
+      >
+        Competitions
+        <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div id="home-mobile-competitions" hidden={!open} className="ml-3 border-l border-white/15 pl-2">
+        {plain.map((l) => (
+          <Link key={l.href} href={l.href} onClick={onNavigate} className={item}>
+            {l.label}
+          </Link>
+        ))}
+        {grouped.length > 0 && <p className="px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-blue-200">{grouped[0].group}</p>}
+        {grouped.map((l) => (
+          <Link key={l.href} href={l.href} onClick={onNavigate} className={item}>
+            {l.label}
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
