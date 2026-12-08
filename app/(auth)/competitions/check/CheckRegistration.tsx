@@ -123,6 +123,7 @@ function Checker() {
           onChange={(e) => {
             setCode(e.target.value);
             setCodeError(undefined);
+            setResult(null);   // an answer always belongs to the code shown in the box
           }}
           error={codeError}
           hint="The school's exact 6-digit code. A school that is not in our list is found by the code it registered with."
