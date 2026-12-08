@@ -185,6 +185,17 @@ export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "
 export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camp Invitations" };
 export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
 
+/**
+ * Competitions (2026-12-08): a group in every portal — Registrations and Resources for staff (administrators; Head Coaches
+ * and ROF Staff with the permission), Primary School / Juniors / Seniors for students and teachers. Separately gated
+ * (lib/competitions/rules.ts → visibleCompetitionChildren): the backend feature `competitions` AND a known permission of
+ * a sub-link; the group is hidden when none is left. The group's own page opens its first sub-link.
+ */
+export const ADMIN_COMPETITIONS: NavItem = { href: "/admin/competitions", label: "Competitions" };
+export const MENTOR_COMPETITIONS: NavItem = { href: "/mentor/competitions", label: "Competitions" };
+export const STUDENT_COMPETITIONS: NavItem = { href: "/student/competitions", label: "Competitions" };
+export const TEACHER_COMPETITIONS: NavItem = { href: "/teacher/competitions", label: "Competitions" };
+
 /** The administrators' "Settings" link (platform settings). */
 export const ADMIN_SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", permission: "settings.manage" };
 

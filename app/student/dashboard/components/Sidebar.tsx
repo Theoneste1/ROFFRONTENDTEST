@@ -10,15 +10,17 @@ import {
   FileQuestion,
   Award,
   Users,
-  UserCircle
+  UserCircle,
+  Medal
 } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { STUDENT_ASSIGNMENTS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
+import { STUDENT_ASSIGNMENTS, STUDENT_COMPETITIONS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { answerNavVisible } from "@/lib/test-management/submissions";
+import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 
 interface SidebarProps {
@@ -37,6 +39,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const showResults = resultsNavVisible(detection, knownPermissions, "tests.viewOwnResults");
   // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
   const hidden = useHiddenMenus();
+  // Competitions: Primary School, Juniors, Seniors (the feature AND competitions.resources.view).
+  const competitions = visibleCompetitionChildren("/student", detection, knownPermissions);
 
   // Function to check if link is active
   const isActive = (path: string) => {
@@ -78,6 +82,12 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             // Student public profiles (owner 2026-11-29): find other participants; manage what they see of me.
             { href: STUDENT_FIND_STUDENTS.href, label: STUDENT_FIND_STUDENTS.label, icon: Users, active: isActive(STUDENT_FIND_STUDENTS.href) },
             { href: STUDENT_PUBLIC_PROFILE.href, label: STUDENT_PUBLIC_PROFILE.label, icon: UserCircle, active: isActive(STUDENT_PUBLIC_PROFILE.href) },
+            ...(competitions.length
+              ? [{
+                  href: STUDENT_COMPETITIONS.href, label: STUDENT_COMPETITIONS.label, icon: Medal, active: isActive(STUDENT_COMPETITIONS.href),
+                  children: competitions.map((c) => ({ href: c.href, label: c.label, active: isActive(c.href) })),
+                }]
+              : []),
           ], hidden)}
         />
       </div>

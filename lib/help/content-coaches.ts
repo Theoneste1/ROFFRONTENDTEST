@@ -121,11 +121,22 @@ const coachMarksReports: HelpTopic = {
   tips: ["The old mark is kept as history; every change records who made it, when and why.", "Suspected to Cheat and Coming to Camp can be recorded from the report too."],
 };
 
+/** Competitions (2026-12-08): registrations (Head Coaches and ROF Staff with the permission) and resources. */
+const competitions: HelpTopic = {
+  id: "coach-competitions", paths: ["/mentor/competitions"], title: "Competitions",
+  summary: "Schools registered for the competitions (when you have access) and the competition resources.",
+  steps: [
+    "Registrations: search and filter the schools, open one to see its details and status history.",
+    "Resources: browse by category, or — with resource access — add a resource, preview it, then publish it.",
+  ],
+  tips: ["Student numbers are the schools' estimates.", "Students and teachers see published resources only."],
+};
+
 export const COACH_GUIDE: RoleGuide = {
   role: "COACH",
   audience: "Coaches",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
-  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
+  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, competitions, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
 };
 
 const programme: HelpTopic = {
@@ -190,6 +201,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, marksReports, campInvitations, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, campInvitations, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };

@@ -1,16 +1,17 @@
 'use client';
 
 import { usePathname } from "next/navigation";
-import { Award, FileQuestion, Table2, Users } from "lucide-react";
+import { Award, FileQuestion, Medal, Table2, Users } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { TEACHER_NAV, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { answerNavVisible } from "@/lib/test-management/submissions";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
+import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 
 /** The teacher portal menu (same look as the coach portal; items follow /me/permissions). */
 export default function Sidebar({ isOpen }: { isOpen: boolean }) {
@@ -21,14 +22,17 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
   const { detection } = useBackendCapabilities();
   // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
   const hidden = useHiddenMenus();
+  // Competitions (2026-12-08): the resources of each category (the feature AND competitions.resources.view).
+  const competitions = visibleCompetitionChildren("/teacher", detection, knownPermissions);
   // Results (Phase 4): a backend with `testResults` AND the known tests.viewSchoolResults.
   const items = [
     ...visibleNav(TEACHER_NAV, knownPermissions),
     ...(answerNavVisible(detection, knownPermissions, "tests.submitForStudents") ? [TEACHER_TESTS] : []),
     ...(resultsNavVisible(detection, knownPermissions, "tests.viewSchoolResults") ? [TEACHER_RESULTS] : []),
     ...(customReportsNavVisible(detection, knownPermissions, false) ? [TEACHER_SHARED_REPORTS] : []),
+    ...(competitions.length ? [TEACHER_COMPETITIONS] : []),
   ];
-  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : Users);
+  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : Users);
 
   return (
     <aside
@@ -41,7 +45,10 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
         <SidebarNav
           isOpen={isOpen}
           label="Teacher portal"
-          items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: iconOf(item.href), active: isActive(item.href) }))}
+          items={withoutHidden(items, hidden).map((item) => ({
+            href: item.href, label: item.label, icon: iconOf(item.href), active: isActive(item.href),
+            ...(item.href === TEACHER_COMPETITIONS.href && { children: competitions.map((c) => ({ href: c.href, label: c.label, active: isActive(c.href) })) }),
+          }))}
         />
       </div>
     </aside>

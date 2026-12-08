@@ -195,6 +195,27 @@ export const queryKeys = {
     dashboard: (who: string) => [...queryKeys.tests.all, "dashboard", who] as const,
   },
   /** Backend-wide information (`GET /api/v1`), the same for every user. */
+  /** Competitions (lib/api/competitions.ts): public registration, administration and resources. */
+  competitions: {
+    all: ["competitions"] as const,
+    currentEdition: () => ["competitions", "edition", "current"] as const,
+    banks: () => ["competitions", "banks"] as const,
+    check: (params: object) => ["competitions", "check", params] as const,
+    schoolFacts: (id: string) => ["competitions", "school-facts", id] as const,
+    resources: (filters: object) => ["competitions", "resources", "list", filters] as const,
+    resourceFilters: (category: string) => ["competitions", "resources", "filters", category] as const,
+    publicResources: (filters: object) => ["competitions", "public-resources", "list", filters] as const,
+    publicResourceFilters: (category: string) => ["competitions", "public-resources", "filters", category] as const,
+    admin: {
+      all: ["competitions", "admin"] as const,
+      editions: () => ["competitions", "admin", "editions"] as const,
+      registrations: (filters: object) => ["competitions", "admin", "registrations", "list", filters] as const,
+      stats: (editionId: string) => ["competitions", "admin", "registrations", "stats", editionId] as const,
+      registration: (id: string) => ["competitions", "admin", "registrations", "detail", id] as const,
+      resources: (filters: object) => ["competitions", "admin", "resources", "list", filters] as const,
+      resource: (id: string) => ["competitions", "admin", "resources", "detail", id] as const,
+    },
+  },
   backend: {
     all: ["backend"] as const,
     capabilities: () => [...queryKeys.backend.all, "capabilities"] as const,

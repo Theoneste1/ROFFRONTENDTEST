@@ -332,6 +332,18 @@ export const KNOWN_FEATURES = [
    * Without it: none of these.
    */
   "googleWorkspace",
+  /**
+   * Competitions (2026-12-08): the public school registration (/competitions/register, /competitions/check), its review
+   * (/admin|/mentor/competitions/registrations; competitions.registrations.view / .manage) and the competition resources
+   * (competitions.resources.view / .manage). Without it: no Competitions menu, home-page entry or page content.
+   */
+  "competitions",
+  /**
+   * Public competition resources (owner 2026-12-08): published resources, their filters and their question papers for
+   * anyone without signing in (/competitions/public/resources); marking guides still need a sign-in. Without it: the
+   * home-page resource links ask visitors to sign in (as before).
+   */
+  "competitionPublicResources",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 

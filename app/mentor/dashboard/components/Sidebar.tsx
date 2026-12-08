@@ -14,11 +14,12 @@ import {
     Users,
     Award,
     Gauge,
-    Send
+    Send,
+    Medal
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_COMPETITIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -28,6 +29,7 @@ import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
+import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 
 interface SidebarProps {
     isOpen: boolean;
@@ -46,6 +48,7 @@ const ICONS: Record<string, LucideIcon> = {
     "/mentor/students": Users,
     "/mentor/results": Award,
     "/mentor/camp-invitations": Send,
+    "/mentor/competitions": Medal,
 };
 
 /**
@@ -59,6 +62,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     const { detection } = useBackendCapabilities();
     // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
     const hidden = useHiddenMenus();
+    // Competitions: the backend feature AND a known permission of a sub-link (Head Coaches and ROF Staff; coaches may browse resources).
+    const competitions = visibleCompetitionChildren("/mentor", detection, knownPermissions);
     // Tests: Head Coaches (tests.view) on a backend with `testManagement` (lib/test-management/rules.ts). Marking: coaches
     // (tests.mark) on a backend with `testMarking` (lib/test-management/marking.ts).
     const items = [
@@ -80,6 +85,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         ...(customReportsNavVisible(detection, knownPermissions, false) ? [MENTOR_SHARED_REPORTS] : []),
         // Olympiad Camp Invitations (owner 2026-12-06): ROF Staff and Head Coaches given sending access.
         ...(campInvitationsNavVisible(detection, knownPermissions) ? [MENTOR_CAMP_INVITATIONS] : []),
+        // Competitions (2026-12-08): Registrations and Resources, as a group.
+        ...(competitions.length ? [MENTOR_COMPETITIONS] : []),
     ];
 
     // Function to check if link is active
@@ -106,7 +113,10 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                 <SidebarNav
                     isOpen={isOpen}
                     label="Coach portal"
-                    items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+                    items={withoutHidden(items, hidden).map((item) => ({
+                        href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href),
+                        ...(item.href === MENTOR_COMPETITIONS.href && { children: competitions.map((c) => ({ href: c.href, label: c.label, active: isActive(c.href) })) }),
+                    }))}
                 />
             </div>
 
