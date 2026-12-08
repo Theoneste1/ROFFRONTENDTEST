@@ -34,6 +34,9 @@ export type Permission =
   | "divisions.manage" | "courses.manage" | "mentorAssignments.manage"
   | "mentorRequests.decide" | "settings.manage" | "email.bulkSend"
   | "audit.view" | "activity.view"
+  // Competitions (capability competitions, 2026-12-08): school registrations and competition resources.
+  | "competitions.registrations.view" | "competitions.registrations.manage"
+  | "competitions.resources.view" | "competitions.resources.manage"
   // Phase 1 names (backend develop, src/auth/permissions.ts). The production backend never
   // returns them; for ADMIN / MENTOR / STUDENT the backend keeps the original lists above.
   | "reports.view" | "students.viewScoped" | "users.view"

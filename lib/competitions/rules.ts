@@ -1,0 +1,179 @@
+/**
+ * Competitions (capability `competitions`, contract v1 2026-12-08): labels, URL slugs, and who sees what. Pure; tested in
+ * tests/competitions-rules.test.mjs. The backend decides everything; these only choose what to offer.
+ *
+ * Gating (amendment F): the backend feature AND a known permission, like the other separately gated menus. Without the
+ * feature (today's production backend) nothing of Competitions is shown anywhere — menus, home-page entry or content.
+ */
+import { hasFeature, type BackendDetection } from "../api/capabilities";
+import { canSeeNavItem, type NavItem } from "../auth/navigation";
+import type {
+  CompetitionCategory, CompetitionContactRole, CompetitionRegistrationStatus, CompetitionResourceStatus, CompetitionResourceType,
+  CompetitionSchoolType, CompetitionSubject, RegistrationFlag,
+} from "../api/competitions";
+
+export const REGISTRATIONS_VIEW = "competitions.registrations.view";
+export const REGISTRATIONS_MANAGE = "competitions.registrations.manage";
+export const RESOURCES_VIEW = "competitions.resources.view";
+export const RESOURCES_MANAGE = "competitions.resources.manage";
+
+/** Whether the backend has the Competitions module (definite NEW answer listing `competitions`). */
+export function competitionsSupported(detection: BackendDetection | null | undefined): boolean {
+  return hasFeature(detection, "competitions");
+}
+
+// ─── Categories and URL slugs ───────────────────────────────────────────────
+
+export const CATEGORIES: readonly CompetitionCategory[] = ["PRIMARY", "JUNIOR", "SENIOR"];
+export const CATEGORY_LABEL: Readonly<Record<CompetitionCategory, string>> = { PRIMARY: "Primary School", JUNIOR: "Juniors", SENIOR: "Seniors" };
+export const CATEGORY_SLUG: Readonly<Record<CompetitionCategory, CategorySlug>> = { PRIMARY: "primary", JUNIOR: "juniors", SENIOR: "seniors" };
+export type CategorySlug = "primary" | "juniors" | "seniors";
+export const CATEGORY_SLUGS: readonly CategorySlug[] = ["primary", "juniors", "seniors"];
+
+/** "juniors" → JUNIOR; anything else → null (case-insensitive, surrounding spaces ignored). */
+export function categoryFromSlug(slug: string | null | undefined): CompetitionCategory | null {
+  const s = (slug ?? "").trim().toLowerCase();
+  return CATEGORIES.find((c) => CATEGORY_SLUG[c] === s) ?? null;
+}
+
+export function slugOf(category: CompetitionCategory): CategorySlug {
+  return CATEGORY_SLUG[category];
+}
+
+// ─── Labels ─────────────────────────────────────────────────────────────────
+
+export const SUBJECTS: readonly CompetitionSubject[] = ["MATHEMATICS", "PHYSICS", "COMPUTING"];
+export const SUBJECT_LABEL: Readonly<Record<CompetitionSubject, string>> = { MATHEMATICS: "Mathematics", PHYSICS: "Physics", COMPUTING: "Computing" };
+
+export const RESOURCE_TYPES: readonly CompetitionResourceType[] = ["MODEL_QUESTIONS", "PAST_PAPER", "OTHER"];
+export const RESOURCE_TYPE_LABEL: Readonly<Record<CompetitionResourceType, string>> = {
+  MODEL_QUESTIONS: "Model Questions",
+  PAST_PAPER: "Past Paper",
+  OTHER: "Other Competition Resources",
+};
+
+export const RESOURCE_STATUS_LABEL: Readonly<Record<CompetitionResourceStatus, string>> = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
+
+export const REGISTRATION_STATUSES: readonly CompetitionRegistrationStatus[] = ["SUBMITTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "APPROVED", "REJECTED", "WITHDRAWN"];
+export const REGISTRATION_STATUS_LABEL: Readonly<Record<CompetitionRegistrationStatus, string>> = {
+  SUBMITTED: "Submitted",
+  UNDER_REVIEW: "Under review",
+  NEEDS_CORRECTION: "Needs correction",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+  WITHDRAWN: "Withdrawn",
+};
+export const REGISTRATION_STATUS_BADGE: Readonly<Record<CompetitionRegistrationStatus, string>> = {
+  SUBMITTED: "bg-blue-50 text-blue-700",
+  UNDER_REVIEW: "bg-amber-50 text-amber-700",
+  NEEDS_CORRECTION: "bg-orange-50 text-orange-700",
+  APPROVED: "bg-emerald-50 text-emerald-700",
+  REJECTED: "bg-red-50 text-red-700",
+  WITHDRAWN: "bg-gray-100 text-gray-600",
+};
+
+/** A status change needs a reason (3–500 characters), except to Under review or Approved where it is optional. */
+export function statusReasonRequired(toStatus: CompetitionRegistrationStatus): boolean {
+  return toStatus !== "UNDER_REVIEW" && toStatus !== "APPROVED";
+}
+
+export const CONTACT_ROLES: readonly CompetitionContactRole[] = ["TEACHER", "HEAD_TEACHER", "DEPUTY_HEAD_TEACHER", "DIRECTOR_OF_STUDIES", "OTHER"];
+export const CONTACT_ROLE_LABEL: Readonly<Record<CompetitionContactRole, string>> = {
+  TEACHER: "Teacher",
+  HEAD_TEACHER: "Head teacher",
+  DEPUTY_HEAD_TEACHER: "Deputy head teacher",
+  DIRECTOR_OF_STUDIES: "Director of studies",
+  OTHER: "Other",
+};
+
+export const SCHOOL_TYPES: readonly CompetitionSchoolType[] = ["PUBLIC", "GOVERNMENT_AIDED", "PRIVATE"];
+export const SCHOOL_TYPE_LABEL: Readonly<Record<CompetitionSchoolType, string>> = { PUBLIC: "Public", GOVERNMENT_AIDED: "Government-aided", PRIVATE: "Private" };
+
+export const FLAG_LABEL: Readonly<Record<RegistrationFlag, string>> = {
+  SCHOOL_NOT_LISTED: "School not listed",
+  LEVEL_MISMATCH: "Level mismatch",
+  SAME_PERSON_CONTACTS: "Same person contacts",
+};
+
+/** Amendment B: student numbers are estimates, and are labelled so everywhere. */
+export const COUNT_FIELDS = ["primaryP5P6", "juniorS1S3", "seniorS4S5"] as const;
+export type CountField = (typeof COUNT_FIELDS)[number];
+export const COUNT_LABEL: Readonly<Record<CountField, string>> = {
+  primaryP5P6: "Estimated students in P5–P6",
+  juniorS1S3: "Estimated students in S1–S3",
+  seniorS4S5: "Estimated students in S4–S5",
+};
+export const COUNT_SHORT: Readonly<Record<CountField, string>> = { primaryP5P6: "P5–P6", juniorS1S3: "S1–S3", seniorS4S5: "S4–S5" };
+export const COUNTS_TITLE = "Estimated number of students";
+export const COUNTS_HELP = "An estimate is fine — you can tell us the final number later";
+
+// ─── Navigation ─────────────────────────────────────────────────────────────
+
+export type CompetitionPortal = "/admin" | "/mentor" | "/student" | "/teacher";
+
+/** The group's sub-links per portal, each with the permission it needs (shown only with the feature and that permission). */
+export function competitionChildren(portal: CompetitionPortal): (NavItem & { manage?: string })[] {
+  if (portal === "/admin" || portal === "/mentor") {
+    return [
+      { href: `${portal}/competitions/registrations`, label: "Registrations", permission: REGISTRATIONS_VIEW, manage: REGISTRATIONS_MANAGE },
+      { href: `${portal}/competitions/resources`, label: "Resources", permission: RESOURCES_VIEW, manage: RESOURCES_MANAGE },
+    ];
+  }
+  return CATEGORIES.map((c) => ({ href: `${portal}/competitions/resources/${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], permission: RESOURCES_VIEW }));
+}
+
+/**
+ * The sub-links a person sees: none without the backend feature or while permissions are unknown; otherwise those whose
+ * permission (or, for staff, the matching manage permission) is held. An empty list hides the whole group.
+ */
+export function visibleCompetitionChildren(
+  portal: CompetitionPortal,
+  detection: BackendDetection | null | undefined,
+  permissions: ReadonlySet<string> | null,
+): NavItem[] {
+  if (!competitionsSupported(detection) || !permissions) return [];
+  return competitionChildren(portal)
+    .filter((c) => canSeeNavItem(c, permissions) || (!!c.manage && permissions.has(c.manage)))
+    .map(({ href, label, permission }) => ({ href, label, permission }));
+}
+
+/** The home-page menu (public): the same for everyone, shown only on a backend with the feature. */
+export function homeCompetitionLinks(detection: BackendDetection | null | undefined): { href: string; label: string; group?: string }[] {
+  if (!competitionsSupported(detection)) return [];
+  return [
+    { href: "/competitions/register", label: "Register your school" },
+    { href: "/competitions/check", label: "Check registration" },
+    ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: "Resources (sign in required)" })),
+  ];
+}
+
+/**
+ * Where /competitions/resources?category=… sends a visitor: a signed-in person to their portal's resources of that
+ * category; anyone else to sign in, then back here. An unknown category means Primary School.
+ */
+export function resourcesDestination(role: string | null | undefined, portal: string | null, slug: string | null | undefined): string {
+  const category = categoryFromSlug(slug) ?? "PRIMARY";
+  const s = CATEGORY_SLUG[category];
+  if (!role || !portal) return `/login?next=${encodeURIComponent(`/competitions/resources?category=${s}`)}`;
+  if (portal === "/student" || portal === "/teacher") return `${portal}/competitions/resources/${s}`;
+  if (portal === "/mentor" || portal === "/admin") return `${portal}/competitions/resources?category=${s}`;
+  return portal;
+}
+
+// ─── Dates ──────────────────────────────────────────────────────────────────
+
+/** "8 December 2026" (Kigali time). */
+export function formatDay(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" });
+}
+
+/** "8 December 2026, 14:05" (Kigali time). */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" });
+}

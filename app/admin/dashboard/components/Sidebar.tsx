@@ -26,11 +26,12 @@ import {
   Database,
   Gauge,
   Send,
-  Settings
+  Settings,
+  Medal
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_CAMP_INVITATIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
@@ -41,6 +42,7 @@ import { teacherApplicationsNavVisible } from "@/lib/admin/teacher-applications"
 import { notificationDeliveriesNavVisible } from "@/lib/admin/notification-deliveries";
 import { formsNavVisible } from "@/lib/admin/form-availability";
 import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
+import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
@@ -72,6 +74,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/marking-overview": Gauge,
   "/admin/registration-data": Database,
   "/admin/camp-invitations": Send,
+  "/admin/competitions": Medal,
   "/admin/settings": Settings,
 };
 
@@ -87,6 +90,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const { detection } = useBackendCapabilities();
   // Sidebar Menu Management (owner 2026-12-06): menus an administrator hid for this role leave the sidebar only.
   const hidden = useHiddenMenus();
+  // Competitions: the backend feature AND a known permission of a sub-link (lib/competitions/rules.ts).
+  const competitions = visibleCompetitionChildren("/admin", detection, knownPermissions);
   // Teacher applications: only with the backend feature AND the (known) users.manageTeachers.
   const items = [
     ...visibleNav(ADMIN_NAV, knownPermissions),
@@ -115,6 +120,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(studentRequestsNavVisible(detection, role) ? [ADMIN_STUDENT_REQUESTS] : []),
     // Olympiad Camp Invitations (owner 2026-12-06): those who manage the template or send invitations.
     ...(campInvitationsNavVisible(detection, knownPermissions) ? [ADMIN_CAMP_INVITATIONS] : []),
+    // Competitions (2026-12-08): Registrations and Resources, as a group.
+    ...(competitions.length ? [ADMIN_COMPETITIONS] : []),
     // Platform settings (settings.manage). Help, the user's own settings and Sign Out are in the profile menu (top right).
     ...(canSeeNavItem(ADMIN_SETTINGS, knownPermissions) ? [{ ...ADMIN_SETTINGS, label: "Platform settings" }] : []),
   ];
@@ -143,7 +150,10 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         <SidebarNav
           isOpen={isOpen}
           label="Administration"
-          items={withoutHidden(items, hidden).map((item) => ({ href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href) }))}
+          items={withoutHidden(items, hidden).map((item) => ({
+            href: item.href, label: item.label, icon: ICONS[item.href] ?? LayoutGrid, active: isActive(item.href),
+            ...(item.href === ADMIN_COMPETITIONS.href && { children: competitions.map((c) => ({ href: c.href, label: c.label, active: isActive(c.href) })) }),
+          }))}
         />
       </div>
 

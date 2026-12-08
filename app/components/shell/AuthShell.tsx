@@ -30,6 +30,8 @@ const WELCOME: Record<string, Welcome> = {
   "/register": { title: "Join our learning community", text: "Create your free account to access lessons, resources and Olympiad practice." },
   "/register/teacher": { title: "Teach with ROF", text: "Help your students prepare for the Olympiads with ROF lessons, resources and coaches." },
   "/apply": { title: "Grow the next Olympians", text: "Mentor ROF students as a coach, or connect your school as a teacher." },
+  "/competitions/register": { title: "ROF Competitions", text: "Register your school for the Mathematics, Physics and Computing competitions." },
+  "/competitions/check": { title: "ROF Competitions", text: "Check whether your school is already registered for the competitions." },
 };
 const DEFAULT_WELCOME: Welcome = { title: "Rwanda Olympiad Foundation", text: "The learning platform for Rwanda's young problem-solvers." };
 
@@ -43,7 +45,7 @@ const BRAND_CONTROLS = [
 ].join(" ");
 
 /** The registration forms: long, two columns on wider windows (a wider card). */
-const WIDE = new Set(["/register", "/register/teacher", "/apply"]);
+const WIDE = new Set(["/register", "/register/teacher", "/apply", "/competitions/register", "/competitions/check"]);
 
 const HIGHLIGHTS = [
   { icon: BookOpenCheck, text: "Lessons, resources and assignments from ROF coaches" },

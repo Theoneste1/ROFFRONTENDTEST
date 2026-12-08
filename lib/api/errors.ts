@@ -25,7 +25,8 @@ export class ApiError extends Error {
       status,
       body?.code ?? (status === 0 ? "NETWORK_ERROR" : "ERROR"),
       body?.message ?? fallback,
-      body?.details,
+      // `details`; or (Competitions contract) field errors under `errors`, or a 409's top-level `submittedAt` / `registrationState`.
+      body?.details ?? extraDetails(body),
       body?.requestId,
     );
   }
@@ -45,6 +46,15 @@ export class UserFacingError extends Error {
     super(message);
     this.name = "UserFacingError";
   }
+}
+
+/** An error body without `details`: its `errors`, or the Competitions answers' extra fields; else undefined. */
+function extraDetails(body: Partial<ApiErrorBody> | null): unknown {
+  if (!body || typeof body !== "object") return undefined;
+  const rec = body as Record<string, unknown>;
+  if (rec.errors !== undefined) return rec.errors;
+  const extra = Object.fromEntries(Object.entries(rec).filter(([k]) => k === "submittedAt" || k === "registrationState"));
+  return Object.keys(extra).length ? extra : undefined;
 }
 
 export function isApiError(e: unknown): e is ApiError {
