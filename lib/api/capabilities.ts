@@ -338,6 +338,12 @@ export const KNOWN_FEATURES = [
    * (competitions.resources.view / .manage). Without it: no Competitions menu, home-page entry or page content.
    */
   "competitions",
+  /**
+   * Public competition resources (owner 2026-12-08): published resources, their filters and their question papers for
+   * anyone without signing in (/competitions/public/resources); marking guides still need a sign-in. Without it: the
+   * home-page resource links ask visitors to sign in (as before).
+   */
+  "competitionPublicResources",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 

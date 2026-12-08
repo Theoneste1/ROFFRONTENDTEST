@@ -5,38 +5,54 @@
  * of one category (Primary School / Juniors / Seniors), filtered by subject, year, type and a search, grouped by
  * subject then year. Each card: title, type, year, edition (amendment C), description, and the Question paper and
  * Marking guide downloads ("No marking guide" when there is none). The backend returns published resources only.
+ * source "public" (owner 2026-12-08): the same library for anyone without signing in (public endpoints, no token).
  */
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Download, FileText } from "lucide-react";
-import { competitionResourcesApi, type CompetitionCategory, type CompetitionResource } from "@/lib/api/competitions";
+import { ChevronRight, Download, FileText, Lock } from "lucide-react";
+import { competitionPublicResourcesApi, competitionResourcesApi, type CompetitionCategory, type PublicCompetitionResource } from "@/lib/api/competitions";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { usePublishedResources, useResourceFilterOptions } from "@/lib/queries/competitions";
-import { CATEGORIES, CATEGORY_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL } from "@/lib/competitions/rules";
+import { usePublicResourceFilterOptions, usePublicResources, usePublishedResources, useResourceFilterOptions } from "@/lib/queries/competitions";
+import { CATEGORIES, CATEGORY_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL, signInForResources } from "@/lib/competitions/rules";
 import { groupResources } from "@/lib/competitions/resources";
 import { EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
 import { SearchInput } from "@/app/admin/components/adminUi";
 
 const LIMIT = 50;
+/** Owner 2026-12-08: the library opens on Mathematics; Physics, Computing or All are one choice away. */
+export const DEFAULT_SUBJECT = "MATHEMATICS";
 
-export default function CompetitionResourceLibrary({ category, hrefFor }: { category: CompetitionCategory; hrefFor: (c: CompetitionCategory) => string }) {
-  const [subject, setSubject] = useState("");
+type Source = "signed-in" | "public";
+
+export default function CompetitionResourceLibrary({
+  category, hrefFor, source = "signed-in",
+}: { category: CompetitionCategory; hrefFor: (c: CompetitionCategory) => string; source?: Source }) {
+  const pub = source === "public";
+  const [subject, setSubject] = useState<string>(DEFAULT_SUBJECT);
   const [year, setYear] = useState("");
   const [type, setType] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const options = useResourceFilterOptions(category, true);
-  const list = usePublishedResources({ category, subject, type, academicYear: year, q, page, limit: LIMIT }, true);
+  const filters = { category, subject, type, academicYear: year, q, page, limit: LIMIT };
+  // Both hooks are always called (hook order); only the one for this source fetches.
+  const signedInOptions = useResourceFilterOptions(category, !pub);
+  const publicOptions = usePublicResourceFilterOptions(category, pub);
+  const signedInList = usePublishedResources(filters, !pub);
+  const publicList = usePublicResources(filters, pub);
+  const options = pub ? publicOptions : signedInOptions;
+  const list = pub ? publicList : signedInList;
   const set = (fn: (v: string) => void) => (v: string) => {
     fn(v);
     setPage(1);
   };
-  const subjects = options.data?.subjects?.length ? options.data.subjects : SUBJECTS;
+  // Every subject is always offered (the default, Mathematics, too, even before it has a published resource).
+  const subjects = SUBJECTS;
   const types = options.data?.types?.length ? options.data.types : RESOURCE_TYPES;
   const years = options.data?.years ?? [];
-  const filtered = !!(subject || year || type || q);
+  const filtered = !!(year || type || q || (subject && subject !== DEFAULT_SUBJECT));
+  const onlyDefault = !filtered && subject === DEFAULT_SUBJECT;
   const items = list.data?.data ?? [];
 
   return (
@@ -82,8 +98,8 @@ export default function CompetitionResourceLibrary({ category, hrefFor }: { cate
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-gray-200 bg-white">
             <EmptyState
-              title={filtered ? "No resource matches these filters" : `No ${CATEGORY_LABEL[category]} resources yet`}
-              description={filtered ? "Clear a filter or try another search." : "Resources appear here as soon as ROF publishes them."}
+              title={filtered ? "No resource matches these filters" : onlyDefault ? `No ${SUBJECT_LABEL[DEFAULT_SUBJECT]} resources for ${CATEGORY_LABEL[category]} yet` : `No ${CATEGORY_LABEL[category]} resources yet`}
+              description={filtered ? "Clear a filter or try another search." : onlyDefault ? "Choose another subject above, or check again soon." : "Resources appear here as soon as ROF publishes them."}
             />
           </div>
         ) : (
@@ -97,7 +113,7 @@ export default function CompetitionResourceLibrary({ category, hrefFor }: { cate
                     <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                       {y.items.map((r) => (
                         <li key={r.id}>
-                          <ResourceCard resource={r} />
+                          <ResourceCard resource={r} source={source} />
                         </li>
                       ))}
                     </ul>
@@ -133,7 +149,8 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   );
 }
 
-function ResourceCard({ resource: r }: { resource: CompetitionResource }) {
+function ResourceCard({ resource: r, source }: { resource: PublicCompetitionResource; source: Source }) {
+  const papers = source === "public" ? competitionPublicResourcesApi : competitionResourcesApi;
   return (
     <article className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" data-testid="competition-resource-card">
       <div className="flex flex-wrap items-center gap-2">
@@ -144,8 +161,18 @@ function ResourceCard({ resource: r }: { resource: CompetitionResource }) {
       <h4 className="mt-2 text-base font-bold text-gray-900 break-words">{r.title}</h4>
       {r.description && <p className="mt-1 text-sm text-gray-600 whitespace-pre-line break-words">{r.description}</p>}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        <DownloadButton label="Question paper" fetchFile={() => competitionResourcesApi.questionPaper(r.id)} fallbackName={r.questionPaper?.name} />
-        {r.markingGuide ? (
+        <DownloadButton label="Question paper" fetchFile={() => papers.questionPaper(r.id)} fallbackName={r.questionPaper?.name} />
+        {r.markingGuide && source === "public" ? (
+          // Owner 2026-12-08: marking guides are shown, but downloading one needs a sign-in.
+          <Link
+            href={signInForResources(r.category)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand px-3 text-sm font-semibold text-brand hover:bg-brand-50"
+            data-testid="marking-guide-sign-in"
+          >
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            Sign in for marking guide
+          </Link>
+        ) : r.markingGuide ? (
           <DownloadButton label="Marking guide" fetchFile={() => competitionResourcesApi.markingGuide(r.id)} fallbackName={r.markingGuide.name} />
         ) : (
           <span className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm text-gray-500">No marking guide</span>
@@ -155,7 +182,7 @@ function ResourceCard({ resource: r }: { resource: CompetitionResource }) {
   );
 }
 
-/** A protected download (the bearer token is needed, so a button, not a link). */
+/** A download through the API (signed in: the bearer token is needed, so a button, not a link). */
 export function DownloadButton({ label, fetchFile, fallbackName, variant = "primary" }: { label: string; fetchFile: () => Promise<DownloadedFile>; fallbackName?: string; variant?: "primary" | "secondary" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

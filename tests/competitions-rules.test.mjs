@@ -7,7 +7,7 @@ import { SIDEBAR_CATALOGUE, effectiveHidden, withoutHidden } from "../lib/naviga
 import { postLoginPath } from "../lib/auth/roles.ts";
 import {
   CATEGORY_LABEL, CATEGORY_SLUG, COUNT_LABEL, COUNTS_HELP, COUNTS_TITLE, RESOURCES_MANAGE, RESOURCES_VIEW, REGISTRATIONS_MANAGE, REGISTRATIONS_VIEW,
-  RESOURCE_TYPE_LABEL, categoryFromSlug, competitionsSupported, homeCompetitionLinks, resourcesDestination, slugOf, statusReasonRequired,
+  RESOURCE_TYPE_LABEL, categoryFromSlug, competitionsSupported, homeCompetitionLinks, publicResourcesSupported, resourcesDestination, signInForResources, slugOf, statusReasonRequired,
   visibleCompetitionChildren,
 } from "../lib/competitions/rules.ts";
 
@@ -64,13 +64,18 @@ test("Sidebar Menu Management: the Competitions group is in every catalogue and 
   }
 });
 
-test("home menu: Register, Check, then the three resources (sign in required), in that order", () => {
-  assert.deepEqual(homeCompetitionLinks(NEW), [
+test("home menu: Register, Check, then the three resources, in that order (sign in required until the backend has the public library)", () => {
+  const groups = (d) => homeCompetitionLinks(d).map((l) => l.group ?? null);
+  assert.deepEqual(groups(NEW), [null, null, "Resources (sign in required)", "Resources (sign in required)", "Resources (sign in required)"]);
+  const PUBLIC = { ...NEW, features: [...NEW.features, "competitionPublicResources"] };
+  assert.equal(publicResourcesSupported(NEW), false);
+  assert.equal(publicResourcesSupported(PUBLIC), true);
+  assert.deepEqual(homeCompetitionLinks(PUBLIC), [
     { href: "/competitions/register", label: "Register your school" },
     { href: "/competitions/check", label: "Check registration" },
-    { href: "/competitions/resources?category=primary", label: "Primary School", group: "Resources (sign in required)" },
-    { href: "/competitions/resources?category=juniors", label: "Juniors", group: "Resources (sign in required)" },
-    { href: "/competitions/resources?category=seniors", label: "Seniors", group: "Resources (sign in required)" },
+    { href: "/competitions/resources?category=primary", label: "Primary School", group: "Resources" },
+    { href: "/competitions/resources?category=juniors", label: "Juniors", group: "Resources" },
+    { href: "/competitions/resources?category=seniors", label: "Seniors", group: "Resources" },
   ]);
 });
 
@@ -89,12 +94,16 @@ test("student numbers are labelled as estimates (amendment B)", () => {
   assert.deepEqual(Object.values(COUNT_LABEL), ["Estimated students in P5–P6", "Estimated students in S1–S3", "Estimated students in S4–S5"]);
 });
 
-test("/competitions/resources: signed in → the portal's page of that category; otherwise sign in, then back", () => {
+test("/competitions/resources: signed in → the portal's page of that category; signed out → the public library, or sign in, then back", () => {
   assert.equal(resourcesDestination("STUDENT", "/student", "juniors"), "/student/competitions/resources/juniors");
   assert.equal(resourcesDestination("TEACHER", "/teacher", "seniors"), "/teacher/competitions/resources/seniors");
   assert.equal(resourcesDestination("HEAD_COACH", "/mentor", "primary"), "/mentor/competitions/resources?category=primary");
   assert.equal(resourcesDestination("ADMIN", "/admin", "nonsense"), "/admin/competitions/resources?category=primary");
-  assert.equal(resourcesDestination(null, null, "juniors"), "/login?next=%2Fcompetitions%2Fresources%3Fcategory%3Djuniors");
+  assert.equal(resourcesDestination(null, null, "juniors", true), "/competitions/resources/juniors");   // signed out: the public library (owner 2026-12-08)
+  assert.equal(resourcesDestination(null, null, "nonsense", true), "/competitions/resources/primary");
+  assert.equal(resourcesDestination(null, null, "juniors"), "/login?next=%2Fcompetitions%2Fresources%3Fcategory%3Djuniors");   // a backend without it: sign in
+  assert.equal(resourcesDestination("STUDENT", "/student", "juniors", true), "/student/competitions/resources/juniors");   // signed in: unchanged
+  assert.equal(signInForResources("SENIOR"), "/login?next=%2Fcompetitions%2Fresources%3Fcategory%3Dseniors");
   // After signing in, that link is honoured (it then sends the person to their own portal).
   assert.equal(postLoginPath("STUDENT", "/competitions/resources?category=juniors"), "/competitions/resources?category=juniors");
   assert.equal(postLoginPath("STUDENT", "/competitions/register"), "/student/dashboard");

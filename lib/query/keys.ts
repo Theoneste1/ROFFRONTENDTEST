@@ -204,6 +204,8 @@ export const queryKeys = {
     schoolFacts: (id: string) => ["competitions", "school-facts", id] as const,
     resources: (filters: object) => ["competitions", "resources", "list", filters] as const,
     resourceFilters: (category: string) => ["competitions", "resources", "filters", category] as const,
+    publicResources: (filters: object) => ["competitions", "public-resources", "list", filters] as const,
+    publicResourceFilters: (category: string) => ["competitions", "public-resources", "filters", category] as const,
     admin: {
       all: ["competitions", "admin"] as const,
       editions: () => ["competitions", "admin", "editions"] as const,
