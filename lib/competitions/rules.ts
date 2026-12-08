@@ -109,11 +109,11 @@ export const FLAG_LABEL: Readonly<Record<RegistrationFlag, string>> = {
 export const COUNT_FIELDS = ["primaryP5P6", "juniorS1S3", "seniorS4S5"] as const;
 export type CountField = (typeof COUNT_FIELDS)[number];
 export const COUNT_LABEL: Readonly<Record<CountField, string>> = {
-  primaryP5P6: "Estimated students in P5–P6",
+  primaryP5P6: "Estimated students in P4–P6",
   juniorS1S3: "Estimated students in S1–S3",
   seniorS4S5: "Estimated students in S4–S5",
 };
-export const COUNT_SHORT: Readonly<Record<CountField, string>> = { primaryP5P6: "P5–P6", juniorS1S3: "S1–S3", seniorS4S5: "S4–S5" };
+export const COUNT_SHORT: Readonly<Record<CountField, string>> = { primaryP5P6: "P4–P6", juniorS1S3: "S1–S3", seniorS4S5: "S4–S5" };
 export const COUNTS_TITLE = "Estimated number of students";
 export const COUNTS_HELP = "An estimate is fine — you can tell us the final number later";
 

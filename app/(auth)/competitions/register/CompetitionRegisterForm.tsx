@@ -25,8 +25,7 @@ import {
   competitionsSupported, formatDay,
 } from "@/lib/competitions/rules";
 import {
-  COUNT_SHORT, MAX_TEXT, SECTIONS, buildRegistration, cleanCode, countsOf, editionNotice, emptyDraft, fieldErrorsFromDetails, levelWarnings,
-  newIdempotencyKey, validateRegistration, type FieldErrors, type RegistrationDraft, type SectionId,
+  COUNT_SHORT, MAX_TEXT, SECTIONS, buildRegistration, cleanCode, countsOf, editionNotice, emptyDraft, fieldErrorsFromDetails,   newIdempotencyKey, validateRegistration, type FieldErrors, type RegistrationDraft, type SectionId,
 } from "@/lib/competitions/registration";
 import { checkUrlAfterRegistration, saveJustRegistered } from "@/lib/competitions/just-registered";
 import type { Place } from "@/lib/schools/school-cascade";
@@ -142,7 +141,6 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
   const inDirectory =
     current?.status === "done" && draft.school.mode === "notListed" && !current.result?.registered && current.result?.school?.id ? current.result.school : null;
   if (inDirectory) errors["school.notListed.code"] = `This code belongs to ${inDirectory.name}${inDirectory.district ? ` in ${inDirectory.district}` : ""}. Choose it from the list instead.`;
-  const warnings = draft.school.mode === "listed" && facts?.schoolId === draft.school.schoolId ? levelWarnings(facts.levels, draft.studentCounts) : {};
 
   const touch = (path: string) => setTouched((t) => (t.has(path) ? t : new Set(t).add(path)));
   /** Change part of the draft; the server's answers about that part are cleared. */
@@ -531,7 +529,6 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
                 aria-invalid={errors[`studentCounts.${f}`] || errors.studentCounts ? true : undefined}
                 maxLength={5}
               />
-              {warnings[f] && !errors[`studentCounts.${f}`] && <p className="mt-1.5 text-xs font-medium text-amber-700" role="status">{warnings[f]}</p>}
             </div>
           ))}
           {errors.studentCounts && (

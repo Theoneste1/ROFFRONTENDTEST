@@ -1,6 +1,10 @@
 "use client";
 
-/** Edition settings (competitions.registrations.manage): create or edit an edition — year, name, status, dates (Kigali time), closed message. */
+/**
+ * Edition settings (competitions.registrations.manage): create or edit an edition — year, name, status, dates (Kigali
+ * time), closed message; the competition date and the information for schools (owner 2026-12-08, both in the
+ * confirmation e-mail).
+ */
 import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import type { Edition } from "@/lib/api/competitions";
@@ -17,9 +21,11 @@ const input = "w-full min-h-10 rounded-lg border bg-white px-3 py-2 text-sm text
 function draftOf(e: Edition | null): EditionDraft {
   if (!e) {
     const y = new Date().getFullYear() + 1;
-    return { year: String(y), name: `ROF Competitions ${y}`, status: "DRAFT", opensAt: "", closesAt: "", closedMessage: "" };
+    return { year: String(y), name: `ROF Competitions ${y}`, status: "DRAFT", opensAt: "", closesAt: "", closedMessage: "", competitionAt: "", schoolInformation: "" };
   }
-  return { year: String(e.year), name: e.name, status: e.status, opensAt: toKigaliInput(e.registrationOpensAt), closesAt: toKigaliInput(e.registrationClosesAt), closedMessage: e.closedMessage ?? "" };
+  return { year: String(e.year), name: e.name, status: e.status, opensAt: toKigaliInput(e.registrationOpensAt), closesAt: toKigaliInput(e.registrationClosesAt), closedMessage: e.closedMessage ?? "",
+    competitionAt: e.competitionDate ? toKigaliInput(e.competitionDate) : "", schoolInformation: e.schoolInformation ?? "",
+  };
 }
 
 export default function EditionSettings({ editions, onClose }: { editions: Edition[]; onClose: () => void }) {
@@ -121,6 +127,18 @@ function EditionForm({ edition, onCancel, onSaved }: { edition: Edition | null; 
           Message shown when registration is closed (optional)
           <textarea className={cls("closedMessage")} rows={3} value={d.closedMessage} onChange={field("closedMessage")} maxLength={1100} />
           {err("closedMessage")}
+        </label>
+        <label className="block text-xs font-semibold text-gray-600">
+          Competition date (Kigali time, optional)
+          <input type="datetime-local" className={cls("competitionAt")} value={d.competitionAt} onChange={field("competitionAt")} aria-invalid={!!errors.competitionAt || undefined} />
+          {err("competitionAt")}
+          <span className="mt-1 block font-normal text-gray-500">The confirmation e-mail gives this date and says the tests are e-mailed 2 days before.</span>
+        </label>
+        <label className="block text-xs font-semibold text-gray-600 sm:col-span-2">
+          Information for registered schools (optional)
+          <textarea className={cls("schoolInformation")} rows={5} value={d.schoolInformation} onChange={field("schoolInformation")} maxLength={4100} placeholder="Venue, timetable, rules, who to contact…" />
+          {err("schoolInformation")}
+          <span className="mt-1 block font-normal text-gray-500">Included in every confirmation e-mail, with the links to the competition resources.</span>
         </label>
       </div>
       <p className="text-xs text-gray-600">Registration accepts schools only while the edition is Open and between these dates.</p>

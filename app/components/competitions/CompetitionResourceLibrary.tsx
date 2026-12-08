@@ -4,13 +4,15 @@
  * The competition resources library (students, teachers; coaches and staff who only browse): the published resources
  * of one category (Primary School / Juniors / Seniors), filtered by subject, year, type and a search, grouped by
  * subject then year. Each card: title, type, year, edition (amendment C), description, and the Question paper and
- * Marking guide downloads ("No marking guide" when there is none). The backend returns published resources only.
+ * Marking guide ("No marking guide" when there is none): each OPENS in the LMS viewer (owner 2026-12-08: read without
+ * downloading), with a separate Download button. The backend returns published resources only.
  * source "public" (owner 2026-12-08): the same library for anyone without signing in (public endpoints, no token).
  */
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Download, FileText, Lock } from "lucide-react";
-import { competitionPublicResourcesApi, competitionResourcesApi, type CompetitionCategory, type PublicCompetitionResource } from "@/lib/api/competitions";
+import DocumentViewer from "@/app/components/ui/DocumentViewer";
+import { competitionPublicResourcesApi, competitionResourcesApi, type CompetitionCategory, type FileInfo, type PublicCompetitionResource } from "@/lib/api/competitions";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { usePublicResourceFilterOptions, usePublicResources, usePublishedResources, useResourceFilterOptions } from "@/lib/queries/competitions";
@@ -161,7 +163,7 @@ function ResourceCard({ resource: r, source }: { resource: PublicCompetitionReso
       <h4 className="mt-2 text-base font-bold text-gray-900 break-words">{r.title}</h4>
       {r.description && <p className="mt-1 text-sm text-gray-600 whitespace-pre-line break-words">{r.description}</p>}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        <DownloadButton label="Question paper" fetchFile={() => papers.questionPaper(r.id)} fallbackName={r.questionPaper?.name} />
+        {r.questionPaper && <FileActions label="Question paper" file={r.questionPaper} fetchFile={() => papers.questionPaper(r.id)} />}
         {r.markingGuide && source === "public" ? (
           // Owner 2026-12-08: marking guides are shown, but downloading one needs a sign-in.
           <Link
@@ -173,7 +175,7 @@ function ResourceCard({ resource: r, source }: { resource: PublicCompetitionReso
             Sign in for marking guide
           </Link>
         ) : r.markingGuide ? (
-          <DownloadButton label="Marking guide" fetchFile={() => competitionResourcesApi.markingGuide(r.id)} fallbackName={r.markingGuide.name} />
+          <FileActions label="Marking guide" file={r.markingGuide} fetchFile={() => competitionResourcesApi.markingGuide(r.id)} />
         ) : (
           <span className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm text-gray-500">No marking guide</span>
         )}
@@ -182,8 +184,45 @@ function ResourceCard({ resource: r, source }: { resource: PublicCompetitionReso
   );
 }
 
+/**
+ * A file of a resource: its name opens it in the LMS viewer (PDF pages, images, Word as text; zoom, rotate, full
+ * screen; owner 2026-12-08: read without downloading), and a separate Download button saves it. The file is fetched
+ * once and kept for both.
+ */
+function FileActions({ label, file, fetchFile }: { label: string; file: FileInfo; fetchFile: () => Promise<DownloadedFile> }) {
+  const [open, setOpen] = useState(false);
+  const [cached, setCached] = useState<Promise<DownloadedFile> | null>(null);
+  const fetchOnce = () => {
+    const p = cached ?? fetchFile();
+    if (!cached) {
+      setCached(p);
+      p.catch(() => setCached(null));   // a failure is not kept: the next try fetches again
+    }
+    return p;
+  };
+  return (
+    <span className="inline-flex items-start gap-1">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+        data-testid="resource-open"
+      >
+        <FileText className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </button>
+      <DownloadButton label="Download" ariaLabel={`Download the ${label.toLowerCase()}`} fetchFile={fetchOnce} fallbackName={file.name} variant="secondary" />
+      {open && (
+        <DocumentViewer file={{ name: file.name, mimeType: file.mimeType, size: file.size }} fetchFile={fetchOnce} onClose={() => setOpen(false)} />
+      )}
+    </span>
+  );
+}
+
 /** A download through the API (signed in: the bearer token is needed, so a button, not a link). */
-export function DownloadButton({ label, fetchFile, fallbackName, variant = "primary" }: { label: string; fetchFile: () => Promise<DownloadedFile>; fallbackName?: string; variant?: "primary" | "secondary" }) {
+export function DownloadButton({ label, ariaLabel, fetchFile, fallbackName, variant = "primary" }: {
+  label: string; ariaLabel?: string; fetchFile: () => Promise<DownloadedFile>; fallbackName?: string; variant?: "primary" | "secondary";
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function run() {
@@ -204,8 +243,8 @@ export function DownloadButton({ label, fetchFile, fallbackName, variant = "prim
       : "border border-gray-300 bg-white text-gray-800 hover:bg-gray-100";
   return (
     <span className="inline-flex flex-col">
-      <button type="button" onClick={run} disabled={busy} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors disabled:opacity-60 ${style}`}>
-        {busy ? <Spinner className="h-4 w-4 !text-current" /> : label === "Question paper" ? <FileText className="h-4 w-4" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+      <button type="button" onClick={run} disabled={busy} aria-label={ariaLabel} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors disabled:opacity-60 ${style}`}>
+        {busy ? <Spinner className="h-4 w-4 !text-current" /> : <Download className="h-4 w-4" aria-hidden="true" />}
         {label}
       </button>
       {error && <span className="mt-1 text-[11px] text-red-600" role="alert">{error}</span>}
