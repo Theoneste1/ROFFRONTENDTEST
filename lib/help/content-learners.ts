@@ -77,6 +77,11 @@ export const STUDENT_GUIDE: RoleGuide = {
       summary: "Your published test results: marks per question, total and comments.",
       steps: ["Click a test to see your marks per question and the comments.", "Results appear only once they are published."],
     },
+    {
+      id: "student-competitions", paths: ["/student/competitions"], title: "Competition resources",
+      summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
+      steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],
+    },
     discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
@@ -125,6 +130,11 @@ export const TEACHER_GUIDE: RoleGuide = {
       summary: "Reports an Administrator shared with you. Each shows only the rows you are allowed to see.",
       steps: ["Click a report to open it.", "Download it if your access allows (View, Download or Edit)."],
     },
-    notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    {
+      id: "teacher-competitions", paths: ["/teacher/competitions"], title: "Competition resources",
+      summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
+      steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],
+    },
+        notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
