@@ -9,7 +9,7 @@ import { hasFeature, type BackendDetection } from "../api/capabilities";
 import { canSeeNavItem, type NavItem } from "../auth/navigation";
 import type {
   CompetitionCategory, CompetitionContactRole, CompetitionRegistrationStatus, CompetitionResourceStatus, CompetitionResourceType,
-  CompetitionSchoolType, CompetitionSubject, RegistrationFlag,
+  CompetitionSchoolType, CompetitionSubject, CoordinatorAccountState, RegistrationFlag,
 } from "../api/competitions";
 
 export const REGISTRATIONS_VIEW = "competitions.registrations.view";
@@ -98,6 +98,14 @@ export const CONTACT_ROLE_LABEL: Readonly<Record<CompetitionContactRole, string>
 
 export const SCHOOL_TYPES: readonly CompetitionSchoolType[] = ["PUBLIC", "GOVERNMENT_AIDED", "PRIVATE"];
 export const SCHOOL_TYPE_LABEL: Readonly<Record<CompetitionSchoolType, string>> = { PUBLIC: "Public", GOVERNMENT_AIDED: "Government-aided", PRIVATE: "Private" };
+
+/** Owner 2026-12-08: the coordinating teacher in the LMS (a new coordinator becomes a Teacher of the school at once). */
+export const COORDINATOR_ACCOUNT_LABEL: Readonly<Record<CoordinatorAccountState, string>> = {
+  LINKED_TO_SCHOOL: "A teacher of this school in the LMS",
+  TEACHER_NOT_LINKED: "A teacher in the LMS, not yet of this school (linked when the registration is approved)",
+  OTHER_ROLE: "This e-mail belongs to an LMS account that is not a teacher: no teacher account was made",
+  NO_ACCOUNT: "No LMS account yet (made when the school is in the directory)",
+};
 
 export const FLAG_LABEL: Readonly<Record<RegistrationFlag, string>> = {
   SCHOOL_NOT_LISTED: "School not listed",
