@@ -42,7 +42,7 @@ export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegist
       <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
         <div><dt className="text-xs text-gray-600">Submitted</dt><dd>{formatDateTime(receipt.submittedAt)}</dd></div>
         <div><dt className="text-xs text-gray-600">Status</dt><dd>{REGISTRATION_STATUS_LABEL[receipt.status as keyof typeof REGISTRATION_STATUS_LABEL] ?? receipt.status}</dd></div>
-        <div><dt className="text-xs text-gray-600">Estimated students</dt><dd>P5–P6: {c.primaryP5P6} · S1–S3: {c.juniorS1S3} · S4–S5: {c.seniorS4S5}</dd></div>
+        <div><dt className="text-xs text-gray-600">Estimated students</dt><dd>P4–P6: {c.primaryP5P6} · S1–S3: {c.juniorS1S3} · S4–S5: {c.seniorS4S5}</dd></div>
       </dl>
       <p className="mt-4 text-sm font-semibold">What happens next</p>
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">

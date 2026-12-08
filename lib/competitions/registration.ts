@@ -355,7 +355,7 @@ export function firstSectionWithError(errors: FieldErrors): SectionId | null {
 
 // ─── Level mismatch (soft warning) ──────────────────────────────────────────
 
-/** The directory level codes each count needs: P5–P6 primary (PR), S1–S3 ordinary level (OL), S4–S5 advanced level or professional (AL, PE). */
+/** The directory level codes each count needs: P4–P6 primary (PR), S1–S3 ordinary level (OL), S4–S5 advanced level or professional (AL, PE). */
 const LEVELS_FOR: Readonly<Record<CountField, readonly string[]>> = { primaryP5P6: ["PR"], juniorS1S3: ["OL"], seniorS4S5: ["AL", "PE"] };
 const LEVEL_WORDS: Readonly<Record<CountField, string>> = {
   primaryP5P6: "primary classes",

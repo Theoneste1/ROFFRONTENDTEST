@@ -91,7 +91,7 @@ test("category slugs ↔ categories, and the labels of the contract", () => {
 test("student numbers are labelled as estimates (amendment B)", () => {
   assert.equal(COUNTS_TITLE, "Estimated number of students");
   assert.equal(COUNTS_HELP, "An estimate is fine — you can tell us the final number later");
-  assert.deepEqual(Object.values(COUNT_LABEL), ["Estimated students in P5–P6", "Estimated students in S1–S3", "Estimated students in S4–S5"]);
+  assert.deepEqual(Object.values(COUNT_LABEL), ["Estimated students in P4–P6", "Estimated students in S1–S3", "Estimated students in S4–S5"]);
 });
 
 test("/competitions/resources: signed in → the portal's page of that category; signed out → the public library, or sign in, then back", () => {
