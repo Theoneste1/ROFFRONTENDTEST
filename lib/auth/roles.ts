@@ -31,6 +31,8 @@ export function postLoginPath(role: string | null | undefined, next: string | nu
   if (next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) {
     if (next === prefix || next.startsWith(prefix + "/")) return next;
     if (isDeepLinkPath(next.split("?")[0])) return next;
+    // The public Competitions resources link (home-page menu): it sends the person on to their own portal's page.
+    if (next.split("?")[0] === "/competitions/resources") return next;
   }
   return portalHome(role);
 }

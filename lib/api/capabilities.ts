@@ -332,6 +332,12 @@ export const KNOWN_FEATURES = [
    * Without it: none of these.
    */
   "googleWorkspace",
+  /**
+   * Competitions (2026-12-08): the public school registration (/competitions/register, /competitions/check), its review
+   * (/admin|/mentor/competitions/registrations; competitions.registrations.view / .manage) and the competition resources
+   * (competitions.resources.view / .manage). Without it: no Competitions menu, home-page entry or page content.
+   */
+  "competitions",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 
