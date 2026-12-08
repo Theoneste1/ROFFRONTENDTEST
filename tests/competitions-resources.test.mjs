@@ -33,12 +33,21 @@ test("editions: the default is the open one, else the latest; the form's rules",
   assert.equal(defaultEdition([]), null);
   assert.equal(defaultEdition([{ id: "a", year: 2026, status: "CLOSED" }, { id: "b", year: 2027, status: "DRAFT" }]).id, "b");
   assert.equal(defaultEdition([{ id: "a", year: 2026, status: "OPEN" }, { id: "b", year: 2027, status: "DRAFT" }]).id, "a");
-  const d = { year: "2027", name: "ROF Competitions 2027", status: "OPEN", opensAt: "2027-01-10T08:00", closesAt: "2027-02-10T17:00", closedMessage: "" };
+  const d = { year: "2027", name: "ROF Competitions 2027", status: "OPEN", opensAt: "2027-01-10T08:00", closesAt: "2027-02-10T17:00", closedMessage: "", competitionAt: "", schoolInformation: "" };
   assert.deepEqual(validateEdition(d, fromKigaliInput), {});
+  // Owner 2026-12-08: the competition date (after registration opens) and the information for schools, both optional.
+  assert.ok(validateEdition({ ...d, competitionAt: "2027-01-05T08:00" }, fromKigaliInput).competitionAt);
+  assert.ok(validateEdition({ ...d, schoolInformation: "x".repeat(4001) }, fromKigaliInput).schoolInformation);
+  assert.deepEqual(validateEdition({ ...d, competitionAt: "2027-03-14T08:00", schoolInformation: "Venue: your school." }, fromKigaliInput), {});
+  assert.deepEqual(editionBody({ ...d, competitionAt: "2027-03-14T08:00", schoolInformation: "  Venue: your school.  " }, fromKigaliInput), {
+    year: 2027, name: "ROF Competitions 2027", status: "OPEN", registrationOpensAt: "2027-01-10T06:00:00.000Z", registrationClosesAt: "2027-02-10T15:00:00.000Z", closedMessage: null,
+    competitionDate: "2027-03-14T06:00:00.000Z", schoolInformation: "Venue: your school.",
+  });
   assert.ok(validateEdition({ ...d, closesAt: "2027-01-01T08:00" }, fromKigaliInput).closesAt);
   assert.ok(validateEdition({ ...d, year: "2019" }, fromKigaliInput).year);
   assert.deepEqual(editionBody(d, fromKigaliInput), {
     year: 2027, name: "ROF Competitions 2027", status: "OPEN", registrationOpensAt: "2027-01-10T06:00:00.000Z", registrationClosesAt: "2027-02-10T15:00:00.000Z", closedMessage: null,
+    competitionDate: null, schoolInformation: null,
   });
 });
 

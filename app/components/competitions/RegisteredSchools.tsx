@@ -46,9 +46,9 @@ export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegist
       </dl>
       <p className="mt-4 text-sm font-semibold">What happens next</p>
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
-        <li>We have e-mailed a confirmation to you and to the coordinating teacher.</li>
+        <li>We have e-mailed a confirmation to you and to the coordinating teacher, with the competition information and the links to the competition resources. Please share the resources with your students.</li>
         <li>ROF reviews the registration and contacts you if anything needs correcting.</li>
-        <li>The competition tests are sent to the e-mail given for receiving the tests.</li>
+        <li>The competition tests are e-mailed to the address given for receiving the tests, 2 days before the competition.</li>
         <li>You can tell us the final number of students later.</li>
       </ol>
       <p className="mt-4 text-sm">

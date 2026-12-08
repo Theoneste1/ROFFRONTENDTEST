@@ -163,6 +163,10 @@ export interface Edition {
   registrationOpensAt: string;
   registrationClosesAt: string;
   closedMessage: string | null;
+  /** Owner 2026-12-08: the competition day (the confirmation e-mail gives it; tests are e-mailed 2 days before). */
+  competitionDate?: string | null;
+  /** Owner 2026-12-08: information for registered schools, in the confirmation e-mail. */
+  schoolInformation?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -174,6 +178,8 @@ export interface EditionInput {
   registrationOpensAt: string;
   registrationClosesAt: string;
   closedMessage?: string | null;
+  competitionDate?: string | null;
+  schoolInformation?: string | null;
 }
 
 export interface EditionRef {
