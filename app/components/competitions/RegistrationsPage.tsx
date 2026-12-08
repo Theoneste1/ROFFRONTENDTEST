@@ -92,7 +92,6 @@ function Registrations({ portal }: { portal: "/admin" | "/mentor" }) {
           <MetricCard label="Estimated students" value={stats.data.students?.total ?? 0} subtext={COUNT_FIELDS.map((f) => `${COUNT_SHORT[f]}: ${stats.data.students?.[f] ?? 0}`).join(" · ")} />
           <MetricCard label="By school type" value={SCHOOL_TYPES.reduce((n, t) => n + (stats.data.bySchoolType?.[t] ?? 0), 0)} subtext={SCHOOL_TYPES.map((t) => `${SCHOOL_TYPE_LABEL[t]} ${stats.data.bySchoolType?.[t] ?? 0}`).join(" · ")} />
           <MetricCard label="School not listed" value={stats.data.notListed ?? 0} subtext="Need linking to a directory school" />
-          <MetricCard label="Level mismatch" value={stats.data.levelMismatch ?? 0} subtext="Estimates at levels the directory does not list" />
         </div>
       )}
 
@@ -105,7 +104,7 @@ function Registrations({ portal }: { portal: "/admin" | "/mentor" }) {
         <SelectFilter label="Province" value={province} onChange={(v) => { setProvince(v); setDistrict(""); setPage(1); }} options={[...all("All"), ...provincesOf(locations.data).map((p) => ({ value: p, label: p }))]} />
         {province && <SelectFilter label="District" value={district} onChange={set(setDistrict)} options={[...all("All"), ...districtsOf(locations.data, province).map((d) => ({ value: d, label: d }))]} />}
         <SelectFilter label="School type" value={schoolType} onChange={set(setSchoolType)} options={[...all("All"), ...SCHOOL_TYPES.map((t) => ({ value: t, label: SCHOOL_TYPE_LABEL[t] }))]} />
-        <SelectFilter label="Flag" value={flag} onChange={set(setFlag)} options={[...all("Any"), { value: "SCHOOL_NOT_LISTED", label: FLAG_LABEL.SCHOOL_NOT_LISTED }, { value: "LEVEL_MISMATCH", label: FLAG_LABEL.LEVEL_MISMATCH }]} />
+        <SelectFilter label="Flag" value={flag} onChange={set(setFlag)} options={[...all("Any"), { value: "SCHOOL_NOT_LISTED", label: FLAG_LABEL.SCHOOL_NOT_LISTED }]} />
       </div>
 
       {list.isError ? (

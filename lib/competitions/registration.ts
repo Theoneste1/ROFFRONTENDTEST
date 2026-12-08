@@ -353,39 +353,6 @@ export function firstSectionWithError(errors: FieldErrors): SectionId | null {
   return SECTIONS.find((s) => keys.some((k) => sectionOf(k) === s.id))?.id ?? null;
 }
 
-// ─── Level mismatch (soft warning) ──────────────────────────────────────────
-
-/** The directory level codes each count needs: P4–P6 primary (PR), S1–S3 ordinary level (OL), S4–S5 advanced level or professional (AL, PE). */
-const LEVELS_FOR: Readonly<Record<CountField, readonly string[]>> = { primaryP5P6: ["PR"], juniorS1S3: ["OL"], seniorS4S5: ["AL", "PE"] };
-const LEVEL_WORDS: Readonly<Record<CountField, string>> = {
-  primaryP5P6: "primary classes",
-  juniorS1S3: "S1–S3 classes",
-  seniorS4S5: "S4–S5 classes",
-};
-
-/** The school's level codes ("PR", { code: "OL" } …), upper case; null when unknown (absent or empty). */
-export function levelCodes(levels: ReadonlyArray<string | { code: string }> | null | undefined): string[] | null {
-  if (!levels || levels.length === 0) return null;
-  return levels.map((l) => (typeof l === "string" ? l : l.code).toUpperCase());
-}
-
-/**
- * Amendment to the reference form: a soft warning (never a refusal) for each estimated count > 0 at a level the
- * directory does not list for the school. Nothing when the school's levels are unknown.
- */
-export function levelWarnings(levels: ReadonlyArray<string | { code: string }> | null | undefined, counts: Record<CountField, string>): Partial<Record<CountField, string>> {
-  const codes = levelCodes(levels);
-  if (!codes) return {};
-  const out: Partial<Record<CountField, string>> = {};
-  for (const f of COUNT_FIELDS) {
-    const n = parseCount(counts[f]);
-    if (n && n > 0 && !LEVELS_FOR[f].some((c) => codes.includes(c))) {
-      out[f] = `Our records do not list ${LEVEL_WORDS[f]} at this school — please check the number.`;
-    }
-  }
-  return out;
-}
-
 export { COUNT_SHORT };
 
 // ─── The backend's answers ──────────────────────────────────────────────────
