@@ -19,6 +19,8 @@ export type CompetitionCategory = "PRIMARY" | "JUNIOR" | "SENIOR";
 export type CompetitionSubject = "MATHEMATICS" | "PHYSICS" | "COMPUTING";
 export type CompetitionResourceType = "MODEL_QUESTIONS" | "PAST_PAPER" | "OTHER";
 export type CompetitionResourceStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+/** Owner 2026-12-09: the language of a competition resource (absent on older backends: English). */
+export type CompetitionResourceLanguage = "ENGLISH" | "KINYARWANDA";
 export type CoordinatorAccountState = "LINKED_TO_SCHOOL" | "TEACHER_NOT_LINKED" | "OTHER_ROLE" | "NO_ACCOUNT";
 
 export type RegistrationFlag = "SCHOOL_NOT_LISTED" | "LEVEL_MISMATCH" | "SAME_PERSON_CONTACTS";
@@ -308,6 +310,7 @@ export interface CompetitionResource {
   category: CompetitionCategory;
   subject: CompetitionSubject;
   type: CompetitionResourceType;
+  language?: CompetitionResourceLanguage;
   academicYear: number;
   status: CompetitionResourceStatus;
   /** Amendment C: the competition edition, when the resource belongs to one. */
@@ -339,6 +342,8 @@ export interface ResourceFilters {
   category?: CompetitionCategory | "";
   subject?: string;
   type?: string;
+  /** Owner 2026-12-09: "" = every language. */
+  language?: string;
   academicYear?: number | string;
   editionId?: string;
   status?: string;
@@ -351,6 +356,8 @@ export interface ResourceFilterOptions {
   years: number[];
   subjects: CompetitionSubject[];
   types: CompetitionResourceType[];
+  /** Owner 2026-12-09: the languages that have published resources (absent on older backends). */
+  languages?: CompetitionResourceLanguage[];
 }
 
 export interface ResourceMetadataInput {
@@ -359,6 +366,7 @@ export interface ResourceMetadataInput {
   category: CompetitionCategory;
   subject: CompetitionSubject;
   type: CompetitionResourceType;
+  language?: CompetitionResourceLanguage;
   academicYear: number;
   editionId?: string | null;
 }
@@ -376,7 +384,7 @@ export const competitionResourcesApi = {
 /** A published resource as everyone sees it without signing in (no staff names, no status fields). */
 export type PublicCompetitionResource = Pick<
   CompetitionResource,
-  "id" | "title" | "description" | "category" | "subject" | "type" | "academicYear" | "edition" | "questionPaper" | "markingGuide" | "publishedAt" | "updatedAt"
+  "id" | "title" | "description" | "category" | "subject" | "type" | "language" | "academicYear" | "edition" | "questionPaper" | "markingGuide" | "publishedAt" | "updatedAt"
 >;
 
 /** Published resources for anyone, no sign-in (owner 2026-12-08): the same resources and question papers as the signed-in libraries; marking guides need a sign-in. */

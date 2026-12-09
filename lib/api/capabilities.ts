@@ -344,6 +344,12 @@ export const KNOWN_FEATURES = [
    * home-page resource links ask visitors to sign in (as before).
    */
   "competitionPublicResources",
+  /**
+   * Predefined e-mails (owner 2026-12-09): Administrators (email.bulkSend) write e-mails in advance with documents and
+   * choose who may send them; senders (emails.sendPredefined) choose schools, people and addresses, preview and send —
+   * /admin/predefined-emails, /mentor/predefined-emails, /teacher/predefined-emails. Without it: no menu or page content.
+   */
+  "predefinedEmails",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 

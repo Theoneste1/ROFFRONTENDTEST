@@ -9,7 +9,7 @@ import { hasFeature, type BackendDetection } from "../api/capabilities";
 import { canSeeNavItem, type NavItem } from "../auth/navigation";
 import type {
   CompetitionCategory, CompetitionContactRole, CompetitionRegistrationStatus, CompetitionResourceStatus, CompetitionResourceType,
-  CompetitionSchoolType, CompetitionSubject, CoordinatorAccountState, RegistrationFlag,
+  CompetitionSchoolType, CompetitionSubject, CompetitionResourceLanguage, CoordinatorAccountState, RegistrationFlag,
 } from "../api/competitions";
 
 export const REGISTRATIONS_VIEW = "competitions.registrations.view";
@@ -56,6 +56,11 @@ export const SUBJECTS: readonly CompetitionSubject[] = ["MATHEMATICS", "PHYSICS"
 export const SUBJECT_LABEL: Readonly<Record<CompetitionSubject, string>> = { MATHEMATICS: "Mathematics", PHYSICS: "Physics", COMPUTING: "Computing" };
 
 export const RESOURCE_TYPES: readonly CompetitionResourceType[] = ["MODEL_QUESTIONS", "PAST_PAPER", "OTHER"];
+/** Owner 2026-12-09: resources are in English or Kinyarwanda; the libraries open on English. */
+export const RESOURCE_LANGUAGES: readonly CompetitionResourceLanguage[] = ["ENGLISH", "KINYARWANDA"];
+export const RESOURCE_LANGUAGE_LABEL: Readonly<Record<CompetitionResourceLanguage, string>> = { ENGLISH: "English", KINYARWANDA: "Kinyarwanda" };
+export const DEFAULT_RESOURCE_LANGUAGE: CompetitionResourceLanguage = "ENGLISH";
+
 export const RESOURCE_TYPE_LABEL: Readonly<Record<CompetitionResourceType, string>> = {
   MODEL_QUESTIONS: "Model Questions",
   PAST_PAPER: "Past Paper",

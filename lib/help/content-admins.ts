@@ -145,6 +145,15 @@ const ADMIN_TOPICS: HelpTopic[] = [
   t("camp-invitations", ["/admin/camp-invitations"], "Camp Invitations",
     "Official invitations to the December Olympiad Camp for the selected students of each subject.",
     ["Send: choose a subject, preview a student's e-mail and letter, tick students and click Send (a student is never invited twice).", "Responses: who will attend, their arrival and contacts; Download CSV.", "Template, Camp details and Access: for those who manage the template."]),
+  t("predefined-emails", ["/admin/predefined-emails"], "Predefined e-mails",
+    "E-mails written in advance (for example the Competition Q&A), with their documents, sent by the people you choose.",
+    [
+      "E-mails: click New e-mail, give it a name, a subject and a body. The buttons above the body add headings, lists, tables, links and notes; the preview beside it shows what recipients get.",
+      "Save, then attach documents. Archive an e-mail to stop offering it; Restore brings it back.",
+      "Who may send: find a Coach, Head Coach, ROF Staff member or Teacher, give a reason and, if you want, an end date. Remove takes the access away.",
+      "Send an e-mail: choose the e-mail, add schools (their addresses are shown, untick any), people or typed addresses, check the final list and the preview, then Send.",
+    ],
+    ["Each address receives the e-mail once, even if it is in the list twice.", "Sendings shows every sending and the delivery of each recipient."]),
   t("competitions", ["/admin/competitions"], "Competitions",
     "School registrations for the competitions (estimated numbers of students) and the competition resources.",
     [
