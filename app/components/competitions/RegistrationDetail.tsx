@@ -3,15 +3,17 @@
 /**
  * One competition registration: every section of the submission, its flags and status history. With
  * competitions.registrations.manage: change the status (with a reason), correct the details (with a reason), and link a
- * not-listed school to the directory. View-only holders see what the backend sends (contacts and bank numbers masked).
+ * not-listed school to the directory, and remove the registration for good (owner 2026-12-09: the school can then register
+ * again). View-only holders see what the backend sends (contacts and bank numbers masked).
  */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Link2, Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Link2, Pencil, Trash2 } from "lucide-react";
 import type { CompetitionRegistrationStatus, RegistrationDetail as Detail } from "@/lib/api/competitions";
 import { errorMessage } from "@/lib/api/errors";
 import { useSession } from "@/lib/auth/session";
-import { useChangeRegistrationStatus, useCompetitionBanks, useCorrectRegistration, useLinkSchool, useRegistration } from "@/lib/queries/competitions";
+import { useChangeRegistrationStatus, useCompetitionBanks, useCorrectRegistration, useLinkSchool, useRegistration, useRemoveRegistration } from "@/lib/queries/competitions";
 import {
   CONTACT_ROLES, CONTACT_ROLE_LABEL, COORDINATOR_ACCOUNT_LABEL, COUNT_FIELDS, COUNT_LABEL, COUNTS_TITLE, FLAG_LABEL, REGISTRATIONS_MANAGE, REGISTRATIONS_VIEW, REGISTRATION_STATUSES,
   REGISTRATION_STATUS_BADGE, REGISTRATION_STATUS_LABEL, SCHOOL_TYPES, SCHOOL_TYPE_LABEL, formatDateTime, statusReasonRequired,
@@ -69,8 +71,11 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
   const [confirmStatus, setConfirmStatus] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const changeStatus = useChangeRegistrationStatus(id);
+  const remove = useRemoveRegistration(id);
+  const router = useRouter();
   const back = (
     <Link href={`${portal}/competitions/registrations`} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
       <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All registrations
@@ -169,7 +174,7 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
                 ["E-mail", r.coordinator?.email],
                 ["Phone", r.coordinator?.phone],
                 ["E-mail for receiving the tests", r.coordinator?.testDeliveryEmail],
-                ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's primary teacher in the LMS)" : "Typed in the form"],
+                ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's main teacher in the LMS)" : "Typed in the form"],
                 ...(r.coordinator?.lmsAccount ? [["Teacher account", COORDINATOR_ACCOUNT_LABEL[r.coordinator.lmsAccount]] as [string, ReactNode]] : []),
                 ["Teacher's bank", bank(r.coordinatorBank)],
               ]}
@@ -201,6 +206,14 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
                 <button type="button" className={`${btnPrimary} w-full`} disabled={!toStatus} onClick={() => setConfirmStatus(true)}>Change status</button>
                 <button type="button" className={`${btnSecondary} w-full`} onClick={() => setCorrecting(true)}>
                   <Pencil className="h-4 w-4" aria-hidden="true" /> Correct details
+                </button>
+                <button
+                  type="button"
+                  className={`${btnSecondary} w-full !border-red-200 !text-red-700 hover:!bg-red-50`}
+                  onClick={() => setRemoving(true)}
+                  data-testid="registration-remove"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove registration
                 </button>
               </div>
             </Panel>
@@ -239,6 +252,20 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
             setToStatus("");
           }}
           onClose={() => setConfirmStatus(false)}
+        />
+      )}
+      {removing && (
+        <ConfirmDialog
+          title="Remove this registration"
+          body={`${r.school?.name ?? "This school"} (${r.reference}) will be deleted for good, with its status history, and the school can register again. This cannot be undone.`}
+          confirmLabel="Remove registration"
+          tone="danger"
+          note={{ label: "Reason", required: true, min: 3, max: 500 }}
+          onConfirm={async (reason) => {
+            await remove.mutateAsync(reason);
+            router.replace(`${portal}/competitions/registrations`);
+          }}
+          onClose={() => setRemoving(false)}
         />
       )}
       {correcting && <CorrectDialog registration={r} onClose={() => setCorrecting(false)} onDone={() => setNotice("Details corrected.")} />}

@@ -4,7 +4,7 @@ import { LoadingBlock } from "@/app/components/ui/feedback";
 import CheckRegistration from "./CheckRegistration";
 
 export const metadata: Metadata = {
-  title: "Check registration · Competitions",
+  title: "Registered Schools · Rwanda Olympiad Competitions",
   description: "Check whether a school is registered for the Rwanda Olympiad Foundation competitions, and see the registered schools.",
 };
 

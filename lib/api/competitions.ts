@@ -279,6 +279,8 @@ export const competitionsAdminApi = {
     api<RegistrationDetail>(`/admin/competitions/registrations/${id}/status`, { method: "POST", body: { toStatus, ...(reason ? { reason } : {}) } }),
   correct: (id: string, body: RegistrationCorrection) => api<RegistrationDetail>(`/admin/competitions/registrations/${id}`, { method: "PATCH", body }),
   linkSchool: (id: string, schoolId: string) => api<RegistrationDetail>(`/admin/competitions/registrations/${id}/link-school`, { method: "POST", body: { schoolId } }),
+  /** Owner 2026-12-09: delete a registration for good (reason 3–500) so the school can register again. */
+  remove: (id: string, reason: string) => api<{ removed: boolean; reference: string }>(`/admin/competitions/registrations/${id}/remove`, { method: "POST", body: { reason } }),
   exportFile: (filters: RegistrationFilters, format: "csv" | "xlsx"): Promise<DownloadedFile> =>
     apiBlob("/admin/competitions/registrations/export", { query: exportQuery(filters, format) }, `competition-registrations.${format}`),
 };

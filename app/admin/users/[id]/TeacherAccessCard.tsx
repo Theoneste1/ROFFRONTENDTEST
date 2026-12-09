@@ -128,7 +128,7 @@ export default function TeacherAccessCard({ teacherId }: { teacherId: string }) 
                         {primaryOn && canMakePrimary(a, true) && (
                           <button type="button" className={linkBtn} disabled={act.isPending} onClick={() => setChoosing({ id: a.id, schoolName: a.school.name })}
                             data-testid={`make-primary-${a.id}`}>
-                            Make primary
+                            Make main
                           </button>
                         )}
                         <button type="button" className={linkBtn} disabled={act.isPending} onClick={() => act.mutate(() => teachersAdminApi.endAssignment(a.id))}>
@@ -284,9 +284,9 @@ export default function TeacherAccessCard({ teacherId }: { teacherId: string }) 
       </div>
     {choosing && (
         <ConfirmDialog
-          title="Make this teacher the primary teacher?"
-          body={`${makePrimaryText("This teacher", null, choosing.schoolName)} If the school already has a primary teacher, that teacher becomes a secondary teacher.`}
-          confirmLabel="Make primary"
+          title="Make this teacher the main teacher?"
+          body={`${makePrimaryText("This teacher", null, choosing.schoolName)} If the school already has a main teacher, that teacher is no longer the main teacher.`}
+          confirmLabel="Make main"
           onClose={() => setChoosing(null)}
           onConfirm={() => teachersAdminApi.makePrimary(choosing.id).then(() => { setChoosing(null); setError(null); refresh(); })}
         />

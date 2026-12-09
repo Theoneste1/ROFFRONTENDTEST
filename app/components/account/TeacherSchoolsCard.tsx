@@ -24,7 +24,7 @@ export default function TeacherSchoolsCard() {
     <Section
       title="My schools"
       icon={<School className="w-5 h-5" />}
-      description="The primary teacher is the school's main contact. Primary and secondary teachers have the same rights. Schools are assigned by the administrators."
+      description="The main teacher is the school's main contact, with the same rights as the school's other teachers. Schools are assigned by the administrators."
     >
       <div data-testid="teacher-own-schools">
         {schools.isPending ? (

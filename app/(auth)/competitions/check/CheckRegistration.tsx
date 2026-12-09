@@ -14,6 +14,7 @@ import { JustRegisteredNotice, RegisteredSchoolsList } from "@/app/components/co
 import { competitionsPublicApi, type RegistrationCheck } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { useCurrentEdition } from "@/lib/queries/competitions";
 import { REGISTRATION_STATUS_LABEL, competitionsSupported, formatDay } from "@/lib/competitions/rules";
 import { cleanCode, schoolCodeProblem } from "@/lib/competitions/registration";
 import { emptyPlace, type Place } from "@/lib/schools/school-cascade";
@@ -23,13 +24,18 @@ import { FIELDS_CLASS, SchoolPicker, type SchoolRow } from "@/app/components/com
 
 type Mode = "school" | "code";
 
+/** Owner 2026-12-09: "Rwanda Olympiad Competitions 2027 Registered Schools" (the current edition's year; none yet: no year). */
+const registeredSchoolsTitle = (year?: number | null) => `Rwanda Olympiad Competitions ${year ? `${year} ` : ""}Registered Schools`;
+
 export default function CheckRegistration() {
   const { detection, loading, waking, retry } = useBackendCapabilities();
+  // Owner 2026-12-09: the heading names the competition and its year ("Rwanda Olympiad Competitions 2027 Registered Schools").
+  const year = useCurrentEdition(!!detection && competitionsSupported(detection)).data?.edition?.year;
   if (loading || !detection || waking) return <LoadingBlock />;
   if (detection.state === "UNKNOWN") return <ErrorState error={null} title="Can't reach the platform right now" onRetry={retry} />;
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Check registration</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{registeredSchoolsTitle(year)}</h1>
       <p className="mt-2 text-sm text-slate-600">See whether a school is already registered for the ROF competitions. Only the status and the date are shown.</p>
       <div className="mt-6">{competitionsSupported(detection) ? <CheckAndList /> : <Alert tone="info">Competition registration is not available yet. Please check again later.</Alert>}</div>
     </>

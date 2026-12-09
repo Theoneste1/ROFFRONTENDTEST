@@ -395,6 +395,8 @@ export const REPORT_TEMPLATES: Array<{ name: string; description: string; defini
   { name: "Recently registered", description: "Accounts created in the last 30 days.", definition: { source: "USERS", columns: ["fullName", "email", "role", "registeredAt"], filters: [{ field: "registeredAt", op: "gte", value: "" }], sort: [{ field: "registeredAt", dir: "desc" }] } },
   { name: "Never logged in", description: "Accounts that have never signed in.", definition: { source: "USERS", columns: ["fullName", "email", "role", "registeredAt"], filters: [{ field: "neverLoggedIn", op: "eq", value: true }], sort: [{ field: "registeredAt", dir: "desc" }] } },
   { name: "Last login", description: "Every account with its last sign-in, most recent first.", definition: { source: "USERS", columns: ["fullName", "role", "lastLoginAt"], filters: [], sort: [{ field: "lastLoginAt", dir: "desc" }] } },
+  // Owner 2026-12-09: the registered schools, to share with coaches (Administrators add or remove any field).
+  { name: "Registered schools", description: "Competition registrations: school, location, coordinating teacher and estimated students.", definition: { source: "COMPETITION_REGISTRATIONS", columns: ["reference", "edition", "status", "schoolName", "schoolDistrict", "schoolSector", "coordinatorName", "coordinatorEmail", "studentsP4P6", "studentsS1S3", "studentsS4S5", "studentsTotal"], filters: [], sort: [{ field: "schoolDistrict", dir: "asc" }] } },
   { name: "Coaches and their courses", description: "Each coach with the courses and divisions they teach.", definition: { source: "COACHES", columns: ["fullName", "role", "subjects", "coachCourses", "coachAssignments"], filters: [], sort: [{ field: "lastName", dir: "asc" }] } },
 ];
 
