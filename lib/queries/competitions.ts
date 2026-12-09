@@ -62,6 +62,19 @@ export function useCorrectRegistration(id: string) {
   return useMutation({ mutationFn: (body: RegistrationCorrection) => competitionsAdminApi.correct(id, body), onSuccess: refresh });
 }
 
+/**
+ * Owner 2026-12-09: remove a registration for good (the school can register again). The lists and statistics refresh;
+ * the removed registration's own page is not fetched again (it no longer exists).
+ */
+export function useRemoveRegistration(id: string) {
+  const qc = useQueryClient();
+  const gone = JSON.stringify(K.admin.registration(id));
+  return useMutation({
+    mutationFn: (reason: string) => competitionsAdminApi.remove(id, reason),
+    onSuccess: () => qc.invalidateQueries({ queryKey: K.admin.all, predicate: (q) => JSON.stringify(q.queryKey) !== gone }),
+  });
+}
+
 export function useLinkSchool(id: string) {
   const refresh = useRefreshAdmin();
   return useMutation({ mutationFn: (schoolId: string) => competitionsAdminApi.linkSchool(id, schoolId), onSuccess: refresh });
