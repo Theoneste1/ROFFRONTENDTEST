@@ -27,11 +27,12 @@ import {
   Gauge,
   Send,
   Settings,
-  Medal
+  Medal,
+  Mails
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
@@ -42,6 +43,7 @@ import { teacherApplicationsNavVisible } from "@/lib/admin/teacher-applications"
 import { notificationDeliveriesNavVisible } from "@/lib/admin/notification-deliveries";
 import { formsNavVisible } from "@/lib/admin/form-availability";
 import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
+import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
@@ -74,6 +76,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/marking-overview": Gauge,
   "/admin/registration-data": Database,
   "/admin/camp-invitations": Send,
+  "/admin/predefined-emails": Mails,
   "/admin/competitions": Medal,
   "/admin/settings": Settings,
 };
@@ -120,6 +123,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(studentRequestsNavVisible(detection, role) ? [ADMIN_STUDENT_REQUESTS] : []),
     // Olympiad Camp Invitations (owner 2026-12-06): those who manage the template or send invitations.
     ...(campInvitationsNavVisible(detection, knownPermissions) ? [ADMIN_CAMP_INVITATIONS] : []),
+    // Predefined e-mails (owner 2026-12-09): the backend feature AND email.bulkSend (manage) or emails.sendPredefined (send).
+    ...(predefinedEmailsNavVisible(detection, knownPermissions, "admin") ? [ADMIN_PREDEFINED_EMAILS] : []),
     // Competitions (2026-12-08): Registrations and Resources, as a group.
     ...(competitions.length ? [ADMIN_COMPETITIONS] : []),
     // Platform settings (settings.manage). Help, the user's own settings and Sign Out are in the profile menu (top right).

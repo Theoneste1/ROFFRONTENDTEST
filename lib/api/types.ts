@@ -78,7 +78,9 @@ export type Permission =
   // View as, read only (owner 2026-11-23): Administrators and Super Admins; a Head Coach only by an individual GRANT.
   | "users.impersonate"
   // Olympiad Camp Invitations (owner 2026-12-06): the Super Admin by default; others by individual grant.
-  | "campInvitations.manage" | "campInvitations.send";
+  | "campInvitations.manage" | "campInvitations.send"
+  // Predefined e-mails (owner 2026-12-09): Administrators and the Super Admin by default; others by individual grant.
+  | "emails.sendPredefined";
 
 // ─── Common shapes ──────────────────────────────────────────────────────────
 

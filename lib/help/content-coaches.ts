@@ -132,11 +132,24 @@ const competitions: HelpTopic = {
   tips: ["Student numbers are the schools' estimates.", "Students and teachers see published resources only."],
 };
 
+/** Predefined e-mails (owner 2026-12-09): Coaches, Head Coaches and ROF Staff given sending access. */
+const predefinedEmails: HelpTopic = {
+  id: "coach-predefined-emails", paths: ["/mentor/predefined-emails"], title: "Send e-mails",
+  summary: "Send e-mails prepared by the Rwanda Olympiad Foundation to schools, people and addresses you choose (when you have been given sending access).",
+  steps: [
+    "Choose the e-mail.",
+    "Add recipients: Schools (their e-mail addresses are shown; untick any you don't want), People in the LMS, or E-mail addresses you type.",
+    "Check the final list, remove anyone you don't want, add extra documents if needed and look at the preview.",
+    "Click Send and confirm. My sendings shows each recipient's delivery.",
+  ],
+  tips: ["Each address receives the e-mail once, even if it is in the list twice."],
+};
+
 export const COACH_GUIDE: RoleGuide = {
   role: "COACH",
   audience: "Coaches",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
-  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, competitions, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
+  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, competitions, predefinedEmails, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
 };
 
 const programme: HelpTopic = {
@@ -201,6 +214,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, marksReports, campInvitations, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, campInvitations, predefinedEmails, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };

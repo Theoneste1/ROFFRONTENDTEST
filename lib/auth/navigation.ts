@@ -186,6 +186,15 @@ export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations"
 export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
 
 /**
+ * Predefined e-mails (owner 2026-12-09): Administrators write them (email.bulkSend) and send them; people an Administrator
+ * chooses send them (emails.sendPredefined) from their own portal. Separately gated (lib/predefined-emails/rules.ts →
+ * predefinedEmailsNavVisible): the backend feature `predefinedEmails` AND a known permission.
+ */
+export const ADMIN_PREDEFINED_EMAILS: NavItem = { href: "/admin/predefined-emails", label: "Predefined e-mails" };
+export const MENTOR_PREDEFINED_EMAILS: NavItem = { href: "/mentor/predefined-emails", label: "Send e-mails", permission: "emails.sendPredefined" };
+export const TEACHER_PREDEFINED_EMAILS: NavItem = { href: "/teacher/predefined-emails", label: "Send e-mails", permission: "emails.sendPredefined" };
+
+/**
  * Competitions (2026-12-08): a group in every portal — Registrations and Resources for staff (administrators; Head Coaches
  * and ROF Staff with the permission), Primary School / Juniors / Seniors for students and teachers. Separately gated
  * (lib/competitions/rules.ts → visibleCompetitionChildren): the backend feature `competitions` AND a known permission of

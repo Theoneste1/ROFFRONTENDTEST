@@ -1,0 +1,356 @@
+/**
+ * Predefined e-mails (owner 2026-12-09): who sees what, the recipient list and the body toolbar. Pure; tested in
+ * tests/predefined-emails.test.mjs. The backend decides everything; these only choose what to offer and check input
+ * before it is sent.
+ *
+ *  - email.bulkSend (Administrators, the Super Admin): write the e-mails, their documents, and who may send.
+ *  - emails.sendPredefined (Administrators, the Super Admin; Coaches, Head Coaches, ROF Staff and Teachers chosen one
+ *    by one): send them.
+ */
+import { hasFeature, type BackendDetection } from "../api/capabilities";
+import type { AddressSource, DeliveryStatus, SchoolAddress, SendRecipient, SendingStatus } from "../api/predefined-emails";
+
+export const MANAGE = "email.bulkSend";
+export const SEND = "emails.sendPredefined";
+
+export type PredefinedPortal = "admin" | "mentor" | "teacher";
+
+/** What this person may do here (nothing without the backend feature or a known permission list). */
+export function predefinedAccess(detection: BackendDetection | null | undefined, permissions: ReadonlySet<string> | null): { manage: boolean; send: boolean } {
+  if (!hasFeature(detection, "predefinedEmails") || !permissions) return { manage: false, send: false };
+  return { manage: permissions.has(MANAGE), send: permissions.has(SEND) };
+}
+
+/** The menu item: the backend feature AND, for Administrators, either permission; elsewhere the sending permission. */
+export function predefinedEmailsNavVisible(detection: BackendDetection | null | undefined, permissions: ReadonlySet<string> | null, portal: PredefinedPortal): boolean {
+  const a = predefinedAccess(detection, permissions);
+  return portal === "admin" ? a.manage || a.send : a.send;
+}
+
+// ── Labels ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const SOURCE_LABEL: Readonly<Record<AddressSource, string>> = {
+  SCHOOL: "School e-mail",
+  MAIN_TEACHER: "Main teacher",
+  TEACHER: "Teacher",
+  COORDINATOR: "Coordinating teacher",
+  CONTACT: "Contact person",
+  HEAD_TEACHER: "Head teacher",
+};
+
+export type Tone = "gray" | "blue" | "green" | "red" | "amber";
+
+export const SENDING_STATUS: Readonly<Record<SendingStatus, { label: string; tone: Tone }>> = {
+  PENDING: { label: "Queued", tone: "gray" },
+  IN_PROGRESS: { label: "Sending", tone: "blue" },
+  COMPLETED: { label: "Sent", tone: "green" },
+  PARTIAL_FAILURE: { label: "Sent, some failed", tone: "amber" },
+  FAILED: { label: "Failed", tone: "red" },
+};
+
+export const DELIVERY_STATUS: Readonly<Record<DeliveryStatus, { label: string; tone: Tone }>> = {
+  PENDING: { label: "Waiting", tone: "gray" },
+  SENT: { label: "Sent", tone: "green" },
+  FAILED: { label: "Failed", tone: "red" },
+};
+
+/** Whether a sending is still being worked on (its page re-reads it). */
+export const sendingOpen = (status: SendingStatus) => status === "PENDING" || status === "IN_PROGRESS";
+
+// ── Addresses ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const MAX_RECIPIENTS = 2000;
+export const MAX_EXTRA_ATTACHMENTS = 5;
+export const MAX_EMAIL_ATTACHMENTS = 10;
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const ATTACHMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.gif,.webp";
+
+const EMAIL = /^[^\s@<>(),;:"[\]\\]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
+
+/** A plausible e-mail address (the backend checks again). */
+export function isValidEmail(email: string): boolean {
+  return email.length <= 254 && EMAIL.test(email);
+}
+
+export const emailKey = (email: string) => email.trim().toLowerCase();
+
+export interface TypedAddress {
+  email: string;
+  name: string | null;
+}
+
+/**
+ * Addresses typed or pasted by the sender: one or many, separated by commas, semicolons or new lines; "Name <a@b.rw>"
+ * keeps the name. Returns the valid ones (each once, case-insensitive, in order) and the pieces that are not addresses.
+ */
+export function parseAddresses(text: string): { valid: TypedAddress[]; invalid: string[] } {
+  const valid: TypedAddress[] = [];
+  const invalid: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of text.split(/[,;\n\r]+/)) {
+    const piece = raw.trim();
+    if (!piece) continue;
+    const named = /^(.*?)<([^<>]+)>$/.exec(piece);
+    const email = (named ? named[2] : piece).trim().replace(/^mailto:/i, "");
+    const name = named ? named[1].trim().replace(/^"(.*)"$/, "$1").trim() || null : null;
+    if (!isValidEmail(email)) {
+      invalid.push(piece);
+      continue;
+    }
+    const key = emailKey(email);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push({ email, name });
+  }
+  return { valid, invalid };
+}
+
+// ── The recipient list ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** A school the sender chose, with its addresses and the ones they unticked. */
+export interface ChosenSchool {
+  id: string;
+  name: string;
+  addresses: SchoolAddress[];
+  /** emailKey of each unticked address. */
+  unticked: readonly string[];
+}
+
+export interface ChosenPerson {
+  id: string;
+  name: string;
+  email: string;
+  school: string | null;
+}
+
+export interface RecipientState {
+  schools: readonly ChosenSchool[];
+  people: readonly ChosenPerson[];
+  typed: readonly TypedAddress[];
+}
+
+export const emptyRecipients = (): RecipientState => ({ schools: [], people: [], typed: [] });
+
+export interface FinalRecipient {
+  email: string;
+  name: string | null;
+  schoolId: string | null;
+  schoolName: string | null;
+  /** Where the address came from, in words ("School e-mail", "LMS account", "Typed"). */
+  from: string[];
+}
+
+/**
+ * The final list: every ticked school address, then the chosen people, then the typed addresses — each address once
+ * (case-insensitive; the first keeps its place, later ones fill a missing name or school and add where they came from).
+ */
+export function finalRecipients(state: RecipientState): FinalRecipient[] {
+  const out: FinalRecipient[] = [];
+  const byKey = new Map<string, FinalRecipient>();
+  const add = (email: string, name: string | null, schoolId: string | null, schoolName: string | null, from: string) => {
+    const key = emailKey(email);
+    if (!key) return;
+    const found = byKey.get(key);
+    if (found) {
+      if (!found.name && name) found.name = name;
+      if (!found.schoolId && schoolId) {
+        found.schoolId = schoolId;
+        found.schoolName = schoolName;
+      } else if (!found.schoolName && schoolName) found.schoolName = schoolName;
+      if (!found.from.includes(from)) found.from.push(from);
+      return;
+    }
+    const r: FinalRecipient = { email: email.trim(), name, schoolId, schoolName, from: [from] };
+    byKey.set(key, r);
+    out.push(r);
+  };
+  for (const s of state.schools) {
+    const off = new Set(s.unticked);
+    for (const a of s.addresses) if (!off.has(emailKey(a.email))) add(a.email, a.name, s.id, s.name, SOURCE_LABEL[a.source] ?? "School");
+  }
+  for (const p of state.people) add(p.email, p.name, null, p.school, "LMS account");
+  for (const t of state.typed) add(t.email, t.name, null, null, "Typed");
+  return out;
+}
+
+/** Remove one address from the final list, wherever it came from (unticked in its schools, dropped elsewhere). */
+export function removeAddress(state: RecipientState, email: string): RecipientState {
+  const key = emailKey(email);
+  return {
+    schools: state.schools.map((s) =>
+      s.addresses.some((a) => emailKey(a.email) === key) && !s.unticked.includes(key) ? { ...s, unticked: [...s.unticked, key] } : s,
+    ),
+    people: state.people.filter((p) => emailKey(p.email) !== key),
+    typed: state.typed.filter((t) => emailKey(t.email) !== key),
+  };
+}
+
+/** Tick or untick one address of a chosen school. */
+export function toggleSchoolAddress(state: RecipientState, schoolId: string, email: string): RecipientState {
+  const key = emailKey(email);
+  return {
+    ...state,
+    schools: state.schools.map((s) =>
+      s.id !== schoolId ? s : { ...s, unticked: s.unticked.includes(key) ? s.unticked.filter((k) => k !== key) : [...s.unticked, key] },
+    ),
+  };
+}
+
+/** Add a school (all its addresses ticked) or replace it with fresh addresses, keeping its place. */
+export function addSchool(state: RecipientState, school: Omit<ChosenSchool, "unticked">): RecipientState {
+  const entry: ChosenSchool = { ...school, unticked: [] };
+  const i = state.schools.findIndex((s) => s.id === school.id);
+  return { ...state, schools: i < 0 ? [...state.schools, entry] : state.schools.map((s, j) => (j === i ? entry : s)) };
+}
+
+export const removeSchool = (state: RecipientState, schoolId: string): RecipientState => ({ ...state, schools: state.schools.filter((s) => s.id !== schoolId) });
+
+export function addPerson(state: RecipientState, person: ChosenPerson): RecipientState {
+  return state.people.some((p) => p.id === person.id) ? state : { ...state, people: [...state.people, person] };
+}
+
+/** Add typed addresses (an address already typed is not repeated). */
+export function addTyped(state: RecipientState, list: readonly TypedAddress[]): RecipientState {
+  const have = new Set(state.typed.map((t) => emailKey(t.email)));
+  const extra = list.filter((t) => {
+    const k = emailKey(t.email);
+    if (have.has(k)) return false;
+    have.add(k);
+    return true;
+  });
+  return extra.length ? { ...state, typed: [...state.typed, ...extra] } : state;
+}
+
+/** The body of POST /predefined-emails/:id/send's `recipients`. */
+export function toSendRecipients(list: readonly FinalRecipient[]): SendRecipient[] {
+  return list.map((r) => ({ email: r.email, ...(r.name && { name: r.name }), ...(r.schoolId && { schoolId: r.schoolId }) }));
+}
+
+/**
+ * The backend's validation errors on the list ({ "recipients[3].email": "…" }) as the addresses concerned, so the
+ * sender sees which ones to fix or remove.
+ */
+export function rejectedAddresses(errors: Record<string, string> | null | undefined, sent: readonly SendRecipient[]): string[] {
+  if (!errors) return [];
+  const out: string[] = [];
+  for (const key of Object.keys(errors)) {
+    const m = /^recipients\[(\d+)\]/.exec(key);
+    const r = m ? sent[Number(m[1])] : undefined;
+    if (r && !out.includes(r.email)) out.push(r.email);
+  }
+  return out;
+}
+
+/** Every district of the official list, sorted, each once. */
+export function allDistricts(locations: readonly { districts: readonly { district: string }[] }[] | undefined): string[] {
+  return [...new Set((locations ?? []).flatMap((p) => p.districts.map((d) => d.district)))].sort((a, b) => a.localeCompare(b));
+}
+
+/** A new idempotency key for one sending (kept until it succeeds, so a retry after a lost answer is not sent twice). */
+export function newIdempotencyKey(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string; getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+// ── The body toolbar ───────────────────────────────────────────────────────────────────────────────────────────
+
+export type BodyMark = "heading" | "bold" | "bullet" | "numbered" | "table" | "link" | "note" | "separator";
+
+export const MARK_LABEL: Readonly<Record<BodyMark, string>> = {
+  heading: "Heading",
+  bold: "Bold",
+  bullet: "Bullet list",
+  numbered: "Numbered list",
+  table: "Table",
+  link: "Link",
+  note: "Note",
+  separator: "Separator",
+};
+
+export interface Edited {
+  text: string;
+  selectionStart: number;
+  selectionEnd: number;
+}
+
+/** Start of the line that holds `pos`, and the end of the line that holds `end`. */
+function lineBounds(text: string, start: number, end: number): [number, number] {
+  const from = text.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const nl = text.indexOf("\n", end > start && text[end - 1] === "\n" ? end - 1 : end);
+  return [start === 0 ? 0 : from, nl < 0 ? text.length : nl];
+}
+
+/** A block inserted on its own lines (a blank line before and after when there is text around). */
+function insertBlock(text: string, start: number, end: number, block: string, selectFrom: number, selectTo: number): Edited {
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  const lead = before === "" ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+  const trail = after === "" ? "" : after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+  const at = before.length + lead.length;
+  return { text: before + lead + block + trail + after, selectionStart: at + selectFrom, selectionEnd: at + selectTo };
+}
+
+/** Prefix every selected line (or the current line). */
+function prefixLines(text: string, start: number, end: number, prefix: (i: number) => string): Edited {
+  const [from, to] = lineBounds(text, start, end);
+  const lines = text.slice(from, to).split("\n");
+  const marked = lines.map((l, i) => prefix(i) + l.replace(/^(#{1,3} |- |\d+\. |> )/, "")).join("\n");
+  const out = text.slice(0, from) + marked + text.slice(to);
+  return { text: out, selectionStart: from, selectionEnd: from + marked.length };
+}
+
+/** Insert a formatting mark at the selection of the body box; returns the new text and what to select. */
+export function applyMark(text: string, selectionStart: number, selectionEnd: number, mark: BodyMark): Edited {
+  const start = Math.max(0, Math.min(selectionStart, text.length));
+  const end = Math.max(start, Math.min(selectionEnd, text.length));
+  const selected = text.slice(start, end);
+  switch (mark) {
+    case "bold": {
+      const inner = selected || "bold text";
+      const out = `${text.slice(0, start)}**${inner}**${text.slice(end)}`;
+      return { text: out, selectionStart: start + 2, selectionEnd: start + 2 + inner.length };
+    }
+    case "link": {
+      const label = selected && !/^https?:\/\//i.test(selected) ? selected : "link text";
+      const url = /^https?:\/\//i.test(selected) ? selected : "https://";
+      const md = `[${label}](${url})`;
+      const out = `${text.slice(0, start)}${md}${text.slice(end)}`;
+      const urlAt = start + label.length + 3;
+      return { text: out, selectionStart: urlAt, selectionEnd: urlAt + url.length };
+    }
+    case "heading":
+      return prefixLines(text, start, end, () => "## ");
+    case "bullet":
+      return prefixLines(text, start, end, () => "- ");
+    case "numbered":
+      return prefixLines(text, start, end, (i) => `${i + 1}. `);
+    case "note":
+      return prefixLines(text, start, end, () => "> ");
+    case "separator":
+      return insertBlock(text, start, end === start ? start : end, "---", 3, 3);
+    case "table": {
+      const block = "| Column 1 | Column 2 |\n|---|---|\n| Cell | Cell |";
+      return insertBlock(text, start, end, block, 2, 10);
+    }
+  }
+}
+
+/** The short help shown beside the body box. */
+export const FORMAT_HELP: readonly { mark: string; result: string }[] = [
+  { mark: "# Title, ## Section, ### Small heading", result: "Headings" },
+  { mark: "**bold**  *italic*", result: "Bold and italic text" },
+  { mark: "- item", result: "A bullet list" },
+  { mark: "1. item", result: "A numbered list" },
+  { mark: "| a | b |", result: "A table (the first row is the header)" },
+  { mark: "[text](https://…)", result: "A link; web and e-mail addresses become links too" },
+  { mark: "> text", result: "A highlighted note" },
+  { mark: "---", result: "A separator line" },
+  { mark: "(blank line)", result: "A new paragraph" },
+];
