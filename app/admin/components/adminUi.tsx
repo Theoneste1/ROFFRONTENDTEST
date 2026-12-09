@@ -47,7 +47,7 @@ export function SearchInput({ value, onChange, placeholder = "Search…", label 
         value={text}
         maxLength={100}
         onChange={(e) => setText(e.target.value)}
-        className="w-full min-h-10 bg-white text-sm pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/15 focus:border-brand transition-all placeholder:text-slate-500"
+        className="w-full min-h-10 bg-white text-sm text-slate-900 pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand/15 focus:border-brand transition-all placeholder:text-slate-500"
       />
     </div>
   );
