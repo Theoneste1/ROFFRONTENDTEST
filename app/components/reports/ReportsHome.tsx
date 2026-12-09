@@ -17,7 +17,7 @@ import ReportBuilder from "./ReportBuilder";
 import ReportViewer from "./ReportViewer";
 
 const SOURCE_TEXT: Record<string, string> = {
-  STUDENTS: "Students", COACHES: "Coaches", TEACHERS: "Teachers", USERS: "All users", SCHOOLS: "Schools", SCHOOL_TEACHERS: "School teachers",
+  STUDENTS: "Students", COACHES: "Coaches", TEACHERS: "Teachers", USERS: "All users", SCHOOLS: "Schools", SCHOOL_TEACHERS: "School teachers", COMPETITION_REGISTRATIONS: "Competition registrations",
   TEST_RESULTS: "Test results", ASSIGNMENT_GRADES: "Assignment grades", ENROLMENTS: "Course enrolments", TEACHER_APPLICATIONS: "Teacher applications",
   COACH_APPLICATIONS: "Coach applications", BANKING: "Banking information", PROGRAMME_MEMBERS: "Programmes and members", SUBSCRIBERS: "News subscribers", ACTIVITY: "Activity log",
   SUBMISSIONS: "Test submissions",
