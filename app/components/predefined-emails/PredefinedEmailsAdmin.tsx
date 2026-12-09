@@ -21,7 +21,7 @@ export default function PredefinedEmailsAdmin() {
       {permissionsStatus === "loading" || !detection ? <LoadingBlock /> : access.manage ? (
         <ManagePredefinedEmails canSend={access.send} />
       ) : access.send ? (
-        <SendPredefinedEmailBody portal="admin" />
+        <SendPredefinedEmailBody portal="admin" groups={access.groups} />
       ) : (
         <Alert tone="info">You don&apos;t have access to predefined e-mails.</Alert>
       )}
