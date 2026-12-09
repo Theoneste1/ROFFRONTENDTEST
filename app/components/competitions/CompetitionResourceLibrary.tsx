@@ -16,7 +16,10 @@ import { competitionPublicResourcesApi, competitionResourcesApi, type Competitio
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { usePublicResourceFilterOptions, usePublicResources, usePublishedResources, useResourceFilterOptions } from "@/lib/queries/competitions";
-import { CATEGORIES, CATEGORY_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL, signInForResources } from "@/lib/competitions/rules";
+import {
+  CATEGORIES, CATEGORY_LABEL, DEFAULT_RESOURCE_LANGUAGE, RESOURCE_LANGUAGES, RESOURCE_LANGUAGE_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL,
+  signInForResources,
+} from "@/lib/competitions/rules";
 import { groupResources } from "@/lib/competitions/resources";
 import { EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
@@ -35,9 +38,11 @@ export default function CompetitionResourceLibrary({
   const [subject, setSubject] = useState<string>(DEFAULT_SUBJECT);
   const [year, setYear] = useState("");
   const [type, setType] = useState("");
+  // Owner 2026-12-09: the libraries open on English ("All" shows every language).
+  const [language, setLanguage] = useState<string>(DEFAULT_RESOURCE_LANGUAGE);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const filters = { category, subject, type, academicYear: year, q, page, limit: LIMIT };
+  const filters = { category, subject, type, language, academicYear: year, q, page, limit: LIMIT };
   // Both hooks are always called (hook order); only the one for this source fetches.
   const signedInOptions = useResourceFilterOptions(category, !pub);
   const publicOptions = usePublicResourceFilterOptions(category, pub);
@@ -53,7 +58,7 @@ export default function CompetitionResourceLibrary({
   const subjects = SUBJECTS;
   const types = options.data?.types?.length ? options.data.types : RESOURCE_TYPES;
   const years = options.data?.years ?? [];
-  const filtered = !!(year || type || q || (subject && subject !== DEFAULT_SUBJECT));
+  const filtered = !!(year || type || q || (subject && subject !== DEFAULT_SUBJECT) || language !== DEFAULT_RESOURCE_LANGUAGE);
   const onlyDefault = !filtered && subject === DEFAULT_SUBJECT;
   const items = list.data?.data ?? [];
 
@@ -90,6 +95,7 @@ export default function CompetitionResourceLibrary({
         <Select label="Subject" value={subject} onChange={set(setSubject)} options={subjects.map((s) => ({ value: s, label: SUBJECT_LABEL[s] ?? s }))} />
         <Select label="Year" value={year} onChange={set(setYear)} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
         <Select label="Type" value={type} onChange={set(setType)} options={types.map((t) => ({ value: t, label: RESOURCE_TYPE_LABEL[t] ?? t }))} />
+        <Select label="Language" value={language} onChange={set(setLanguage)} options={RESOURCE_LANGUAGES.map((l) => ({ value: l, label: RESOURCE_LANGUAGE_LABEL[l] }))} />
       </div>
 
       <div className="mt-6">
@@ -100,8 +106,8 @@ export default function CompetitionResourceLibrary({
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-gray-200 bg-white">
             <EmptyState
-              title={filtered ? "No resource matches these filters" : onlyDefault ? `No ${SUBJECT_LABEL[DEFAULT_SUBJECT]} resources for ${CATEGORY_LABEL[category]} yet` : `No ${CATEGORY_LABEL[category]} resources yet`}
-              description={filtered ? "Clear a filter or try another search." : onlyDefault ? "Choose another subject above, or check again soon." : "Resources appear here as soon as ROF publishes them."}
+              title={filtered ? "No resource matches these filters" : onlyDefault ? `No ${SUBJECT_LABEL[DEFAULT_SUBJECT]} resources in ${RESOURCE_LANGUAGE_LABEL[DEFAULT_RESOURCE_LANGUAGE]} for ${CATEGORY_LABEL[category]} yet` : `No ${CATEGORY_LABEL[category]} resources yet`}
+              description={filtered ? "Clear a filter or try another search." : onlyDefault ? "Choose another subject or language above, or check again soon." : "Resources appear here as soon as ROF publishes them."}
             />
           </div>
         ) : (
@@ -157,6 +163,7 @@ function ResourceCard({ resource: r, source }: { resource: PublicCompetitionReso
     <article className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" data-testid="competition-resource-card">
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">{RESOURCE_TYPE_LABEL[r.type] ?? r.type}</span>
+        <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-semibold text-gray-700" data-testid="resource-language">{RESOURCE_LANGUAGE_LABEL[r.language ?? DEFAULT_RESOURCE_LANGUAGE]}</span>
         <span className="text-xs font-medium text-gray-600">{r.academicYear}</span>
         {r.edition && <span className="text-xs text-gray-600">· {r.edition.name}</span>}
       </div>

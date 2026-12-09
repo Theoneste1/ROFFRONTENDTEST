@@ -13,7 +13,7 @@ import type { CompetitionCategory, CompetitionResource, CompetitionResourceStatu
 import { competitionResourcesAdminApi } from "@/lib/api/competitions";
 import { errorMessage } from "@/lib/api/errors";
 import {
-  CATEGORIES, CATEGORY_LABEL, RESOURCES_MANAGE, RESOURCES_VIEW, RESOURCE_STATUS_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL,
+  CATEGORIES, CATEGORY_LABEL, RESOURCES_MANAGE, RESOURCES_VIEW, RESOURCE_LANGUAGES, RESOURCE_LANGUAGE_LABEL, RESOURCE_STATUS_LABEL, RESOURCE_TYPES, RESOURCE_TYPE_LABEL, SUBJECTS, SUBJECT_LABEL,
   categoryFromSlug, formatDateTime, slugOf,
 } from "@/lib/competitions/rules";
 import { RESOURCE_FILE_RULES, emptyResourceDraft, resourceFormData, validateResource, withEdition, type ResourceDraft, type ResourceField } from "@/lib/competitions/resources";
@@ -99,6 +99,7 @@ function Manager({ initialCategory }: { initialCategory: CompetitionCategory | n
               <th className={th}>Category</th>
               <th className={th}>Subject</th>
               <th className={th}>Type</th>
+              <th className={th}>Language</th>
               <th className={th}>Year</th>
               <th className={th}>Marking guide</th>
               <th className={th}>Status</th>
@@ -121,6 +122,7 @@ function Manager({ initialCategory }: { initialCategory: CompetitionCategory | n
                   <td className={`${td} whitespace-nowrap`}>{CATEGORY_LABEL[r.category] ?? r.category}</td>
                   <td className={td}>{SUBJECT_LABEL[r.subject] ?? r.subject}</td>
                   <td className={td}>{RESOURCE_TYPE_LABEL[r.type] ?? r.type}</td>
+                  <td className={td}>{RESOURCE_LANGUAGE_LABEL[r.language ?? "ENGLISH"]}</td>
                   <td className={td}>{r.academicYear}</td>
                   <td className={td}>{r.markingGuide ? "Yes" : "No"}</td>
                   <td className={td}><Badge className={STATUS_BADGE[r.status] ?? "bg-gray-100"}>{RESOURCE_STATUS_LABEL[r.status] ?? r.status}</Badge></td>
@@ -184,6 +186,12 @@ function MetadataFields({ d, setD, errors, editions }: { d: ResourceDraft; setD:
       {select("category", CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] })), "Category")}
       {select("subject", SUBJECTS.map((s) => ({ value: s, label: SUBJECT_LABEL[s] })), "Subject")}
       {select("type", RESOURCE_TYPES.map((t) => ({ value: t, label: RESOURCE_TYPE_LABEL[t] })), "Type")}
+      <label className={label}>
+        Language <span className="text-red-500">*</span>
+        <select className={`${input} border-gray-300`} value={d.language} onChange={(e) => setD({ ...d, language: e.target.value as ResourceDraft["language"] })} data-testid="resource-language-input">
+          {RESOURCE_LANGUAGES.map((l) => <option key={l} value={l}>{RESOURCE_LANGUAGE_LABEL[l]}</option>)}
+        </select>
+      </label>
       {editions.length > 0 && (
         <label className={label}>
           Competition edition <span className="font-normal text-gray-500">(optional)</span>
@@ -309,7 +317,7 @@ function ResourceDialog({ id, editions, onClose, onNotice }: { id: string; editi
         <div className="flex flex-wrap items-center gap-2">
           <Badge className={STATUS_BADGE[r.status] ?? "bg-gray-100"}>{RESOURCE_STATUS_LABEL[r.status] ?? r.status}</Badge>
           <span className="text-xs text-gray-600">
-            {CATEGORY_LABEL[r.category]} · {SUBJECT_LABEL[r.subject]} · {RESOURCE_TYPE_LABEL[r.type]} · {r.academicYear}
+            {CATEGORY_LABEL[r.category]} · {SUBJECT_LABEL[r.subject]} · {RESOURCE_TYPE_LABEL[r.type]} · {RESOURCE_LANGUAGE_LABEL[r.language ?? "ENGLISH"]} · {r.academicYear}
             {r.edition ? ` · ${r.edition.name}` : ""}
           </span>
         </div>
@@ -418,7 +426,7 @@ function alertTooLarge() {
 function EditForm({ resource: r, editions, onDone, onCancel }: { resource: CompetitionResource; editions: EditionRef[]; onDone: () => void; onCancel: () => void }) {
   const [d, setD] = useState<ResourceDraft>({
     title: r.title, description: r.description ?? "", category: r.category, subject: r.subject, type: r.type,
-    academicYear: String(r.academicYear), editionId: r.edition?.id ?? "", status: r.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
+    language: r.language ?? "ENGLISH", academicYear: String(r.academicYear), editionId: r.edition?.id ?? "", status: r.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
   });
   const [shown, setShown] = useState(false);
   const [server, setServer] = useState<Partial<Record<ResourceField, string>>>({});
@@ -433,7 +441,7 @@ function EditForm({ resource: r, editions, onDone, onCancel }: { resource: Compe
     try {
       await update.mutateAsync({
         title: d.title.trim(), description: d.description.trim(), category: d.category as CompetitionCategory, subject: d.subject as CompetitionResource["subject"],
-        type: d.type as CompetitionResource["type"], academicYear: Number(d.academicYear), editionId: d.editionId || null,
+        type: d.type as CompetitionResource["type"], language: d.language, academicYear: Number(d.academicYear), editionId: d.editionId || null,
       });
       onDone();
     } catch (e) {

@@ -2,7 +2,7 @@
  * Competition resources (contract v1 + amendment C): the manager's form rules and the library's grouping. Pure; tested
  * in tests/competitions-resources.test.mjs.
  */
-import type { CompetitionCategory, CompetitionResource, CompetitionResourceType, CompetitionSubject, EditionRef } from "../api/competitions";
+import type { CompetitionCategory, CompetitionResource, CompetitionResourceLanguage, CompetitionResourceType, CompetitionSubject, EditionRef } from "../api/competitions";
 import { SUBJECTS } from "./rules";
 
 export const RESOURCE_FILE_RULES = {
@@ -18,13 +18,15 @@ export interface ResourceDraft {
   category: CompetitionCategory | "";
   subject: CompetitionSubject | "";
   type: CompetitionResourceType | "";
+  /** Owner 2026-12-09: English by default. */
+  language: CompetitionResourceLanguage;
   academicYear: string;
   editionId: string;
   status: "DRAFT" | "PUBLISHED";
 }
 
 export const emptyResourceDraft = (year: number): ResourceDraft => ({
-  title: "", description: "", category: "", subject: "", type: "", academicYear: String(year), editionId: "", status: "DRAFT",
+  title: "", description: "", category: "", subject: "", type: "", language: "ENGLISH", academicYear: String(year), editionId: "", status: "DRAFT",
 });
 
 /** Amendment C: choosing an edition sets the academic year to the edition's year (and the form locks it). */
@@ -57,6 +59,7 @@ export function resourceFormData(d: ResourceDraft, questionPaper: File, markingG
   f.append("category", d.category);
   f.append("subject", d.subject);
   f.append("type", d.type);
+  f.append("language", d.language);
   f.append("academicYear", String(Number(d.academicYear)));
   if (d.editionId) f.append("editionId", d.editionId);
   f.append("status", d.status);
