@@ -13,7 +13,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { useSession } from "@/lib/auth/session";
 import { useChangeRegistrationStatus, useCompetitionBanks, useCorrectRegistration, useLinkSchool, useRegistration } from "@/lib/queries/competitions";
 import {
-  CONTACT_ROLES, CONTACT_ROLE_LABEL, COUNT_FIELDS, COUNT_LABEL, COUNTS_TITLE, FLAG_LABEL, REGISTRATIONS_MANAGE, REGISTRATIONS_VIEW, REGISTRATION_STATUSES,
+  CONTACT_ROLES, CONTACT_ROLE_LABEL, COORDINATOR_ACCOUNT_LABEL, COUNT_FIELDS, COUNT_LABEL, COUNTS_TITLE, FLAG_LABEL, REGISTRATIONS_MANAGE, REGISTRATIONS_VIEW, REGISTRATION_STATUSES,
   REGISTRATION_STATUS_BADGE, REGISTRATION_STATUS_LABEL, SCHOOL_TYPES, SCHOOL_TYPE_LABEL, formatDateTime, statusReasonRequired,
 } from "@/lib/competitions/rules";
 import { buildRegistration, emptyDraft, validateRegistration, type FieldErrors, type RegistrationDraft } from "@/lib/competitions/registration";
@@ -170,6 +170,7 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
                 ["Phone", r.coordinator?.phone],
                 ["E-mail for receiving the tests", r.coordinator?.testDeliveryEmail],
                 ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's primary teacher in the LMS)" : "Typed in the form"],
+                ...(r.coordinator?.lmsAccount ? [["Teacher account", COORDINATOR_ACCOUNT_LABEL[r.coordinator.lmsAccount]] as [string, ReactNode]] : []),
                 ["Teacher's bank", bank(r.coordinatorBank)],
               ]}
             />

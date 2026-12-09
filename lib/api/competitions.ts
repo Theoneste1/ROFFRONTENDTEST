@@ -19,6 +19,8 @@ export type CompetitionCategory = "PRIMARY" | "JUNIOR" | "SENIOR";
 export type CompetitionSubject = "MATHEMATICS" | "PHYSICS" | "COMPUTING";
 export type CompetitionResourceType = "MODEL_QUESTIONS" | "PAST_PAPER" | "OTHER";
 export type CompetitionResourceStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type CoordinatorAccountState = "LINKED_TO_SCHOOL" | "TEACHER_NOT_LINKED" | "OTHER_ROLE" | "NO_ACCOUNT";
+
 export type RegistrationFlag = "SCHOOL_NOT_LISTED" | "LEVEL_MISMATCH" | "SAME_PERSON_CONTACTS";
 
 // ─── Public ─────────────────────────────────────────────────────────────────
@@ -163,6 +165,10 @@ export interface Edition {
   registrationOpensAt: string;
   registrationClosesAt: string;
   closedMessage: string | null;
+  /** Owner 2026-12-08: the competition day (the confirmation e-mail gives it; tests are e-mailed 2 days before). */
+  competitionDate?: string | null;
+  /** Owner 2026-12-08: information for registered schools, in the confirmation e-mail. */
+  schoolInformation?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -174,6 +180,8 @@ export interface EditionInput {
   registrationOpensAt: string;
   registrationClosesAt: string;
   closedMessage?: string | null;
+  competitionDate?: string | null;
+  schoolInformation?: string | null;
 }
 
 export interface EditionRef {
@@ -240,7 +248,8 @@ export interface RegistrationDetail extends RegistrationRow {
   contact: PersonInput & { role: CompetitionContactRole; roleOther?: string | null };
   headTeacher: PersonInput;
   /** fromLmsAccount: filled from the school's primary teacher's LMS account ("Use our records"). */
-  coordinator: PersonInput & { testDeliveryEmail: string; fromLmsAccount?: boolean };
+  /** lmsAccount (owner 2026-12-08): the coordinator in the LMS — a Teacher of this school, a Teacher elsewhere, another role, none. */
+  coordinator: PersonInput & { testDeliveryEmail: string; fromLmsAccount?: boolean; lmsAccount?: CoordinatorAccountState };
   schoolBank: BankInput | null;
   coordinatorBank: BankInput | null;
   comments: string | null;

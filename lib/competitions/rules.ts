@@ -9,7 +9,7 @@ import { hasFeature, type BackendDetection } from "../api/capabilities";
 import { canSeeNavItem, type NavItem } from "../auth/navigation";
 import type {
   CompetitionCategory, CompetitionContactRole, CompetitionRegistrationStatus, CompetitionResourceStatus, CompetitionResourceType,
-  CompetitionSchoolType, CompetitionSubject, RegistrationFlag,
+  CompetitionSchoolType, CompetitionSubject, CoordinatorAccountState, RegistrationFlag,
 } from "../api/competitions";
 
 export const REGISTRATIONS_VIEW = "competitions.registrations.view";
@@ -99,6 +99,14 @@ export const CONTACT_ROLE_LABEL: Readonly<Record<CompetitionContactRole, string>
 export const SCHOOL_TYPES: readonly CompetitionSchoolType[] = ["PUBLIC", "GOVERNMENT_AIDED", "PRIVATE"];
 export const SCHOOL_TYPE_LABEL: Readonly<Record<CompetitionSchoolType, string>> = { PUBLIC: "Public", GOVERNMENT_AIDED: "Government-aided", PRIVATE: "Private" };
 
+/** Owner 2026-12-08: the coordinating teacher in the LMS (a new coordinator becomes a Teacher of the school at once). */
+export const COORDINATOR_ACCOUNT_LABEL: Readonly<Record<CoordinatorAccountState, string>> = {
+  LINKED_TO_SCHOOL: "A teacher of this school in the LMS",
+  TEACHER_NOT_LINKED: "A teacher in the LMS, not yet of this school (linked when the registration is approved)",
+  OTHER_ROLE: "This e-mail belongs to an LMS account that is not a teacher: no teacher account was made",
+  NO_ACCOUNT: "No LMS account yet (made when the school is in the directory)",
+};
+
 export const FLAG_LABEL: Readonly<Record<RegistrationFlag, string>> = {
   SCHOOL_NOT_LISTED: "School not listed",
   LEVEL_MISMATCH: "Level mismatch",
@@ -109,11 +117,11 @@ export const FLAG_LABEL: Readonly<Record<RegistrationFlag, string>> = {
 export const COUNT_FIELDS = ["primaryP5P6", "juniorS1S3", "seniorS4S5"] as const;
 export type CountField = (typeof COUNT_FIELDS)[number];
 export const COUNT_LABEL: Readonly<Record<CountField, string>> = {
-  primaryP5P6: "Estimated students in P5–P6",
+  primaryP5P6: "Estimated students in P4–P6",
   juniorS1S3: "Estimated students in S1–S3",
   seniorS4S5: "Estimated students in S4–S5",
 };
-export const COUNT_SHORT: Readonly<Record<CountField, string>> = { primaryP5P6: "P5–P6", juniorS1S3: "S1–S3", seniorS4S5: "S4–S5" };
+export const COUNT_SHORT: Readonly<Record<CountField, string>> = { primaryP5P6: "P4–P6", juniorS1S3: "S1–S3", seniorS4S5: "S4–S5" };
 export const COUNTS_TITLE = "Estimated number of students";
 export const COUNTS_HELP = "An estimate is fine — you can tell us the final number later";
 

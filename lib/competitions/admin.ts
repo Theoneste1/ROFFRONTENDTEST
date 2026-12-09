@@ -22,9 +22,13 @@ export interface EditionDraft {
   opensAt: string;
   closesAt: string;
   closedMessage: string;
+  /** Owner 2026-12-08: the competition day, Kigali "YYYY-MM-DDTHH:mm" (optional). */
+  competitionAt: string;
+  /** Owner 2026-12-08: information for registered schools (optional). */
+  schoolInformation: string;
 }
 
-export type EditionField = "year" | "name" | "opensAt" | "closesAt" | "closedMessage";
+export type EditionField = "year" | "name" | "opensAt" | "closesAt" | "closedMessage" | "competitionAt" | "schoolInformation";
 
 /** Year 2020–2100, a name, both dates (ISO from Kigali time), the closing after the opening. */
 export function validateEdition(d: EditionDraft, toIso: (local: string) => string | null): Partial<Record<EditionField, string>> {
@@ -39,6 +43,12 @@ export function validateEdition(d: EditionDraft, toIso: (local: string) => strin
   if (!closes) e.closesAt = "Choose when registration closes.";
   if (opens && closes && Date.parse(closes) <= Date.parse(opens)) e.closesAt = "Registration must close after it opens.";
   if (d.closedMessage.trim().length > 1000) e.closedMessage = "Use at most 1000 characters.";
+  if (d.competitionAt.trim()) {
+    const at = toIso(d.competitionAt);
+    if (!at) e.competitionAt = "Choose a valid competition date.";
+    else if (opens && Date.parse(at) <= Date.parse(opens)) e.competitionAt = "The competition must be after registration opens.";
+  }
+  if (d.schoolInformation.trim().length > 4000) e.schoolInformation = "Use at most 4000 characters.";
   return e;
 }
 
@@ -50,6 +60,8 @@ export function editionBody(d: EditionDraft, toIso: (local: string) => string | 
     registrationOpensAt: toIso(d.opensAt)!,
     registrationClosesAt: toIso(d.closesAt)!,
     closedMessage: d.closedMessage.trim() || null,
+    competitionDate: d.competitionAt.trim() ? toIso(d.competitionAt) : null,
+    schoolInformation: d.schoolInformation.trim() || null,
   };
 }
 

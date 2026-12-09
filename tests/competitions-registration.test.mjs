@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   NAME_MESSAGE, NO_STUDENTS_MESSAGE, PHONE_MESSAGE, accountNumberProblem, bankProblems, buildRegistration, editionNotice, emailProblem, emptyDraft,
-  fieldErrorsFromDetails, firstSectionWithError, levelWarnings, nameProblem, newIdempotencyKey, parseCount, phoneProblem, schoolCodeProblem, sectionOf,
+  fieldErrorsFromDetails, firstSectionWithError, nameProblem, newIdempotencyKey, parseCount, phoneProblem, schoolCodeProblem, sectionOf,
   tidyPhone, validateRegistration,
 } from "../lib/competitions/registration.ts";
 import { ApiError } from "../lib/api/errors.ts";
@@ -147,15 +147,7 @@ test("the backend's field errors (dotted paths) come back to the fields, whateve
   assert.equal(ApiError.fromBody(404, { statusCode: 404, code: "NOT_FOUND", message: "x" }, "f").details, undefined);
 });
 
-test("level mismatch is a soft warning, only when the school's levels are known", () => {
-  const counts = { primaryP5P6: "10", juniorS1S3: "20", seniorS4S5: "0" };
-  assert.deepEqual(levelWarnings(null, counts), {});
-  assert.deepEqual(levelWarnings([], counts), {});
-  assert.deepEqual(Object.keys(levelWarnings(["OL", "AL"], counts)), ["primaryP5P6"]);
-  assert.equal(levelWarnings(["OL"], counts).primaryP5P6, "Our records do not list primary classes at this school — please check the number.");
-  assert.deepEqual(levelWarnings([{ code: "pr" }, { code: "OL" }], counts), {});
-  assert.deepEqual(Object.keys(levelWarnings(["PR"], { ...counts, seniorS4S5: "5" })), ["juniorS1S3", "seniorS4S5"]);
-});
+// Owner 2026-12-08: no level warnings on the form (the directory may not list every level a school teaches).
 
 test("one Idempotency-Key per session: a UUID v4", () => {
   const k = newIdempotencyKey();
