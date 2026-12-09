@@ -5,10 +5,10 @@ import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
 import { GLOBAL_GRANTS, grantNeedsCourseDivision } from "../lib/admin-ops/overrides.ts";
 import { ADMIN_PREDEFINED_EMAILS, MENTOR_PREDEFINED_EMAILS, TEACHER_PREDEFINED_EMAILS } from "../lib/auth/navigation.ts";
 import {
-  DELIVERY_STATUS, GROUPS, LARGE_SENDING, LIST_STEP, MANAGE, MAX_RECIPIENTS, SEND, SENDING_STATUS, SOURCE_LABEL, addGroup, addPerson,
+  DELIVERY_STATUS, GROUPS, LARGE_SENDING, LIST_STEP, MANAGE, MAX_RECIPIENTS, MAX_SIGNATURE, SEND, SENDING_STATUS, SOURCE_LABEL, addGroup, addPerson,
   addSchool, addTyped, allDistricts, applyMark, emptyRecipients, finalRecipients, groupsInList, isValidEmail, listWindow, newIdempotencyKey,
   parseAddresses, predefinedAccess, predefinedEmailsNavVisible, rejectedAddresses, removeAddress, removeGroup, removeSchool, sendConfirmation,
-  sendingOpen, toSendRecipients, toggleSchoolAddress,
+  normalizeSignature, sendingOpen, signaturePreviewEmail, signatureProblem, toSendRecipients, toggleSchoolAddress,
 } from "../lib/predefined-emails/rules.ts";
 
 const NEW = { state: "NEW", features: ["predefinedEmails"], roles: [] };
@@ -271,4 +271,22 @@ test("the confirmation says how many people, names the groups, and warns that la
   // Large without groups: still told it takes time; a small group sending too.
   assert.match(sendConfirmation({ emailName: "x", recipients: LARGE_SENDING, documents: 0, groups: [] })[1], /gradually/);
   assert.equal(sendConfirmation({ emailName: "x", recipients: 3, documents: 0, groups: ["All Administrators"] }).length, 4);
+});
+
+test("the signature: tidied before saving, at most 1,000 characters, previewed with the first active e-mail", () => {
+  assert.equal(MAX_SIGNATURE, 1000);
+  assert.equal(normalizeSignature("\n\nKind regards,  \r\nObed Nsanzimfura\r\n\r\n+250 780 215 438 \n\n"), "Kind regards,\nObed Nsanzimfura\n\n+250 780 215 438");
+  assert.equal(normalizeSignature("  \n \n"), "");
+  assert.equal(signatureProblem(""), null);
+  assert.equal(signatureProblem("x".repeat(1000)), null);
+  assert.equal(signatureProblem(`${"x".repeat(1000)}\n\n`), null); // trailing blank lines are not counted
+  assert.equal(signatureProblem("x".repeat(1012)), "The signature is 12 characters too long (at most 1,000).");
+  assert.deepEqual(signaturePreviewEmail([
+    { subject: "Old", body: "old", isActive: false },
+    { subject: "Q&A", body: "# Q&A", isActive: true },
+  ]), { subject: "Q&A", body: "# Q&A" });
+  const sample = signaturePreviewEmail(undefined);
+  assert.equal(sample.subject, "Example e-mail");
+  assert.ok(sample.body.length > 0);
+  assert.deepEqual(signaturePreviewEmail([{ subject: "Old", body: "old", isActive: false }]), sample);
 });

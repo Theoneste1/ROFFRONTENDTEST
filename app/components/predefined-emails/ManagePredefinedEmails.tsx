@@ -3,31 +3,33 @@
 /**
  * Predefined e-mails (owner 2026-12-09), the Administrators' side (email.bulkSend): write e-mails in advance (name,
  * subject, a body with simple layout marks and a live preview), attach documents, archive or restore them, and choose
- * who may send them, and who may e-mail whole groups (emails.sendToGroups). Sending is on /admin/predefined-emails/send
- * (and in the coach and teacher portals).
+ * who may send them, who may e-mail whole groups (emails.sendToGroups), and the one signature of every e-mail.
+ * Sending is on /admin/predefined-emails/send (and in the coach and teacher portals).
  */
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Archive, ArchiveRestore, Pencil, Plus, Send, Trash2, Upload, UserPlus, X } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/errors";
-import type { PredefinedEmail, SenderCandidate } from "@/lib/api/predefined-emails";
+import type { PredefinedEmail, PredefinedSignature, SenderCandidate } from "@/lib/api/predefined-emails";
 import { roleLabel } from "@/lib/auth/role-rules";
 import { useDebounced } from "@/lib/hooks/useDebounced";
 import { useNow } from "@/lib/hooks/useNow";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { fromKigaliInput } from "@/lib/camp-invitations/rules";
 import {
-  ATTACHMENT_ACCEPT, FORMAT_HELP, MARK_LABEL, MAX_EMAIL_ATTACHMENTS, MAX_FILE_BYTES, applyMark, type BodyMark,
+  ATTACHMENT_ACCEPT, FORMAT_HELP, MARK_LABEL, MAX_EMAIL_ATTACHMENTS, MAX_FILE_BYTES, MAX_SIGNATURE, applyMark, normalizeSignature,
+  signaturePreviewEmail, signatureProblem, type BodyMark,
 } from "@/lib/predefined-emails/rules";
 import {
-  useAddEmailAttachment, useCreateEmail, useEmailPreview, useGrantGroupSender, useGrantPredefinedSender, useGroupSenders, useManagedEmails,
-  usePredefinedSenders, useRemoveEmailAttachment, useRevokeGroupSender, useRevokePredefinedSender, useSenderCandidates, useUpdateEmail,
+  useAddEmailAttachment, useCreateEmail, useEmailPreview, useEmailSignature, useGrantGroupSender, useGrantPredefinedSender, useGroupSenders,
+  useManagedEmails, usePredefinedSenders, useRemoveEmailAttachment, useRevokeGroupSender, useRevokePredefinedSender, useSaveEmailSignature, useSenderCandidates,
+  useUpdateEmail,
 } from "@/lib/queries/predefined-emails";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { Card, ConfirmDialog, FilterPills, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import { AttachmentFile, EmailPreviewFrame, ToneBadge, field, labelText, type Msg } from "./shared";
 
-type Section = "emails" | "senders" | "groupSenders";
+type Section = "emails" | "signature" | "senders" | "groupSenders";
 
 const LIMITS = { name: 200, subject: 300, body: 50_000 } as const;
 
@@ -319,6 +321,85 @@ function EditorForm({ email, onDone, onCreated }: { email: PredefinedEmail | nul
   );
 }
 
+// ── The signature ──────────────────────────────────────────────────────────────────────────────────────────────
+
+function Signature() {
+  const saved = useEmailSignature(true);
+  if (saved.isPending) return <LoadingBlock />;
+  if (saved.isError) return <ErrorState error={saved.error} onRetry={() => saved.refetch()} />;
+  return <SignatureForm saved={saved.data} />;
+}
+
+function SignatureForm({ saved }: { saved: PredefinedSignature }) {
+  const save = useSaveEmailSignature();
+  const emails = useManagedEmails(true);
+  const [text, setText] = useState(saved.signature);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [removing, setRemoving] = useState(false);
+  const value = normalizeSignature(text);
+  const changed = value !== saved.signature;
+  const problem = signatureProblem(text);
+  const sample = signaturePreviewEmail(emails.data);
+  const typed = useDebounced(value, 600);
+  const preview = useEmailPreview(sample.subject, sample.body, !emails.isPending, typed);
+
+  async function store(signature: string) {
+    setMsg(null);
+    try {
+      const r = await save.mutateAsync(signature);
+      setText(r.signature);
+      setMsg({ tone: "success", text: signature ? "Signature saved. Every predefined e-mail now ends with it." : "Signature removed." });
+    } catch (err) {
+      const detail = isApiError(err) && err.status === 422 ? (err.details as Record<string, string> | undefined)?.signature : undefined;
+      setMsg({ tone: "error", text: detail ?? errorMessage(err) });
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <Alert tone="info">One signature for all predefined e-mails: it appears at the end of every one of them, above the grey footer.</Alert>
+      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-4 sm:p-5 space-y-3 min-w-0">
+          <label className={labelText}>
+            Signature
+            <textarea className={`${field} leading-relaxed`} rows={7} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!!problem || undefined}
+              aria-describedby="pe-signature-count" placeholder={"Kind regards,\nYour name\nYour role\n+250 …"} />
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-gray-600">One line each: name, role, phone, e-mail. E-mail addresses and links become clickable.</span>
+            <span id="pe-signature-count" className={problem ? "font-medium text-red-700" : "text-gray-600"}>{value.length.toLocaleString()} / {MAX_SIGNATURE.toLocaleString()}</span>
+          </div>
+          {problem && <p className="text-xs text-red-700">{problem}</p>}
+          <p className="text-xs text-gray-600">
+            {saved.updatedAt ? <>Last changed {formatDateTime(saved.updatedAt)}{saved.updatedBy ? ` by ${saved.updatedBy}` : ""}.</> : "No signature has been saved yet."}
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {changed && <span className="text-xs text-amber-800">Unsaved changes</span>}
+            {saved.signature && (
+              <button type="button" className={btnSecondary} disabled={save.isPending} onClick={() => setRemoving(true)}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove signature
+              </button>
+            )}
+            <button type="button" className={btnPrimary} disabled={!changed || !!problem || save.isPending} onClick={() => store(value)}>
+              {save.isPending && <Spinner className="h-3.5 w-3.5 !text-white" />} Save signature
+            </button>
+          </div>
+        </Card>
+        <div className="min-w-0 space-y-2">
+          <h3 className="text-sm font-semibold text-gray-900">Live preview</h3>
+          <p className="text-xs text-gray-600">{emails.data?.some((e) => e.isActive) ? `Shown with “${emails.data.find((e) => e.isActive)?.name}”.` : "Shown with a short example e-mail."}</p>
+          <EmailPreviewFrame preview={preview.data} loading={preview.isFetching} error={preview.isError ? preview.error : undefined} />
+        </div>
+      </div>
+      {removing && (
+        <ConfirmDialog title="Remove the signature?" body="Predefined e-mails will be sent without a signature until you write a new one." confirmLabel="Remove signature" tone="danger"
+          onClose={() => setRemoving(false)} onConfirm={() => store("")} />
+      )}
+    </div>
+  );
+}
+
 // ── Who may send / who may e-mail groups ───────────────────────────────────────────────────────────────────────
 
 /** "send": emails.sendPredefined (…/senders); "groups": emails.sendToGroups (…/group-senders). Same page, own words. */
@@ -505,6 +586,7 @@ export default function ManagePredefinedEmails({ canSend }: { canSend: boolean }
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterPills label="Section" options={[
           { value: "emails" as Section, label: "E-mails" },
+          { value: "signature" as Section, label: "Signature" },
           { value: "senders" as Section, label: "Who may send" },
           { value: "groupSenders" as Section, label: "Who may e-mail groups" },
         ]} value={section} onChange={(s) => { setSection(s); setEditing(null); }} />
@@ -512,7 +594,7 @@ export default function ManagePredefinedEmails({ canSend }: { canSend: boolean }
           <Link href="/admin/predefined-emails/send" className={btnPrimary}><Send className="h-4 w-4" aria-hidden="true" /> Send an e-mail</Link>
         )}
       </div>
-      {section === "senders" ? <Senders key="send" /> : section === "groupSenders" ? <Senders key="groups" kind="groups" /> : editing ? (
+      {section === "signature" ? <Signature /> : section === "senders" ? <Senders key="send" /> : section === "groupSenders" ? <Senders key="groups" kind="groups" /> : editing ? (
         <Editor emailId={editing === "new" ? null : editing} onDone={() => setEditing(null)} onCreated={(id) => setEditing(id)} />
       ) : (
         <EmailList onEdit={setEditing} onNew={() => setEditing("new")} />

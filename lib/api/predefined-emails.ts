@@ -95,6 +95,13 @@ export interface GroupAddresses {
   addresses: GroupAddress[];
 }
 
+/** The one signature at the end of every predefined e-mail ("" = none). */
+export interface PredefinedSignature {
+  signature: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
 export interface EmailPreview {
   subject: string;
   html: string;
@@ -178,11 +185,15 @@ export const predefinedEmailsApi = {
   grantGroupSender: (userId: string, reason: string, expiresAt?: string) =>
     unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } })),
   revokeGroupSender: (overrideId: string) => unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders/${id(overrideId)}`, { method: "DELETE" })),
+  signature: () => api<PredefinedSignature>(`${A}/signature`),
+  saveSignature: (signature: string) => api<PredefinedSignature>(`${A}/signature`, { method: "PUT", body: { signature } }),
   senderCandidates: (q: string) => unwrap(api<{ data: SenderCandidate[] }>(`${A}/sender-candidates`, { query: { q } })),
 
   // emails.sendPredefined (send)
   sendable: () => unwrap(api<{ data: PredefinedEmail[] }>(S)),
-  preview: (subject: string, body: string) => api<EmailPreview>(`${S}/preview`, { method: "POST", body: { subject, body } }),
+  /** `signature`: preview with this signature instead of the saved one (the signature editor). */
+  preview: (subject: string, body: string, signature?: string) =>
+    api<EmailPreview>(`${S}/preview`, { method: "POST", body: { subject, body, ...(signature !== undefined && { signature }) } }),
   attachment: (emailId: string, attachmentId: string, fallbackName = "attachment"): Promise<DownloadedFile> =>
     apiBlob(`${S}/${id(emailId)}/attachments/${id(attachmentId)}`, {}, fallbackName),
   schools: (query: SchoolQuery) => api<Page<SchoolRow>>(`${S}/schools`, { query: { ...query } }),

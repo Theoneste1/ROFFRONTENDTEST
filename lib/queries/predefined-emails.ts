@@ -12,6 +12,7 @@ const K = queryKeys.admin.predefinedEmails;
 
 export const useManagedEmails = (enabled: boolean) => useQuery({ queryKey: K.manageList(), queryFn: predefinedEmailsApi.manageList, enabled });
 export const usePredefinedSenders = (enabled: boolean) => useQuery({ queryKey: K.senders(), queryFn: predefinedEmailsApi.senders, enabled });
+export const useEmailSignature = (enabled: boolean) => useQuery({ queryKey: K.signature(), queryFn: predefinedEmailsApi.signature, enabled });
 export const useGroupSenders = (enabled: boolean) => useQuery({ queryKey: K.groupSenders(), queryFn: predefinedEmailsApi.groupSenders, enabled });
 /** People who may be given sending access (q at least 2 characters). */
 export const useSenderCandidates = (q: string) =>
@@ -53,6 +54,15 @@ export function useRevokePredefinedSender() {
   const refresh = useRefresh();
   return useMutation({ mutationFn: (overrideId: string) => predefinedEmailsApi.revokeSender(overrideId), onSuccess: refresh });
 }
+/** Save the signature ("" removes it); every preview is re-read since they all end with it. */
+export function useSaveEmailSignature() {
+  const qc = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (signature: string) => predefinedEmailsApi.saveSignature(signature),
+    onSuccess: (saved) => { qc.setQueryData(K.signature(), saved); return refresh(); },
+  });
+}
 export function useGrantGroupSender() {
   const refresh = useRefresh();
   return useMutation({
@@ -67,11 +77,14 @@ export function useRevokeGroupSender() {
 
 // ── Send (emails.sendPredefined) ────────────────────────────────────────────────────────────────────────────────
 
-/** What recipients get for this subject and body (the live preview while editing, and before sending). */
-export const useEmailPreview = (subject: string, body: string, enabled: boolean) =>
+/**
+ * What recipients get for this subject and body (the live preview while editing, and before sending); `signature`
+ * previews an unsaved signature instead of the saved one.
+ */
+export const useEmailPreview = (subject: string, body: string, enabled: boolean, signature?: string) =>
   useQuery({
-    queryKey: K.preview(subject, body),
-    queryFn: () => predefinedEmailsApi.preview(subject, body),
+    queryKey: K.preview(subject, body, signature),
+    queryFn: () => predefinedEmailsApi.preview(subject, body, signature),
     enabled: enabled && (subject.trim() !== "" || body.trim() !== ""),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,

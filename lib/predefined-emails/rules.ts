@@ -424,3 +424,25 @@ export const FORMAT_HELP: readonly { mark: string; result: string }[] = [
   { mark: "---", result: "A separator line" },
   { mark: "(blank line)", result: "A new paragraph" },
 ];
+
+// ── The signature ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The one signature at the end of every predefined e-mail (owner 2026-12-09): at most this many characters. */
+export const MAX_SIGNATURE = 1000;
+
+/** The signature as saved: spaces at line ends and blank lines before and after removed ("" = no signature). */
+export function normalizeSignature(text: string): string {
+  return text.replace(/\r\n?/g, "\n").split("\n").map((l) => l.trimEnd()).join("\n").replace(/^\n+|\n+$/g, "");
+}
+
+/** Why this signature cannot be saved, in plain words, or null. */
+export function signatureProblem(text: string): string | null {
+  const n = normalizeSignature(text).length;
+  return n > MAX_SIGNATURE ? `The signature is ${(n - MAX_SIGNATURE).toLocaleString("en-US")} characters too long (at most ${MAX_SIGNATURE.toLocaleString("en-US")}).` : null;
+}
+
+/** What the signature preview shows above it: the first active e-mail, or a short sample. */
+export function signaturePreviewEmail(emails: readonly { subject: string; body: string; isActive: boolean }[] | undefined): { subject: string; body: string } {
+  const first = emails?.find((e) => e.isActive);
+  return first ? { subject: first.subject, body: first.body } : { subject: "Example e-mail", body: "Dear colleague,\n\nThis is an example of a predefined e-mail. Your signature appears below it." };
+}
