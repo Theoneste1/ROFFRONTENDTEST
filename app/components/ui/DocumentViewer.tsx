@@ -51,6 +51,9 @@ function kindOf(file: ViewerFile, d: DownloadedFile) {
   return documentKind(mime, name, d.blob.size || file.size);
 }
 
+/** The zoom a document opens at (owner 2026-12-09: 75%). */
+export const DEFAULT_ZOOM = 0.75;
+
 export default function DocumentViewer({ file, fetchFile, onClose, canDownload = true }: {
   file: ViewerFile;
   fetchFile: () => Promise<DownloadedFile>;
@@ -63,7 +66,8 @@ export default function DocumentViewer({ file, fetchFile, onClose, canDownload =
   const [error, setError] = useState<string | null>(null);
   const [html, setHtml] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+  // Owner 2026-12-09: documents open at 75% (looks better for every reader); zoom in or out from there.
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [rotation, setRotation] = useState(0);
   const [full, setFull] = useState(false);
   // Hotfix 2026-11-29: a caller may not know the type (the question paper and the marking guide are passed as
