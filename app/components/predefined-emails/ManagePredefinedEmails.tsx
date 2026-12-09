@@ -175,7 +175,7 @@ function Attachments({ email }: { email: PredefinedEmail }) {
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold text-gray-900">Documents</h3>
-        <span className="text-xs text-gray-600">PDF, Word, Excel, PowerPoint or pictures; up to {formatFileSize(MAX_FILE_BYTES)} each, {MAX_EMAIL_ATTACHMENTS} at most.</span>
+        <span className="text-xs text-gray-600">PDF, Word, PowerPoint or pictures; up to {formatFileSize(MAX_FILE_BYTES)} each, {MAX_EMAIL_ATTACHMENTS} at most.</span>
       </div>
       {msg && <div className="mt-3"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
       {email.attachments.length === 0 ? (
