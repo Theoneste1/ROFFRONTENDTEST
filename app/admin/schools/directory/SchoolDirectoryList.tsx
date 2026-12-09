@@ -278,7 +278,7 @@ export default function SchoolDirectoryList() {
               <th className={th}>District</th>
               <th className={th}>Sector</th>
               {sortHeader("verifiedStudents", "Number of students")}
-              <th className={th}>Primary teacher</th>
+              <th className={th}>Main teacher</th>
               <th className={th}>Status</th>
               <th className={th}>
                 <span className="sr-only">Actions</span>

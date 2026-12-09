@@ -174,7 +174,7 @@ function RegistrationView({ id, portal }: { id: string; portal: "/admin" | "/men
                 ["E-mail", r.coordinator?.email],
                 ["Phone", r.coordinator?.phone],
                 ["E-mail for receiving the tests", r.coordinator?.testDeliveryEmail],
-                ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's primary teacher in the LMS)" : "Typed in the form"],
+                ["Source", r.coordinator?.fromLmsAccount ? "Our records (the school's main teacher in the LMS)" : "Typed in the form"],
                 ...(r.coordinator?.lmsAccount ? [["Teacher account", COORDINATOR_ACCOUNT_LABEL[r.coordinator.lmsAccount]] as [string, ReactNode]] : []),
                 ["Teacher's bank", bank(r.coordinatorBank)],
               ]}

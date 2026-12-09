@@ -94,7 +94,7 @@ function cell(key: string, u: AdminUser, roleColumnShown = false): ReactNode {
       return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}</span>;
     // Users Directory (owner design 2026-12-06): a teacher's Primary / Secondary role, and the school's district.
     case "schoolRole":
-      return u.teacherSchoolRole ? <TeacherRoleBadge role={u.teacherSchoolRole} /> : <span className="text-gray-500">—</span>;
+      return u.teacherSchoolRole === "PRIMARY" ? <TeacherRoleBadge role={u.teacherSchoolRole} /> : <span className="text-gray-500">—</span>;
     case "district":
       return <span className="text-gray-600 whitespace-nowrap">{u.school?.district ?? "—"}</span>;
     case "username":

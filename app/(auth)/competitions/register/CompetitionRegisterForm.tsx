@@ -659,7 +659,7 @@ function Review({ draft: d, onEdit }: { draft: RegistrationDraft; onEdit: (s: Se
 function PrimaryTeacherCard({ hint, using, onUse, onOther, error }: { hint: PrimaryTeacherHint; using: boolean; onUse: () => void; onOther: () => void; error?: string }) {
   return (
     <div className={`rounded-xl border p-4 ${using ? "border-brand bg-brand-light" : "border-gray-300 bg-white"}`} data-testid="primary-teacher-card">
-      <p className="text-sm font-semibold text-gray-900">{using ? "Using the primary teacher from our records" : "Our records list a primary teacher for this school"}</p>
+      <p className="text-sm font-semibold text-gray-900">{using ? "Using the main teacher from our records" : "Our records list a main teacher for this school"}</p>
       <p className="mt-1 text-sm text-gray-700">
         <span className="font-medium text-gray-900">{hint.name}</span>
         {" · "}

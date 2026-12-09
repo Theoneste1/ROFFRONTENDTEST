@@ -52,7 +52,7 @@ export default function SchoolTeachersTab({ schoolId, schoolName = "this school"
     <>
       {primaryOn && (
         <p className="mb-3 text-sm text-gray-700" data-testid="school-primary-teacher">
-          <span className="font-semibold text-gray-800">Primary teacher: </span>
+          <span className="font-semibold text-gray-800">Main teacher: </span>
           {primary.isPending ? (
             "…"
           ) : primary.isError ? (
@@ -64,7 +64,7 @@ export default function SchoolTeachersTab({ schoolId, schoolName = "this school"
           ) : (
             <span className="text-gray-600">{NO_PRIMARY_TEACHER}</span>
           )}
-          <span className="block text-xs text-gray-500">The school&apos;s main contact. Primary and secondary teachers have the same rights.</span>
+          <span className="block text-xs text-gray-500">The school&apos;s main contact. The main teacher has the same rights as the school&apos;s other teachers.</span>
         </p>
       )}
       <div className="mb-3">
@@ -115,7 +115,7 @@ export default function SchoolTeachersTab({ schoolId, schoolName = "this school"
                       {a.teacher.firstName} {a.teacher.lastName}
                       <span className="block text-[11px] font-normal text-gray-500">@{a.teacher.username}</span>
                     </td>
-                    {primaryOn && <td className={td}>{role ? <TeacherRoleBadge role={role} /> : <span className="text-gray-500">—</span>}</td>}
+                    {primaryOn && <td className={td}>{role === "PRIMARY" ? <TeacherRoleBadge role={role} /> : <span className="text-gray-500">—</span>}</td>}
                     <td className={td}>
                       <Badge className={a.isActive ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"}>{a.isActive ? "Current" : "Ended"}</Badge>
                     </td>
@@ -126,7 +126,7 @@ export default function SchoolTeachersTab({ schoolId, schoolName = "this school"
                       </Link>
                       {primaryOn && canMakePrimary(a, true) && (
                         <button type="button" className={`${linkBtn} ml-3`} onClick={() => setChoosing(a)} disabled={makePrimary.isPending}>
-                          Make primary
+                          Make main
                         </button>
                       )}
                     </td>
@@ -139,13 +139,13 @@ export default function SchoolTeachersTab({ schoolId, schoolName = "this school"
       )}
       {choosing && (
         <ConfirmDialog
-          title="Change the primary teacher?"
+          title="Change the main teacher?"
           body={makePrimaryText(
             `${choosing.teacher.firstName} ${choosing.teacher.lastName}`,
             primary.data ? primaryTeacherLine(primary.data.teacher) : null,
             schoolName,
           )}
-          confirmLabel="Make primary"
+          confirmLabel="Make main"
           onClose={() => setChoosing(null)}
           onConfirm={() => makePrimary.mutateAsync(choosing.id)}
         />

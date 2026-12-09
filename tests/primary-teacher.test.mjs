@@ -22,7 +22,9 @@ test("the role shown: active links only; nothing from an older backend", () => {
 });
 
 test("labels and badges never call a teacher 'verified'", () => {
-  assert.deepEqual(TEACHER_ROLE_LABEL, { PRIMARY: "Primary", SECONDARY: "Secondary" });
+  // Owner 2026-12-09: "Main" (not "Primary": it confused teachers with primary schools); the other teachers get no label.
+  assert.deepEqual(TEACHER_ROLE_LABEL, { PRIMARY: "Main", SECONDARY: "" });
+  for (const v of Object.values(TEACHER_ROLE_LABEL)) assert.doesNotMatch(v, /primary|secondary/i);
   for (const v of [...Object.values(TEACHER_ROLE_LABEL), NO_PRIMARY_TEACHER]) assert.doesNotMatch(v, /verified/i);
   // AA contrast pairs: dark text (700) on a 50/100 background.
   assert.match(TEACHER_ROLE_BADGE.PRIMARY, /text-indigo-900/);   // owner design 2026-12-06
@@ -40,12 +42,12 @@ test("'Make primary' only for an active secondary teacher, only for users.manage
 test("the confirm text names who changes and says permissions do not", () => {
   assert.equal(
     makePrimaryText("Ann B", "Carl D", "GS Ngoma"),
-    "Ann B becomes the primary teacher (main contact) of GS Ngoma. Carl D becomes a secondary teacher. Permissions do not change: every teacher of the school keeps the same rights.",
+    "Ann B becomes the main teacher (main contact) of GS Ngoma. Carl D is no longer the main teacher. Permissions do not change: every teacher of the school keeps the same rights.",
   );
-  assert.match(makePrimaryText("Ann B", null, "GS Ngoma"), /^Ann B becomes the primary teacher \(main contact\) of GS Ngoma\. Permissions do not change/);
+  assert.match(makePrimaryText("Ann B", null, "GS Ngoma"), /^Ann B becomes the main teacher \(main contact\) of GS Ngoma\. Permissions do not change/);
 });
 
 test("the school's primary teacher line", () => {
   assert.equal(primaryTeacherLine({ firstName: "Ann", lastName: "B" }), "Ann B");
-  assert.equal(primaryTeacherLine(null), "No primary teacher");
+  assert.equal(primaryTeacherLine(null), "No main teacher");
 });
