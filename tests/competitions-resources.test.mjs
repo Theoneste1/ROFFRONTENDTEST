@@ -1,7 +1,8 @@
 // Competitions (2026-12-08): lib/competitions/resources.ts and lib/competitions/admin.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RESOURCE_FILE_RULES, emptyResourceDraft, groupResources, validateResource, withEdition } from "../lib/competitions/resources.ts";
+import { RESOURCE_FILE_RULES, emptyResourceDraft, groupResources, resourceFormData, validateResource, withEdition } from "../lib/competitions/resources.ts";
+import { DEFAULT_RESOURCE_LANGUAGE, RESOURCE_LANGUAGES, RESOURCE_LANGUAGE_LABEL } from "../lib/competitions/rules.ts";
 import { changedSections, defaultEdition, editionBody, validateEdition } from "../lib/competitions/admin.ts";
 import { fromKigaliInput } from "../lib/camp-invitations/rules.ts";
 
@@ -54,4 +55,13 @@ test("editions: the default is the open one, else the latest; the form's rules",
 test("a correction sends only the sections that changed", () => {
   assert.deepEqual(changedSections({ a: { x: 1 }, b: 2, c: null }, { a: { x: 1 }, b: 3, c: null }), ["b"]);
   assert.deepEqual(changedSections({ a: 1 }, { a: 1 }), []);
+});
+
+test("resource language (owner 2026-12-09): English by default, sent with the form; the libraries open on English", () => {
+  assert.equal(emptyResourceDraft(2026).language, "ENGLISH");
+  assert.equal(DEFAULT_RESOURCE_LANGUAGE, "ENGLISH");
+  assert.deepEqual(RESOURCE_LANGUAGES.map((l) => RESOURCE_LANGUAGE_LABEL[l]), ["English", "Kinyarwanda"]);
+  const d = { ...emptyResourceDraft(2026), title: "Ibibazo", category: "JUNIOR", subject: "MATHEMATICS", type: "PAST_PAPER", language: "KINYARWANDA" };
+  const f = resourceFormData(d, new File(["%PDF-1.4"], "paper.pdf", { type: "application/pdf" }), null);
+  assert.equal(f.get("language"), "KINYARWANDA");
 });
