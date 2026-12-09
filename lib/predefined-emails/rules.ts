@@ -10,7 +10,10 @@
  *    (all teachers, all students, the news subscribers, …) to a sending. Needs emails.sendPredefined too.
  */
 import { hasFeature, type BackendDetection } from "../api/capabilities";
-import type { AddressSource, DeliveryStatus, GroupAddress, SchoolAddress, SendRecipient, SendingStatus } from "../api/predefined-emails";
+import { roleLabel } from "../auth/role-rules";
+import type {
+  AddressSource, DeliveryStatus, EmailGroup, GroupAddress, GroupMember, NewMember, SchoolAddress, SendRecipient, SendingStatus,
+} from "../api/predefined-emails";
 
 export const MANAGE = "email.bulkSend";
 export const SEND = "emails.sendPredefined";
@@ -445,4 +448,85 @@ export function signatureProblem(text: string): string | null {
 export function signaturePreviewEmail(emails: readonly { subject: string; body: string; isActive: boolean }[] | undefined): { subject: string; body: string } {
   const first = emails?.find((e) => e.isActive);
   return first ? { subject: first.subject, body: first.body } : { subject: "Example e-mail", body: "Dear colleague,\n\nThis is an example of a predefined e-mail. Your signature appears below it." };
+}
+
+// ── Custom groups (owner 2026-12-09) ───────────────────────────────────────────────────────────────────────────
+
+export const GROUP_NAME_MAX = 100;
+export const GROUP_DESCRIPTION_MAX = 500;
+/** Members sent in one request at most (the backend's limit). */
+export const MAX_MEMBERS_PER_ADD = 5000;
+
+/** Why this name and description cannot be saved, in plain words, or null. */
+export function customGroupProblem(input: { name: string; description: string }): string | null {
+  const name = input.name.trim();
+  if (!name) return "Give the group a name.";
+  if (name.length > GROUP_NAME_MAX) return `The name can have at most ${GROUP_NAME_MAX} characters.`;
+  if (input.description.trim().length > GROUP_DESCRIPTION_MAX) return `The description can have at most ${GROUP_DESCRIPTION_MAX} characters.`;
+  return null;
+}
+
+export const isCustomGroupKey = (key: string) => key.startsWith("custom:");
+
+/** The sending page's groups: the built-in ones, then the Administrators' own ("Your groups"). */
+export function splitGroups(groups: readonly EmailGroup[]): { builtIn: EmailGroup[]; custom: EmailGroup[] } {
+  const custom = groups.filter((g) => g.custom || isCustomGroupKey(g.key));
+  return { builtIn: groups.filter((g) => !custom.includes(g)), custom };
+}
+
+/**
+ * The members to send for adding: each account and each address once (case-insensitive), leaving out those already in
+ * the group. `skipped` counts what was left out, so "already in the group" can include it.
+ */
+export function prepareMembers(existing: readonly Pick<GroupMember, "email" | "userId">[], candidates: readonly NewMember[]): { members: NewMember[]; skipped: number } {
+  const users = new Set(existing.flatMap((m) => (m.userId ? [m.userId] : [])));
+  const emails = new Set(existing.map((m) => emailKey(m.email)));
+  const members: NewMember[] = [];
+  let skipped = 0;
+  for (const c of candidates) {
+    const key = c.email ? emailKey(c.email) : "";
+    if (!c.userId && !key) continue;
+    if ((c.userId && users.has(c.userId)) || (key && emails.has(key))) {
+      skipped++;
+      continue;
+    }
+    if (c.userId) users.add(c.userId);
+    if (key) emails.add(key);
+    members.push(c.userId ? { userId: c.userId } : { email: c.email!.trim(), ...(c.name?.trim() && { name: c.name.trim() }) });
+  }
+  return { members, skipped };
+}
+
+/** "3 added, 2 already in the group." */
+export function addedMessage(added: number, alreadyIn: number): string {
+  const n = (x: number) => x.toLocaleString("en-US");
+  if (!added && alreadyIn) return alreadyIn === 1 ? "Already in the group: nothing added." : `All ${n(alreadyIn)} are already in the group: nothing added.`;
+  return `${n(added)} added${alreadyIn ? `, ${n(alreadyIn)} already in the group` : ""}.`;
+}
+
+/** The backend's refusals of members ({ "members[2].email": "…" }) in plain words, one per member. */
+export function memberErrors(errors: Record<string, string> | null | undefined, sent: readonly NewMember[], names: ReadonlyMap<string, string> = new Map()): string[] {
+  if (!errors) return [];
+  const out: string[] = [];
+  for (const key of Object.keys(errors)) {
+    const m = /^members\[(\d+)\]\.(email|userId)/.exec(key);
+    const member = m ? sent[Number(m[1])] : undefined;
+    if (!m || !member) continue;
+    const who = names.get(member.userId ?? "");
+    const text = m[2] === "email"
+      ? `“${member.email ?? ""}” is not a valid e-mail address.`
+      : who ? `The account of ${who} could not be found (it may have been removed).` : "An account could not be found (it may have been removed).";
+    if (!out.includes(text)) out.push(text);
+  }
+  return out;
+}
+
+/** What a member is, in words: the account type, or "E-mail address" for a typed one. */
+export const memberKind = (m: Pick<GroupMember, "userId" | "role">) => (m.userId ? roleLabel(m.role) : "E-mail address");
+
+/** Members matching the find box (name, e-mail or what they are). */
+export function filterMembers<T extends Pick<GroupMember, "email" | "name" | "userId" | "role">>(members: readonly T[], q: string): readonly T[] {
+  const f = q.trim().toLowerCase();
+  if (!f) return members;
+  return members.filter((m) => [m.email, m.name ?? "", memberKind(m)].some((v) => v.toLowerCase().includes(f)));
 }

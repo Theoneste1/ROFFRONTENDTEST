@@ -74,11 +74,62 @@ export interface SchoolAddresses {
   addresses: SchoolAddress[];
 }
 
-/** A group of recipients (emails.sendToGroups): its key, its label in words, and how many addresses (each once). */
+/**
+ * A group of recipients (emails.sendToGroups): its key, its label in words, and how many addresses (each once). The
+ * Administrators' own groups come after the built-in ones: `custom`, key "custom:<uuid>", with their description.
+ */
 export interface EmailGroup {
   key: string;
   label: string;
   count: number;
+  custom?: boolean;
+  description?: string | null;
+}
+
+/** An Administrators' own group (email.bulkSend), 2026-12-09. */
+export interface CustomGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+/** A member of a custom group: an LMS account (its current e-mail; skipped when inactive) or a typed address. */
+export interface GroupMember {
+  id: string;
+  email: string;
+  name: string | null;
+  userId: string | null;
+  role: string | null;
+  addedAt: string;
+  addedBy: string | null;
+  active: boolean;
+}
+
+/** What is sent to add members: an account (`userId`) or an address (`email`, optional `name`). */
+export interface NewMember {
+  email?: string;
+  name?: string;
+  userId?: string;
+}
+
+export interface AddMembersResult {
+  added: number;
+  alreadyIn: number;
+  group: CustomGroup;
+}
+
+/** Any active LMS account, students included (to add to a custom group). */
+export interface EmailAccount {
+  id: string;
+  name: string;
+  username: string;
+  role: string;
+  email: string;
+  school: string | null;
 }
 
 export interface GroupAddress {
@@ -185,6 +236,17 @@ export const predefinedEmailsApi = {
   grantGroupSender: (userId: string, reason: string, expiresAt?: string) =>
     unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } })),
   revokeGroupSender: (overrideId: string) => unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders/${id(overrideId)}`, { method: "DELETE" })),
+  customGroups: () => unwrap(api<{ data: CustomGroup[] }>(`${A}/custom-groups`)),
+  createCustomGroup: (input: { name: string; description?: string }) => api<CustomGroup>(`${A}/custom-groups`, { method: "POST", body: input }),
+  updateCustomGroup: (groupId: string, input: { name?: string; description?: string }) =>
+    api<CustomGroup>(`${A}/custom-groups/${id(groupId)}`, { method: "PATCH", body: input }),
+  deleteCustomGroup: (groupId: string) => api<{ deleted: true }>(`${A}/custom-groups/${id(groupId)}`, { method: "DELETE" }),
+  customGroupMembers: (groupId: string) => api<{ group: CustomGroup; members: GroupMember[] }>(`${A}/custom-groups/${id(groupId)}/members`),
+  addCustomGroupMembers: (groupId: string, members: NewMember[]) =>
+    api<AddMembersResult>(`${A}/custom-groups/${id(groupId)}/members`, { method: "POST", body: { members } }),
+  removeCustomGroupMember: (groupId: string, memberId: string) =>
+    api<{ group: CustomGroup }>(`${A}/custom-groups/${id(groupId)}/members/${id(memberId)}`, { method: "DELETE" }),
+  accounts: (q: string) => unwrap(api<{ data: EmailAccount[] }>(`${A}/accounts`, { query: { q } })),
   signature: () => api<PredefinedSignature>(`${A}/signature`),
   saveSignature: (signature: string) => api<PredefinedSignature>(`${A}/signature`, { method: "PUT", body: { signature } }),
   senderCandidates: (q: string) => unwrap(api<{ data: SenderCandidate[] }>(`${A}/sender-candidates`, { query: { q } })),

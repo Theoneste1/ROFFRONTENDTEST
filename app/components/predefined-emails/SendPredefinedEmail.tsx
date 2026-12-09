@@ -26,7 +26,7 @@ import {
   ATTACHMENT_ACCEPT, DELIVERY_STATUS, MAX_EXTRA_ATTACHMENTS, MAX_FILE_BYTES, MAX_RECIPIENTS, SENDING_STATUS, SOURCE_LABEL,
   addGroup, addPerson, addSchool, addTyped, allDistricts, emailKey, emptyRecipients, finalRecipients, groupsInList, listWindow,
   newIdempotencyKey, parseAddresses, predefinedAccess, rejectedAddresses, removeAddress, removeGroup, removeSchool, sendConfirmation,
-  toSendRecipients, toggleSchoolAddress, type PredefinedPortal, type RecipientState,
+  splitGroups, toSendRecipients, toggleSchoolAddress, type PredefinedPortal, type RecipientState,
 } from "@/lib/predefined-emails/rules";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -40,7 +40,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 
 // ── Schools ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function SchoolsPanel({ state, setState }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void }) {
+/** Also used to add a school's addresses to a custom group (CustomGroups.tsx). */
+export function SchoolsPanel({ state, setState }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [district, setDistrict] = useState("");
@@ -235,6 +236,7 @@ function GroupsPanel({ state, setState }: { state: RecipientState; setState: (f:
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const chosen = new Map(state.groups.map((g) => [g.key, g]));
+  const { builtIn, custom } = splitGroups(groups.data ?? []);
 
   async function choose(g: EmailGroup) {
     setError(null);
@@ -256,26 +258,32 @@ function GroupsPanel({ state, setState }: { state: RecipientState; setState: (f:
       {groups.isPending ? <LoadingBlock label="Loading groups…" /> : groups.isError ? <ErrorState error={groups.error} onRetry={() => groups.refetch()} /> : groups.data.length === 0 ? (
         <p className="text-sm text-gray-600">No group is available.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200" aria-label="Groups">
-          {groups.data.map((g) => {
-            const added = chosen.get(g.key);
-            return (
-              <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-gray-900 break-words">{g.label}<span className="font-normal text-gray-600"> · {plural(g.count, "address", "addresses")}</span></p>
-                  {added && <p className="text-xs text-emerald-800">Added · {plural(added.addresses.length, "address", "addresses")} in the list</p>}
-                </div>
-                {added ? (
-                  <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setState((st) => removeGroup(st, g.key))} aria-label={`Remove group ${g.label}`}>Remove group</button>
-                ) : (
-                  <button type="button" className={btnSecondary} disabled={loadingKey !== null || g.count === 0} onClick={() => choose(g)} aria-label={`Add ${g.label}`}>
-                    {loadingKey === g.key ? <Spinner className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />} Add
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        [{ title: null, list: builtIn, label: "Groups" }, { title: "Your groups", list: custom, label: "Your groups" }].filter((part) => part.list.length > 0).map((part) => (
+          <div key={part.label} className="space-y-2">
+            {part.title && <h3 className="text-sm font-bold text-gray-900">{part.title}</h3>}
+            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200" aria-label={part.label}>
+              {part.list.map((g) => {
+                const added = chosen.get(g.key);
+                return (
+                  <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900 break-words">{g.label}<span className="font-normal text-gray-600"> · {plural(g.count, "address", "addresses")}</span></p>
+                      {g.description && <p className="text-xs text-gray-600 break-words">{g.description}</p>}
+                      {added && <p className="text-xs text-emerald-800">Added · {plural(added.addresses.length, "address", "addresses")} in the list</p>}
+                    </div>
+                    {added ? (
+                      <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setState((st) => removeGroup(st, g.key))} aria-label={`Remove group ${g.label}`}>Remove group</button>
+                    ) : (
+                      <button type="button" className={btnSecondary} disabled={loadingKey !== null || g.count === 0} onClick={() => choose(g)} aria-label={`Add ${g.label}`}>
+                        {loadingKey === g.key ? <Spinner className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />} Add
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
       )}
     </div>
   );

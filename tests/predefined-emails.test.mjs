@@ -8,7 +8,8 @@ import {
   DELIVERY_STATUS, GROUPS, LARGE_SENDING, LIST_STEP, MANAGE, MAX_RECIPIENTS, MAX_SIGNATURE, SEND, SENDING_STATUS, SOURCE_LABEL, addGroup, addPerson,
   addSchool, addTyped, allDistricts, applyMark, emptyRecipients, finalRecipients, groupsInList, isValidEmail, listWindow, newIdempotencyKey,
   parseAddresses, predefinedAccess, predefinedEmailsNavVisible, rejectedAddresses, removeAddress, removeGroup, removeSchool, sendConfirmation,
-  normalizeSignature, sendingOpen, signaturePreviewEmail, signatureProblem, toSendRecipients, toggleSchoolAddress,
+  GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_MEMBERS_PER_ADD, addedMessage, customGroupProblem, filterMembers, isCustomGroupKey,
+  memberErrors, memberKind, prepareMembers, splitGroups, normalizeSignature, sendingOpen, signaturePreviewEmail, signatureProblem, toSendRecipients, toggleSchoolAddress,
 } from "../lib/predefined-emails/rules.ts";
 
 const NEW = { state: "NEW", features: ["predefinedEmails"], roles: [] };
@@ -289,4 +290,72 @@ test("the signature: tidied before saving, at most 1,000 characters, previewed w
   assert.equal(sample.subject, "Example e-mail");
   assert.ok(sample.body.length > 0);
   assert.deepEqual(signaturePreviewEmail([{ subject: "Old", body: "old", isActive: false }]), sample);
+});
+
+test("custom groups: name and description checked in plain words", () => {
+  assert.equal(GROUP_NAME_MAX, 100);
+  assert.equal(GROUP_DESCRIPTION_MAX, 500);
+  assert.equal(MAX_MEMBERS_PER_ADD, 5000);
+  assert.equal(customGroupProblem({ name: "Coordinators", description: "" }), null);
+  assert.equal(customGroupProblem({ name: "   ", description: "" }), "Give the group a name.");
+  assert.equal(customGroupProblem({ name: "x".repeat(101), description: "" }), "The name can have at most 100 characters.");
+  assert.equal(customGroupProblem({ name: `  ${"y".repeat(100)}  `, description: "" }), null); // spaces around do not count
+  assert.equal(customGroupProblem({ name: "A", description: "d".repeat(501) }), "The description can have at most 500 characters.");
+});
+
+test("custom groups on the sending page come after the built-in ones", () => {
+  const groups = [
+    { key: "TEACHERS", label: "All teachers", count: 361 },
+    { key: "custom:1", label: "Coordinators", count: 12, custom: true, description: "2027" },
+    { key: "SUBSCRIBERS", label: "News subscribers", count: 900 },
+    { key: "custom:2", label: "Empty", count: 0 },
+  ];
+  const { builtIn, custom } = splitGroups(groups);
+  assert.deepEqual(builtIn.map((g) => g.key), ["TEACHERS", "SUBSCRIBERS"]);
+  assert.deepEqual(custom.map((g) => g.key), ["custom:1", "custom:2"]);
+  assert.equal(isCustomGroupKey("custom:abc"), true);
+  assert.equal(isCustomGroupKey("STUDENTS"), false);
+});
+
+test("adding members: each once, those already in the group left out and counted", () => {
+  const existing = [
+    { email: "jane@x.rw", userId: "u1" },
+    { email: "Typed@Y.rw", userId: null },
+  ];
+  const { members, skipped } = prepareMembers(existing, [
+    { userId: "u1" },                         // already in
+    { email: "typed@y.RW" },                  // already in (case-insensitive)
+    { userId: "u2" },
+    { userId: "u2" },                         // twice in the batch
+    { email: " new@z.rw ", name: " New " },
+    { email: "NEW@z.rw" },                    // twice in the batch
+    { email: "" },                            // nothing: ignored
+  ]);
+  assert.deepEqual(members, [{ userId: "u2" }, { email: "new@z.rw", name: "New" }]);
+  assert.equal(skipped, 4);
+  assert.equal(addedMessage(2, 4), "2 added, 4 already in the group.");
+  assert.equal(addedMessage(1, 0), "1 added.");
+  assert.equal(addedMessage(0, 3), "All 3 are already in the group: nothing added.");
+  assert.equal(addedMessage(0, 1), "Already in the group: nothing added.");
+  assert.equal(addedMessage(1200, 0), "1,200 added.");
+});
+
+test("members: refusals in plain words, what each member is, and the find box", () => {
+  const sent = [{ email: "ok@x.rw" }, { email: "bad@x" }, { userId: "u9" }, { userId: "u8" }];
+  assert.deepEqual(memberErrors({ "members[1].email": "invalid", "members[2].userId": "unknown", "members[3].userId": "unknown", other: "x" }, sent, new Map([["u9", "Jane Uwase"]])), [
+    "“bad@x” is not a valid e-mail address.",
+    "The account of Jane Uwase could not be found (it may have been removed).",
+    "An account could not be found (it may have been removed).",
+  ]);
+  assert.deepEqual(memberErrors(undefined, sent), []);
+  assert.equal(memberKind({ userId: "u1", role: "STUDENT" }), "Student");
+  assert.equal(memberKind({ userId: null, role: null }), "E-mail address");
+  const members = [
+    { email: "jane@x.rw", name: "Jane", userId: "u1", role: "TEACHER" },
+    { email: "info@school.rw", name: null, userId: null, role: null },
+  ];
+  assert.equal(filterMembers(members, "").length, 2);
+  assert.deepEqual(filterMembers(members, "JANE").map((m) => m.email), ["jane@x.rw"]);
+  assert.deepEqual(filterMembers(members, "e-mail address").map((m) => m.email), ["info@school.rw"]);
+  assert.deepEqual(filterMembers(members, "teacher").map((m) => m.email), ["jane@x.rw"]);
 });

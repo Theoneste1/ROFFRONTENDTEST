@@ -3,7 +3,8 @@
 /**
  * Predefined e-mails (owner 2026-12-09), the Administrators' side (email.bulkSend): write e-mails in advance (name,
  * subject, a body with simple layout marks and a live preview), attach documents, archive or restore them, and choose
- * who may send them, who may e-mail whole groups (emails.sendToGroups), and the one signature of every e-mail.
+ * who may send them, who may e-mail whole groups (emails.sendToGroups), the one signature of every e-mail, and their own
+ * groups of people (CustomGroups.tsx).
  * Sending is on /admin/predefined-emails/send (and in the coach and teacher portals).
  */
 import Link from "next/link";
@@ -27,9 +28,10 @@ import {
 } from "@/lib/queries/predefined-emails";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { Card, ConfirmDialog, FilterPills, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
+import CustomGroups from "./CustomGroups";
 import { AttachmentFile, EmailPreviewFrame, ToneBadge, field, labelText, type Msg } from "./shared";
 
-type Section = "emails" | "signature" | "senders" | "groupSenders";
+type Section = "emails" | "signature" | "groups" | "senders" | "groupSenders";
 
 const LIMITS = { name: 200, subject: 300, body: 50_000 } as const;
 
@@ -587,6 +589,7 @@ export default function ManagePredefinedEmails({ canSend }: { canSend: boolean }
         <FilterPills label="Section" options={[
           { value: "emails" as Section, label: "E-mails" },
           { value: "signature" as Section, label: "Signature" },
+          { value: "groups" as Section, label: "My groups" },
           { value: "senders" as Section, label: "Who may send" },
           { value: "groupSenders" as Section, label: "Who may e-mail groups" },
         ]} value={section} onChange={(s) => { setSection(s); setEditing(null); }} />
@@ -594,7 +597,7 @@ export default function ManagePredefinedEmails({ canSend }: { canSend: boolean }
           <Link href="/admin/predefined-emails/send" className={btnPrimary}><Send className="h-4 w-4" aria-hidden="true" /> Send an e-mail</Link>
         )}
       </div>
-      {section === "signature" ? <Signature /> : section === "senders" ? <Senders key="send" /> : section === "groupSenders" ? <Senders key="groups" kind="groups" /> : editing ? (
+      {section === "signature" ? <Signature /> : section === "groups" ? <CustomGroups /> : section === "senders" ? <Senders key="send" /> : section === "groupSenders" ? <Senders key="groups" kind="groups" /> : editing ? (
         <Editor emailId={editing === "new" ? null : editing} onDone={() => setEditing(null)} onCreated={(id) => setEditing(id)} />
       ) : (
         <EmailList onEdit={setEditing} onNew={() => setEditing("new")} />
