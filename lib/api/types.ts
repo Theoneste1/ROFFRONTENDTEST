@@ -80,7 +80,7 @@ export type Permission =
   // Olympiad Camp Invitations (owner 2026-12-06): the Super Admin by default; others by individual grant.
   | "campInvitations.manage" | "campInvitations.send"
   // Predefined e-mails (owner 2026-12-09): Administrators and the Super Admin by default; others by individual grant.
-  | "emails.sendPredefined";
+  | "emails.sendPredefined" | "emails.sendToGroups";
 
 // ─── Common shapes ──────────────────────────────────────────────────────────
 

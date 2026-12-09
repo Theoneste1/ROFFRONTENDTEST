@@ -12,6 +12,7 @@ const K = queryKeys.admin.predefinedEmails;
 
 export const useManagedEmails = (enabled: boolean) => useQuery({ queryKey: K.manageList(), queryFn: predefinedEmailsApi.manageList, enabled });
 export const usePredefinedSenders = (enabled: boolean) => useQuery({ queryKey: K.senders(), queryFn: predefinedEmailsApi.senders, enabled });
+export const useGroupSenders = (enabled: boolean) => useQuery({ queryKey: K.groupSenders(), queryFn: predefinedEmailsApi.groupSenders, enabled });
 /** People who may be given sending access (q at least 2 characters). */
 export const useSenderCandidates = (q: string) =>
   useQuery({ queryKey: K.candidates(q), queryFn: () => predefinedEmailsApi.senderCandidates(q), enabled: q.length >= 2, placeholderData: keepPreviousData });
@@ -52,6 +53,17 @@ export function useRevokePredefinedSender() {
   const refresh = useRefresh();
   return useMutation({ mutationFn: (overrideId: string) => predefinedEmailsApi.revokeSender(overrideId), onSuccess: refresh });
 }
+export function useGrantGroupSender() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (g: { userId: string; reason: string; expiresAt?: string }) => predefinedEmailsApi.grantGroupSender(g.userId, g.reason, g.expiresAt),
+    onSuccess: refresh,
+  });
+}
+export function useRevokeGroupSender() {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (overrideId: string) => predefinedEmailsApi.revokeGroupSender(overrideId), onSuccess: refresh });
+}
 
 // ── Send (emails.sendPredefined) ────────────────────────────────────────────────────────────────────────────────
 
@@ -80,6 +92,9 @@ export const useEmailSchools = (filters: { q: string; district: string; register
 /** LMS people with an e-mail address (q at least 2 characters). */
 export const useEmailPeople = (q: string) =>
   useQuery({ queryKey: K.people(q), queryFn: () => predefinedEmailsApi.people(q), enabled: q.length >= 2, placeholderData: keepPreviousData });
+
+/** The groups this sender may add (emails.sendToGroups), with their address counts. */
+export const useEmailGroups = (enabled: boolean) => useQuery({ queryKey: K.groups(), queryFn: predefinedEmailsApi.groups, enabled, staleTime: 60_000 });
 
 export const useSendings = (page: number, enabled: boolean) =>
   useQuery({

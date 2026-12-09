@@ -1,7 +1,8 @@
 /**
  * Predefined e-mails (owner 2026-12-09; capability predefinedEmails). Administrators (email.bulkSend) write e-mails in
  * advance with their documents and choose who may send them; senders (emails.sendPredefined) pick schools, people and
- * addresses, preview what recipients get, and send. The backend checks every permission again.
+ * addresses, preview what recipients get, and send; group senders (emails.sendToGroups, 2026-12-09) add whole groups too.
+ * The backend checks every permission again.
  */
 import { api, apiBlob, type DownloadedFile } from "./client";
 import type { Page } from "./types";
@@ -73,6 +74,27 @@ export interface SchoolAddresses {
   addresses: SchoolAddress[];
 }
 
+/** A group of recipients (emails.sendToGroups): its key, its label in words, and how many addresses (each once). */
+export interface EmailGroup {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface GroupAddress {
+  email: string;
+  name: string | null;
+  /** The group's key. */
+  source: string;
+  /** Only for the news subscribers: sent back with the recipient so the e-mail carries their unsubscribe link. */
+  subscriberId?: string;
+}
+
+export interface GroupAddresses {
+  group: { key: string; label: string };
+  addresses: GroupAddress[];
+}
+
 export interface EmailPreview {
   subject: string;
   html: string;
@@ -112,6 +134,7 @@ export interface SendRecipient {
   email: string;
   name?: string;
   schoolId?: string;
+  subscriberId?: string;
 }
 
 export interface SendInput {
@@ -151,6 +174,10 @@ export const predefinedEmailsApi = {
   grantSender: (userId: string, reason: string, expiresAt?: string) =>
     unwrap(api<{ data: PredefinedSender[] }>(`${A}/senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } })),
   revokeSender: (overrideId: string) => unwrap(api<{ data: PredefinedSender[] }>(`${A}/senders/${id(overrideId)}`, { method: "DELETE" })),
+  groupSenders: () => unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders`)),
+  grantGroupSender: (userId: string, reason: string, expiresAt?: string) =>
+    unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } })),
+  revokeGroupSender: (overrideId: string) => unwrap(api<{ data: PredefinedSender[] }>(`${A}/group-senders/${id(overrideId)}`, { method: "DELETE" })),
   senderCandidates: (q: string) => unwrap(api<{ data: SenderCandidate[] }>(`${A}/sender-candidates`, { query: { q } })),
 
   // emails.sendPredefined (send)
@@ -162,6 +189,9 @@ export const predefinedEmailsApi = {
   schoolAddresses: (schoolId: string) => api<SchoolAddresses>(`${S}/schools/${id(schoolId)}/addresses`),
   people: (q: string) => unwrap(api<{ data: PersonWithEmail[] }>(`${S}/people`, { query: { q } })),
   uploadExtra: (file: File) => api<PredefinedAttachment>(`${S}/attachments`, { method: "POST", body: fileForm(file) }),
+  // emails.sendToGroups (groups)
+  groups: () => unwrap(api<{ data: EmailGroup[] }>(`${S}/groups`)),
+  groupAddresses: (key: string) => api<GroupAddresses>(`${S}/groups/${id(key)}/addresses`),
   send: (emailId: string, input: SendInput) => api<Sending>(`${S}/${id(emailId)}/send`, { method: "POST", body: input }),
   sendings: (page: number, limit = 20) => api<Page<Sending>>(`${S}/sendings`, { query: { page, limit } }),
   sending: (sendingId: string) => api<SendingDetail>(`${S}/sendings/${id(sendingId)}`),
