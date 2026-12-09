@@ -1,10 +1,10 @@
 'use client';
 
 import { usePathname } from "next/navigation";
-import { Award, FileQuestion, Medal, Table2, Users } from "lucide-react";
+import { Award, FileQuestion, Mails, Medal, Table2, Users } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_PREDEFINED_EMAILS, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
@@ -12,6 +12,7 @@ import { answerNavVisible } from "@/lib/test-management/submissions";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
+import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
 
 /** The teacher portal menu (same look as the coach portal; items follow /me/permissions). */
 export default function Sidebar({ isOpen }: { isOpen: boolean }) {
@@ -30,9 +31,11 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
     ...(answerNavVisible(detection, knownPermissions, "tests.submitForStudents") ? [TEACHER_TESTS] : []),
     ...(resultsNavVisible(detection, knownPermissions, "tests.viewSchoolResults") ? [TEACHER_RESULTS] : []),
     ...(customReportsNavVisible(detection, knownPermissions, false) ? [TEACHER_SHARED_REPORTS] : []),
+    // Predefined e-mails (owner 2026-12-09): Teachers given sending access.
+    ...(predefinedEmailsNavVisible(detection, knownPermissions, "teacher") ? [TEACHER_PREDEFINED_EMAILS] : []),
     ...(competitions.length ? [TEACHER_COMPETITIONS] : []),
   ];
-  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : Users);
+  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : href === TEACHER_PREDEFINED_EMAILS.href ? Mails : Users);
 
   return (
     <aside

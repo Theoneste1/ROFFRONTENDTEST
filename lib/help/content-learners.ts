@@ -131,6 +131,17 @@ export const TEACHER_GUIDE: RoleGuide = {
       steps: ["Click a report to open it.", "Download it if your access allows (View, Download or Edit)."],
     },
     {
+      id: "teacher-predefined-emails", paths: ["/teacher/predefined-emails"], title: "Send e-mails",
+      summary: "Send e-mails prepared by the Rwanda Olympiad Foundation to schools, people and addresses you choose (when an Administrator has given you sending access).",
+      steps: [
+        "Choose the e-mail.",
+        "Add recipients: Schools (their e-mail addresses are shown; untick any you don't want), People in the LMS, or E-mail addresses you type.",
+        "Check the final list, add extra documents if needed and look at the preview.",
+        "Click Send and confirm. My sendings shows each recipient's delivery.",
+      ],
+      tips: ["Each address receives the e-mail once, even if it is in the list twice."],
+    },
+    {
       id: "teacher-competitions", paths: ["/teacher/competitions"], title: "Competition resources",
       summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
       steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],

@@ -1,0 +1,168 @@
+/**
+ * Predefined e-mails (owner 2026-12-09; capability predefinedEmails). Administrators (email.bulkSend) write e-mails in
+ * advance with their documents and choose who may send them; senders (emails.sendPredefined) pick schools, people and
+ * addresses, preview what recipients get, and send. The backend checks every permission again.
+ */
+import { api, apiBlob, type DownloadedFile } from "./client";
+import type { Page } from "./types";
+
+export interface PredefinedAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface PredefinedEmail {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  isActive: boolean;
+  attachments: PredefinedAttachment[];
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface PredefinedSender {
+  overrideId: string;
+  user: { id: string; name: string; username: string; role: string };
+  reason: string;
+  expiresAt: string | null;
+  grantedAt: string;
+  grantedBy: string | null;
+}
+
+export interface SenderCandidate {
+  id: string;
+  name: string;
+  username: string;
+  role: string;
+  school: string | null;
+}
+
+export interface PersonWithEmail {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  school: string | null;
+}
+
+export interface SchoolRow {
+  id: string;
+  name: string;
+  code: string | null;
+  province: string | null;
+  district: string | null;
+  sector: string | null;
+  registered: boolean;
+  emailCount: number;
+}
+
+export type AddressSource = "SCHOOL" | "MAIN_TEACHER" | "TEACHER" | "COORDINATOR" | "CONTACT" | "HEAD_TEACHER";
+
+export interface SchoolAddress {
+  email: string;
+  name: string | null;
+  source: AddressSource;
+}
+
+export interface SchoolAddresses {
+  school: { id: string; name: string; code: string | null; district: string | null };
+  addresses: SchoolAddress[];
+}
+
+export interface EmailPreview {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export type SendingStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED";
+export type DeliveryStatus = "PENDING" | "SENT" | "FAILED";
+
+export interface Sending {
+  id: string;
+  emailName: string;
+  subject: string;
+  status: SendingStatus;
+  total: number;
+  sent: number;
+  failed: number;
+  attachments: string[];
+  createdAt: string;
+  completedAt: string | null;
+  sentBy: string;
+  /** Present when the same idempotency key was already used (the earlier sending is returned). */
+  alreadyExisted?: boolean;
+}
+
+export interface Delivery {
+  email: string;
+  name: string | null;
+  status: DeliveryStatus;
+  error: string | null;
+  sentAt: string | null;
+}
+
+export type SendingDetail = Sending & { deliveries: Delivery[] };
+
+export interface SendRecipient {
+  email: string;
+  name?: string;
+  schoolId?: string;
+}
+
+export interface SendInput {
+  idempotencyKey: string;
+  recipients: SendRecipient[];
+  extraAttachmentIds?: string[];
+}
+
+export interface SchoolQuery {
+  q?: string;
+  district?: string;
+  registered?: "true" | "false";
+  page?: number;
+  limit?: number;
+}
+
+const A = "/admin/predefined-emails";
+const S = "/predefined-emails";
+const id = (v: string) => encodeURIComponent(v);
+const fileForm = (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return form;
+};
+const unwrap = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
+
+export const predefinedEmailsApi = {
+  // email.bulkSend (manage)
+  manageList: () => unwrap(api<{ data: PredefinedEmail[] }>(A)),
+  create: (input: { name: string; subject: string; body: string }) => api<PredefinedEmail>(A, { method: "POST", body: input }),
+  update: (emailId: string, input: Partial<{ name: string; subject: string; body: string; isActive: boolean }>) =>
+    api<PredefinedEmail>(`${A}/${id(emailId)}`, { method: "PATCH", body: input }),
+  addAttachment: (emailId: string, file: File) => api<PredefinedEmail>(`${A}/${id(emailId)}/attachments`, { method: "POST", body: fileForm(file) }),
+  removeAttachment: (emailId: string, attachmentId: string) =>
+    api<PredefinedEmail>(`${A}/${id(emailId)}/attachments/${id(attachmentId)}`, { method: "DELETE" }),
+  senders: () => unwrap(api<{ data: PredefinedSender[] }>(`${A}/senders`)),
+  grantSender: (userId: string, reason: string, expiresAt?: string) =>
+    unwrap(api<{ data: PredefinedSender[] }>(`${A}/senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } })),
+  revokeSender: (overrideId: string) => unwrap(api<{ data: PredefinedSender[] }>(`${A}/senders/${id(overrideId)}`, { method: "DELETE" })),
+  senderCandidates: (q: string) => unwrap(api<{ data: SenderCandidate[] }>(`${A}/sender-candidates`, { query: { q } })),
+
+  // emails.sendPredefined (send)
+  sendable: () => unwrap(api<{ data: PredefinedEmail[] }>(S)),
+  preview: (subject: string, body: string) => api<EmailPreview>(`${S}/preview`, { method: "POST", body: { subject, body } }),
+  attachment: (emailId: string, attachmentId: string, fallbackName = "attachment"): Promise<DownloadedFile> =>
+    apiBlob(`${S}/${id(emailId)}/attachments/${id(attachmentId)}`, {}, fallbackName),
+  schools: (query: SchoolQuery) => api<Page<SchoolRow>>(`${S}/schools`, { query: { ...query } }),
+  schoolAddresses: (schoolId: string) => api<SchoolAddresses>(`${S}/schools/${id(schoolId)}/addresses`),
+  people: (q: string) => unwrap(api<{ data: PersonWithEmail[] }>(`${S}/people`, { query: { q } })),
+  uploadExtra: (file: File) => api<PredefinedAttachment>(`${S}/attachments`, { method: "POST", body: fileForm(file) }),
+  send: (emailId: string, input: SendInput) => api<Sending>(`${S}/${id(emailId)}/send`, { method: "POST", body: input }),
+  sendings: (page: number, limit = 20) => api<Page<Sending>>(`${S}/sendings`, { query: { page, limit } }),
+  sending: (sendingId: string) => api<SendingDetail>(`${S}/sendings/${id(sendingId)}`),
+};

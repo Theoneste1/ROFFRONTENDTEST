@@ -39,9 +39,10 @@ export const SCHOOL_SCOPED_GRANTS: readonly string[] = ["students.viewProfile"];
 /**
  * GRANTs that apply everywhere (the backend's GLOBAL_GRANTS, src/auth/override-policy.ts): no course × division and no
  * students — the backend refuses a course or division on them. View as for a Head Coach or ROF Staff (2026-11-23);
- * Olympiad Camp Invitations for chosen Administrators, ROF Staff and Head Coaches (2026-12-06).
+ * Olympiad Camp Invitations for chosen Administrators, ROF Staff and Head Coaches (2026-12-06); sending predefined
+ * e-mails for chosen Coaches, Head Coaches, ROF Staff and Teachers (2026-12-09).
  */
-export const GLOBAL_GRANTS: readonly string[] = ["users.impersonate", "campInvitations.manage", "campInvitations.send"];
+export const GLOBAL_GRANTS: readonly string[] = ["users.impersonate", "campInvitations.manage", "campInvitations.send", "emails.sendPredefined"];
 
 export type OverrideState = "ACTIVE" | "EXPIRED" | "REVOKED";
 
