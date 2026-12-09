@@ -2,7 +2,7 @@
 
 /** Predefined e-mails (owner 2026-12-09): the Administrators' management and every sender's queries. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { predefinedEmailsApi, type SendInput } from "../api/predefined-emails";
+import { predefinedEmailsApi, type NewMember, type SendInput } from "../api/predefined-emails";
 import { sendingOpen } from "../predefined-emails/rules";
 import { queryKeys } from "../query/keys";
 
@@ -62,6 +62,40 @@ export function useSaveEmailSignature() {
     mutationFn: (signature: string) => predefinedEmailsApi.saveSignature(signature),
     onSuccess: (saved) => { qc.setQueryData(K.signature(), saved); return refresh(); },
   });
+}
+// Custom groups (owner 2026-12-09): after any change the whole feature is re-read (the sending page's groups too).
+export const useCustomGroups = (enabled: boolean) => useQuery({ queryKey: K.customGroups(), queryFn: predefinedEmailsApi.customGroups, enabled });
+export const useCustomGroupMembers = (groupId: string | null) =>
+  useQuery({ queryKey: K.customGroupMembers(groupId ?? ""), queryFn: () => predefinedEmailsApi.customGroupMembers(groupId!), enabled: !!groupId });
+/** Any active LMS account, students included (q at least 2 characters). */
+export const useEmailAccounts = (q: string) =>
+  useQuery({ queryKey: K.accounts(q), queryFn: () => predefinedEmailsApi.accounts(q), enabled: q.length >= 2, placeholderData: keepPreviousData });
+export function useCreateCustomGroup() {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: predefinedEmailsApi.createCustomGroup, onSuccess: refresh });
+}
+export function useUpdateCustomGroup() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (u: { id: string; input: { name?: string; description?: string } }) => predefinedEmailsApi.updateCustomGroup(u.id, u.input),
+    onSuccess: refresh,
+  });
+}
+export function useDeleteCustomGroup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (groupId: string) => predefinedEmailsApi.deleteCustomGroup(groupId),
+    // Everything is re-read except the deleted group's own members (gone).
+    onSuccess: (_, groupId) => qc.invalidateQueries({ queryKey: K.all, predicate: (q) => !q.queryKey.includes(groupId) }),
+  });
+}
+export function useAddGroupMembers() {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (a: { id: string; members: NewMember[] }) => predefinedEmailsApi.addCustomGroupMembers(a.id, a.members), onSuccess: refresh });
+}
+export function useRemoveGroupMember() {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (r: { id: string; memberId: string }) => predefinedEmailsApi.removeCustomGroupMember(r.id, r.memberId), onSuccess: refresh });
 }
 export function useGrantGroupSender() {
   const refresh = useRefresh();
