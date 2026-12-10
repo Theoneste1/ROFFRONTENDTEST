@@ -206,6 +206,8 @@ export const TEACHER_PREDEFINED_EMAILS: NavItem = { href: "/teacher/predefined-e
 export const ADMIN_COMPETITIONS: NavItem = { href: "/admin/competitions", label: "Competitions" };
 export const MENTOR_COMPETITIONS: NavItem = { href: "/mentor/competitions", label: "Competitions" };
 export const STUDENT_COMPETITIONS: NavItem = { href: "/student/competitions", label: "Competitions" };
+/** The student's Olympiad camp invitations (owner 2026-12-10): the letter and the attendance confirmation. */
+export const STUDENT_CAMP_INVITATIONS: NavItem = { href: "/student/camp-invitations", label: "Camp invitations" };
 export const TEACHER_COMPETITIONS: NavItem = { href: "/teacher/competitions", label: "Competitions" };
 
 /** The administrators' "Settings" link (platform settings). */

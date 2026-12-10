@@ -40,7 +40,7 @@ test("the catalogue reuses the menu definitions: every sidebar menu once, in its
   // The labels are the sidebar's ("Platform settings" for the administrators' settings link).
   assert.equal(SIDEBAR_CATALOGUE["/admin"].find((i) => i.href === "/admin/settings").label, "Platform settings");
   assert.deepEqual(SIDEBAR_CATALOGUE["/student"].map((i) => i.label), [
-    "Dashboard", "Leaderboard", "Courses", "Resources", "Assignments", "My tests", "My results", "Find students", "My public profile", "Competitions",
+    "Dashboard", "Leaderboard", "Courses", "Resources", "Assignments", "My tests", "My results", "Find students", "My public profile", "Camp invitations", "Competitions",
   ]);
 });
 

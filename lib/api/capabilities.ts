@@ -214,6 +214,11 @@ export const KNOWN_FEATURES = [
   "sidebarVisibility",
   /** Olympiad Camp Invitations (owner 2026-12-06): /admin/camp-invitations and the students' private confirmation link. */
   "campInvitations",
+  /**
+   * The signed-in student's camp invitations (owner 2026-12-10): GET /me/camp-invitations, the letter (PDF) and the answer
+   * in the portal (/student/camp-invitations), and the in-app notice with each invitation. Without it: the e-mail link only.
+   */
+  "studentCampInvitations",
   /** Teachers submit answers for, and follow the results of, their schools' students AND the students assigned to them (owner 2026-11-23). */
   "teacherAssignedTestStudents",
   /**

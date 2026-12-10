@@ -78,6 +78,16 @@ export const STUDENT_GUIDE: RoleGuide = {
       steps: ["Click a test to see your marks per question and the comments.", "Results appear only once they are published."],
     },
     {
+      id: "student-camp-invitations", paths: ["/student/camp-invitations"], title: "Camp invitations",
+      summary: "Your invitations to the Olympiad camps: the official letter and your attendance confirmation.",
+      steps: [
+        "Open Camp invitations in the menu, or click the notification you received.",
+        "Click \"Read your official letter\" to read it, or Download PDF to keep it.",
+        "Choose \"Yes, I will attend\" (with your expected arrival date and time and a phone number) or \"No, I cannot attend\", then Send my answer.",
+        "You can change your answer until the confirmation deadline.",
+      ],
+    },
+    {
       id: "student-competitions", paths: ["/student/competitions"], title: "Competition resources",
       summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
       steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],

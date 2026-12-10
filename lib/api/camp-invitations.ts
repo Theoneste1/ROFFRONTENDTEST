@@ -128,6 +128,11 @@ export interface PublicInvitation {
   };
 }
 
+/** One of the signed-in student's invitations (GET /me/camp-invitations): the private link's view, with its id. */
+export interface MyCampInvitation extends PublicInvitation {
+  id: string;
+}
+
 export interface CampAnswer {
   attending: boolean;
   arrivalDate?: string;
@@ -174,4 +179,8 @@ export const campInvitationsApi = {
   publicView: (token: string) => api<PublicInvitation>("/camp-invitations/respond/view", { method: "POST", body: { token }, auth: false }),
   publicLetter: (token: string): Promise<DownloadedFile> => apiBlob("/camp-invitations/respond/letter", { method: "POST", body: { token }, auth: false }, "camp-invitation.pdf"),
   respond: (token: string, answer: CampAnswer) => api<PublicInvitation>("/camp-invitations/respond/answer", { method: "POST", body: { token, ...answer }, auth: false }),
+  // The signed-in student's own invitations (owner 2026-12-10).
+  mine: () => api<MyCampInvitation[]>("/me/camp-invitations"),
+  myLetter: (id: string): Promise<DownloadedFile> => apiBlob(`/me/camp-invitations/${encodeURIComponent(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
+  answerMine: (id: string, answer: CampAnswer) => api<MyCampInvitation>(`/me/camp-invitations/${encodeURIComponent(id)}/answer`, { method: "POST", body: answer }),
 };

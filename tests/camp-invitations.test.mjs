@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
-import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
+import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS, STUDENT_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
 import {
-  MANAGE, SEND, answerProblems, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, toKigaliInput,
+  MANAGE, SEND, answerProblems, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, studentCampNavVisible, toKigaliInput,
 } from "../lib/camp-invitations/rules.ts";
 
 const NEW = { state: "NEW", features: ["campInvitations"], roles: [] };
@@ -92,4 +92,15 @@ test("Sidebar Menu Management: the Camp Invitations menu is in both catalogues, 
     const items = [{ href: `${portal}/dashboard` }, { href: nav.href }];
     assert.deepEqual(withoutHidden(items, effectiveHidden([nav.href], portal)).map((i) => i.href), [`${portal}/dashboard`]);
   }
+});
+
+test("the student's Camp invitations item (owner 2026-12-10): the portal feature AND an invitation, or the page open", () => {
+  const PORTAL = { state: "NEW", features: ["campInvitations", "studentCampInvitations"], roles: [] };
+  assert.ok(KNOWN_FEATURES.includes("studentCampInvitations"));
+  assert.equal(STUDENT_CAMP_INVITATIONS.href, "/student/camp-invitations");
+  assert.equal(studentCampNavVisible(PORTAL, 1, false), true);
+  assert.equal(studentCampNavVisible(PORTAL, 0, false), false);   // never an empty menu
+  assert.equal(studentCampNavVisible(PORTAL, 0, true), true);     // reached from the notification or the e-mail
+  assert.equal(studentCampNavVisible(NEW, 3, true), false);       // an older backend: the e-mail link only
+  assert.equal(studentCampNavVisible(null, 3, true), false);
 });

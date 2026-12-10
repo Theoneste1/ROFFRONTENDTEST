@@ -35,6 +35,14 @@ export function campInvitationsNavVisible(detection: BackendDetection | null | u
   return campTabs(detection, permissions).length > 0;
 }
 
+/**
+ * The student's "Camp invitations" menu item (owner 2026-12-10): a backend with the portal feature, and at least one
+ * invitation (or the page is open). Students without an invitation never see an empty menu.
+ */
+export function studentCampNavVisible(detection: BackendDetection | null | undefined, invitations: number, onPage: boolean): boolean {
+  return hasFeature(detection, "studentCampInvitations") && (invitations > 0 || onPage);
+}
+
 /** An invitation's state as one short label for the sender. */
 export function invitationState(inv: Pick<InvitationSummary, "studentDelivery" | "teacherDeliveries" | "response"> | null): { label: string; tone: "gray" | "blue" | "green" | "red" | "amber" } {
   if (!inv) return { label: "Not sent", tone: "gray" };

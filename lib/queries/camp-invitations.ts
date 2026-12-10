@@ -2,7 +2,7 @@
 
 /** Olympiad Camp Invitations (owner 2026-12-06): staff queries and the student's private link. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { campInvitationsApi, type CampAnswer, type CampInput } from "../api/camp-invitations";
+import { campInvitationsApi, type CampAnswer, type CampInput, type MyCampInvitation } from "../api/camp-invitations";
 import { queryKeys } from "../query/keys";
 
 const K = queryKeys.admin.campInvitations;
@@ -73,6 +73,22 @@ export const usePublicCampInvitation = (token: string) =>
   useQuery({ queryKey: ["camp-invitation", "public", token], queryFn: () => campInvitationsApi.publicView(token), retry: false, enabled: token.length > 0 });
 export const usePublicCampLetter = (token: string, enabled: boolean) =>
   useQuery({ queryKey: ["camp-invitation", "letter", token], queryFn: () => campInvitationsApi.publicLetter(token), retry: false, enabled: enabled && token.length > 0, staleTime: Infinity });
+// ── The signed-in student's own invitations (owner 2026-12-10) ──────────────────────────────────────────────────
+const MINE = ["camp-invitation", "mine"] as const;
+
+/** The student's invitations (also decides the sidebar item: re-read at most every 10 minutes). */
+export const useMyCampInvitations = (enabled: boolean) =>
+  useQuery({ queryKey: MINE, queryFn: campInvitationsApi.mine, enabled, staleTime: 10 * 60_000 });
+export const useMyCampLetter = (id: string, enabled = true) =>
+  useQuery({ queryKey: [...MINE, "letter", id], queryFn: () => campInvitationsApi.myLetter(id), retry: false, enabled, staleTime: Infinity });
+export function useAnswerMyCampInvitation(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: CampAnswer) => campInvitationsApi.answerMine(id, a),
+    onSuccess: (data) => qc.setQueryData<MyCampInvitation[]>(MINE, (old) => old?.map((i) => (i.id === id ? data : i))),
+  });
+}
+
 export function useRespondCampInvitation(token: string) {
   const qc = useQueryClient();
   return useMutation({
