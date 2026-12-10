@@ -142,9 +142,9 @@ const ADMIN_TOPICS: HelpTopic[] = [
     ["Click Change availability: Open now, Scheduled (Kigali time) or Closed.", "Require e-mail activation per form if needed.", "Edit messages sets the closed message people see."]),
   t("countries", ["/admin/countries"], "Countries", "Correct a country's name or calling code."),
   t("subscribers", ["/admin/subscribers"], "Subscribers", "The news mailing list and the mailings sent to it."),
-  t("camp-invitations", ["/admin/camp-invitations"], "Camp Invitations",
-    "Official invitations to the Olympiad camps: one camp for every subject, each camper with their own subject.",
-    ["Camp details: create the camp (name, dates, venue, arrival date and time, confirmation deadline).", "Send: choose the camp and the subject, filter the students (district, grade, gender, selected on a paper, not yet invited), tick them and click Invite. A student is never invited twice to the same camp.", "Responses: who will attend, their arrival and their parent's or guardian's contacts; type each camper's Stream; Download CSV.", "Template and Access: for those who manage the template."]),
+  t("camp-invitations", ["/admin/camp-invitations"], "Camps",
+    "December Camps: select students for the Mathematics, Physics and Computing camps, publish their personal letters to them and their schools, and follow their confirmations.",
+    ["Camps: create each camp (subject, dates, venue, expected arrival, arrival time or periods, instructions, deadline, signatory).", "Select students: choose the camp, filter (school, district, level, grade, gender, selected on a paper), tick students one by one, a page or all matching, and click Assign. Nothing is sent yet.", "Review & publish: check the students by school, preview their letters, check each school's e-mail recipients, then Publish. Sending happens in the background.", "Dashboard and Invitations: who confirmed, declined or has not answered, expected arrivals, e-mail delivery; remind students and schools, retry failed e-mails, resend, correct an answer, export CSV."]),
   t("predefined-emails", ["/admin/predefined-emails"], "Predefined e-mails",
     "E-mails written in advance (for example the Competition Q&A), with their documents, sent by the people you choose.",
     [

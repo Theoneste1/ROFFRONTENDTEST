@@ -334,7 +334,7 @@ export const queryKeys = {
       options: () => ["admin", "camp-invitations", "options"] as const,
       senders: () => ["admin", "camp-invitations", "senders"] as const,
       candidates: (filters: object) => ["admin", "camp-invitations", "candidates", filters] as const,
-      invitations: (campId: string) => ["admin", "camp-invitations", "invitations", campId] as const,
+      invitations: (filters: object) => ["admin", "camp-invitations", "invitations", filters] as const,
     },
     /** Predefined e-mails (owner 2026-12-09): the Administrators' list and senders, and every sender's queries. */
     predefinedEmails: {

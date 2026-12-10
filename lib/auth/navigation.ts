@@ -185,8 +185,8 @@ export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "
  * (campInvitations.send) — Administrators in their portal; ROF Staff and Head Coaches given sending access in theirs.
  * Separately gated (lib/camp-invitations/rules.ts → campInvitationsNavVisible): the backend feature AND either permission.
  */
-export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camp Invitations" };
-export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
+export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camps" };
+export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camps" };
 
 /**
  * Predefined e-mails (owner 2026-12-09): Administrators write them (email.bulkSend) and send them; people an Administrator
@@ -209,6 +209,8 @@ export const STUDENT_COMPETITIONS: NavItem = { href: "/student/competitions", la
 /** The student's Olympiad camp invitations (owner 2026-12-10): the letter and the attendance confirmation. */
 export const STUDENT_CAMP_INVITATIONS: NavItem = { href: "/student/camp-invitations", label: "Camp invitations" };
 export const TEACHER_COMPETITIONS: NavItem = { href: "/teacher/competitions", label: "Competitions" };
+/** The school's selected students for the Olympiad camps (owner 2026-12-11): letters and attendance confirmations. */
+export const TEACHER_CAMP_INVITATIONS: NavItem = { href: "/teacher/camp-invitations", label: "Camp invitations" };
 
 /** The administrators' "Settings" link (platform settings). */
 export const ADMIN_SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", permission: "settings.manage" };

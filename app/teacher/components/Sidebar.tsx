@@ -1,10 +1,10 @@
 'use client';
 
 import { usePathname } from "next/navigation";
-import { Award, FileQuestion, Mails, Medal, Table2, Users } from "lucide-react";
+import { Award, FileQuestion, Mails, Medal, Table2, Tent, Users } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_PREDEFINED_EMAILS, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { TEACHER_CAMP_INVITATIONS, TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_PREDEFINED_EMAILS, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
@@ -13,6 +13,9 @@ import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
+import { hasFeature } from "@/lib/api/capabilities";
+import { schoolCampNavVisible } from "@/lib/camp-invitations/rules";
+import { useSchoolCampInvitations } from "@/lib/queries/camp-invitations";
 
 /** The teacher portal menu (same look as the coach portal; items follow /me/permissions). */
 export default function Sidebar({ isOpen }: { isOpen: boolean }) {
@@ -25,6 +28,9 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
   const hidden = useHiddenMenus();
   // Competitions (2026-12-08): the resources of each category (the feature AND competitions.resources.view).
   const competitions = visibleCompetitionChildren("/teacher", detection, knownPermissions);
+  // Camp invitations (owner 2026-12-11): only for a teacher whose school has selected students (or while the page is open).
+  const camp = useSchoolCampInvitations(hasFeature(detection, "campManagement"));
+  const showCamp = schoolCampNavVisible(detection, camp.data?.invitations.length ?? 0, pathname.startsWith(TEACHER_CAMP_INVITATIONS.href));
   // Results (Phase 4): a backend with `testResults` AND the known tests.viewSchoolResults.
   const items = [
     ...visibleNav(TEACHER_NAV, knownPermissions),
@@ -33,9 +39,10 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
     ...(customReportsNavVisible(detection, knownPermissions, false) ? [TEACHER_SHARED_REPORTS] : []),
     // Predefined e-mails (owner 2026-12-09): Teachers given sending access.
     ...(predefinedEmailsNavVisible(detection, knownPermissions, "teacher") ? [TEACHER_PREDEFINED_EMAILS] : []),
+    ...(showCamp ? [TEACHER_CAMP_INVITATIONS] : []),
     ...(competitions.length ? [TEACHER_COMPETITIONS] : []),
   ];
-  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : href === TEACHER_PREDEFINED_EMAILS.href ? Mails : Users);
+  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : href === TEACHER_PREDEFINED_EMAILS.href ? Mails : href === TEACHER_CAMP_INVITATIONS.href ? Tent : Users);
 
   return (
     <aside

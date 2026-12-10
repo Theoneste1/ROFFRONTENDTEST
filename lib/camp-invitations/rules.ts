@@ -1,32 +1,35 @@
 /**
- * Olympiad Camp Invitations (owner 2026-12-06): who sees what, and the student's answer. Pure; tested in
+ * December Camp management (owner 2026-12-06/10/11): who sees what, and the student's answer. Pure; tested in
  * tests/camp-invitations.test.mjs. The backend decides everything; these only choose what to offer.
  *
- *  - campInvitations.manage (the Super Admin; chosen Administrators): Template, Camp details, Access.
- *  - campInvitations.send (the Super Admin; chosen Administrators, ROF Staff, Head Coaches): Send, Responses.
+ *  - campInvitations.send (Super Administrators, Administrators; chosen ROF Staff and Head Coaches): Dashboard, Select
+ *    students, Review & publish, Invitations.
+ *  - campInvitations.manage (Super Administrators, Administrators): Camps, Letter text, Access.
  */
 import { hasFeature, type BackendDetection } from "../api/capabilities";
-import type { CampAnswer, CampResponse, DeliveryStatus, InvitationSummary } from "../api/camp-invitations";
+import type { ArrivalMode, CampAnswer, CampResponse, DeliveryStatus, EmailState, InvitationStatus } from "../api/camp-invitations";
 
 export const MANAGE = "campInvitations.manage";
 export const SEND = "campInvitations.send";
 
-export type CampTab = "send" | "responses" | "template" | "camps" | "access";
+export type CampTab = "dashboard" | "select" | "publish" | "invitations" | "camps" | "template" | "access";
 
-/** The tabs a person may use, in order (none without the backend feature or a known permission). */
+/** The tabs a person may use, in order (none without the backend features or a known permission). */
 export function campTabs(detection: BackendDetection | null | undefined, permissions: ReadonlySet<string> | null): CampTab[] {
-  if (!hasFeature(detection, "campInvitations") || !permissions) return [];
+  if (!hasFeature(detection, "campManagement") || !permissions) return [];
   const tabs: CampTab[] = [];
-  if (permissions.has(SEND)) tabs.push("send", "responses");
-  if (permissions.has(MANAGE)) tabs.push("template", "camps", "access");
+  if (permissions.has(SEND)) tabs.push("dashboard", "select", "publish", "invitations");
+  if (permissions.has(MANAGE)) tabs.push("camps", "template", "access");
   return tabs;
 }
 
 export const TAB_LABEL: Readonly<Record<CampTab, string>> = {
-  send: "Send",
-  responses: "Responses",
-  template: "Template",
-  camps: "Camp details",
+  dashboard: "Dashboard",
+  select: "Select students",
+  publish: "Review & publish",
+  invitations: "Invitations",
+  camps: "Camps",
+  template: "Letter text",
   access: "Access",
 };
 
@@ -43,36 +46,64 @@ export function studentCampNavVisible(detection: BackendDetection | null | undef
   return hasFeature(detection, "studentCampInvitations") && (invitations > 0 || onPage);
 }
 
-/** An invitation's state as one short label for the sender. */
-export function invitationState(inv: Pick<InvitationSummary, "studentDelivery" | "teacherDeliveries" | "response"> | null): { label: string; tone: "gray" | "blue" | "green" | "red" | "amber" } {
-  if (!inv) return { label: "Not sent", tone: "gray" };
-  if (inv.studentDelivery === "FAILED") return { label: "E-mail failed", tone: "red" };
-  if (inv.response === "ATTENDING") return { label: "Will attend", tone: "green" };
-  if (inv.response === "DECLINED") return { label: "Declined", tone: "amber" };
-  if (inv.teacherDeliveries.includes("FAILED")) return { label: "Coordinator copy failed", tone: "red" };
-  return { label: inv.studentDelivery === "SENT" ? "Sent, no answer yet" : "Queued", tone: "blue" };
+/** The teachers' "Camp invitations" menu item (owner 2026-12-11): the feature, and selected students of their school (or the page open). */
+export function schoolCampNavVisible(detection: BackendDetection | null | undefined, invitations: number, onPage: boolean): boolean {
+  return hasFeature(detection, "campManagement") && (invitations > 0 || onPage);
 }
 
-export const DELIVERY_LABEL: Readonly<Record<DeliveryStatus, string>> = { PENDING: "Queued", SENT: "Accepted by the e-mail service", FAILED: "Failed" };
-export const RESPONSE_LABEL: Readonly<Record<CampResponse, string>> = { PENDING: "No answer yet", ATTENDING: "Will attend", DECLINED: "Declined" };
+/** An invitation's state as one short label for staff. */
+export function invitationState(inv: { status: InvitationStatus; emailState: EmailState; response: CampResponse }): { label: string; tone: "gray" | "blue" | "green" | "red" | "amber" } {
+  if (inv.status === "ASSIGNED") return { label: "Assigned (not sent)", tone: "gray" };
+  if (inv.status === "QUEUED") return { label: "Being sent", tone: "blue" };
+  if (inv.response === "ATTENDING") return { label: "Will attend", tone: "green" };
+  if (inv.response === "DECLINED") return { label: "Declined", tone: "amber" };
+  if (inv.emailState === "FAILED") return { label: "E-mail failed", tone: "red" };
+  if (inv.emailState === "NONE") return { label: "No e-mail address", tone: "amber" };
+  return { label: "Awaiting answer", tone: "blue" };
+}
 
-export const SKIP_REASON: Readonly<Record<string, string>> = {
-  ALREADY_INVITED: "already invited",
-  NOT_A_STUDENT: "not a student",
-  NO_EMAIL: "no usable e-mail address",
+export const DELIVERY_LABEL: Readonly<Record<DeliveryStatus | "NONE", string>> = { PENDING: "Queued", SENT: "Sent", FAILED: "Failed", NONE: "Not sent" };
+export const RESPONSE_LABEL: Readonly<Record<CampResponse, string>> = { PENDING: "No answer yet", ATTENDING: "Will attend", DECLINED: "Declined" };
+export const EMAIL_KIND_LABEL: Readonly<Record<string, string>> = {
+  STUDENT_INVITATION: "Invitation to the student", STUDENT_RESEND: "Invitation sent again", STUDENT_REMINDER: "Reminder to the student",
+  STUDENT_CONFIRMATION: "Confirmation to the student", SCHOOL_INVITATION: "Notification to the school", SCHOOL_REMINDER: "Reminder to the school",
 };
 
 /** The fields to fix before an answer can be sent (the same rules as the backend). */
-export function answerProblems(a: CampAnswer): string[] {
+export function answerProblems(a: CampAnswer, camp: { arrivalMode: ArrivalMode; arrivalPeriods: readonly string[] }): string[] {
   const out: string[] = [];
   if (a.attending) {
     if (!a.arrivalDate || !/^\d{4}-\d{2}-\d{2}$/.test(a.arrivalDate)) out.push("arrivalDate");
-    if (!a.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.arrivalTime)) out.push("arrivalTime");
+    if (camp.arrivalMode === "PERIODS") {
+      if (!a.arrivalPeriod || !camp.arrivalPeriods.includes(a.arrivalPeriod)) out.push("arrivalPeriod");
+    } else if (!a.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.arrivalTime)) {
+      out.push("arrivalTime");
+    }
     // The parent's or guardian's name and phone (owner 2026-12-10); the student's own phone is optional.
     if (!a.guardianName?.trim()) out.push("guardianName");
     if (!a.guardianPhone?.trim()) out.push("guardianPhone");
+  } else if (!a.declineReason?.trim()) {
+    out.push("declineReason");
   }
   return out;
+}
+
+/** The expected arrival of an answer, as shown ("2026-12-20 at 10:30" or "2026-12-20, Morning (8:00–12:00)"). */
+export function arrivalOf(a: { arrivalDate: string | null; arrivalTime: string | null; arrivalPeriod: string | null }): string {
+  if (!a.arrivalDate) return "—";
+  return a.arrivalTime ? `${a.arrivalDate} at ${a.arrivalTime}` : a.arrivalPeriod ? `${a.arrivalDate}, ${a.arrivalPeriod}` : a.arrivalDate;
+}
+
+/** The arrival periods typed one per line → the list (blank lines dropped, duplicates removed). */
+export function parsePeriods(text: string): string[] {
+  return [...new Set(text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))].slice(0, 12);
+}
+
+/** School recipients typed with commas, spaces or new lines → the valid e-mail addresses (lower-case, unique). */
+export function parseRecipients(text: string): { emails: string[]; invalid: string[] } {
+  const parts = text.split(/[\s,;]+/).map((p) => p.trim()).filter(Boolean);
+  const ok = parts.filter((p) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)).map((p) => p.toLowerCase());
+  return { emails: [...new Set(ok)].slice(0, 10), invalid: parts.filter((p) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)) };
 }
 
 /** "2026-12-04T21:59:00.000Z" → the value of a datetime-local input in Kigali time ("2026-12-04T23:59"). */
@@ -90,37 +121,4 @@ export function fromKigaliInput(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   const d = new Date(`${value}:00+02:00`);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
-
-// ── The student's private link (owner 2026-12-06) ───────────────────────────────────────────────────────────────
-
-/**
- * The link code from the address FRAGMENT ("#token=<code>"). Browsers never send a fragment to any server, so the code
- * reaches no hosting or proxy log and no Referer header. "" when absent or malformed (only a 43-character code).
- */
-export function parseLinkToken(hash: string): string {
-  const raw = new URLSearchParams(hash.replace(/^#/, "")).get("token") ?? "";
-  return /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : "";
-}
-
-export interface LinkWindow {
-  location: { pathname: string; search: string; hash: string };
-  history: { state: unknown; replaceState: (data: unknown, unused: string, url?: string) => void };
-}
-
-/**
- * Read the code from the fragment and remove it from the address at once (history.replaceState), so it stays out of
- * the browser history and of any later Referer. A "?token=" query is never used (it would have reached the server) and
- * is removed too. Returns the code ("" when there is none); the caller keeps it in memory only.
- */
-export function takeLinkToken(win: LinkWindow): string {
-  const token = parseLinkToken(win.location.hash);
-  const query = new URLSearchParams(win.location.search);
-  const hadQueryToken = query.has("token");
-  query.delete("token");
-  if (win.location.hash || hadQueryToken) {
-    const rest = query.toString();
-    win.history.replaceState(win.history.state, "", `${win.location.pathname}${rest ? `?${rest}` : ""}`);
-  }
-  return token;
 }

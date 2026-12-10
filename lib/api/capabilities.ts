@@ -219,6 +219,12 @@ export const KNOWN_FEATURES = [
    * in the portal (/student/camp-invitations), and the in-app notice with each invitation. Without it: the e-mail link only.
    */
   "studentCampInvitations",
+  /**
+   * December Camp management (owner 2026-12-11): camps (optionally one subject's), assignments, review and background
+   * publication, one e-mail per school, the teachers' school camp page, designed letters, arrival periods, corrections,
+   * reminders. Without it: the camp screens are not shown.
+   */
+  "campManagement",
   /** Teachers submit answers for, and follow the results of, their schools' students AND the students assigned to them (owner 2026-11-23). */
   "teacherAssignedTestStudents",
   /**

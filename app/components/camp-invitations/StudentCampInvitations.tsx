@@ -1,25 +1,34 @@
 "use client";
 
 /**
- * The signed-in student's Olympiad camp invitations (owner 2026-12-10: "the kids should find the letter and the link to
- * confirm when they will arrive"). Each invitation: the camp details, the official letter (shown and downloadable as a
- * PDF) and the answer — the same form, rules and deadline as the private link in the e-mail. Reached from the sidebar and
- * from the in-app notification sent with each invitation.
+ * The signed-in student's December Camp invitations (owner 2026-12-10/11):
+ *  - the list (/student/camp-invitations): each invitation, its camp and whether it is answered;
+ *  - one invitation (/student/camp-confirmation/<id>, the link of the e-mail and of the notification): the official
+ *    letter (shown and downloadable), the camp details and the answer, changeable until the deadline.
+ * Only the student's own invitations: another one is "not found" (the backend checks it).
  */
+import Link from "next/link";
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import { saveFile } from "@/lib/api/client";
-import type { MyCampInvitation } from "@/lib/api/camp-invitations";
+import { isApiError } from "@/lib/api/errors";
+import type { StudentInvitation } from "@/lib/api/camp-invitations";
 import { hasFeature } from "@/lib/api/capabilities";
+import { arrivalOf } from "@/lib/camp-invitations/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { useAnswerMyCampInvitation, useMyCampInvitations, useMyCampLetter } from "@/lib/queries/camp-invitations";
+import { useAnswerMyCampInvitation, useMyCampInvitation, useMyCampInvitations, useMyCampLetter } from "@/lib/queries/camp-invitations";
 import { CampAnswerForm, CampAnswerSummary } from "@/app/components/camp-invitations/CampAnswer";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 
-const CONTACT = "Theoneste Nsanzabarinda — theoneste.sanzabarinda@aims.ac.rw — WhatsApp +250 780 850 611";
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
+
+function status(inv: StudentInvitation): { text: string; cls: string } {
+  if (inv.answer?.response === "ATTENDING") return { text: "Attendance confirmed", cls: "bg-emerald-50 text-emerald-800" };
+  if (inv.answer?.response === "DECLINED") return { text: "Not attending", cls: "bg-amber-50 text-amber-800" };
+  return inv.open ? { text: `Please confirm by ${inv.deadlineText}`, cls: "bg-blue-50 text-blue-800" } : { text: "Deadline passed", cls: "bg-slate-100 text-slate-700" };
+}
 
 export default function StudentCampInvitations() {
   const { detection } = useBackendCapabilities();
@@ -28,80 +37,120 @@ export default function StudentCampInvitations() {
   return (
     <PageFrame title="Camp invitations" description="Your invitations to the Rwanda Olympiad camps: read your official letter and confirm your attendance and arrival.">
       {!detection ? <LoadingBlock /> : !supported ? (
-        <EmptyState title="Not available yet" description="Use the link in your invitation e-mail to read your letter and confirm your attendance." />
+        <EmptyState title="Not available yet" description="Your invitations will appear here." />
       ) : list.isPending ? <LoadingBlock /> : list.isError ? (
         <ErrorState error={list.error} title="Couldn't load your invitations" onRetry={() => list.refetch()} />
       ) : list.data.length === 0 ? (
-        <EmptyState title="No camp invitation yet" description="When you are selected for an Olympiad camp, your invitation appears here and you receive a notification." />
+        <EmptyState title="No camp invitation yet" description="When you are selected for an Olympiad camp, your invitation appears here and you receive a notification and an e-mail." />
       ) : (
-        <div className="space-y-6" data-testid="my-camp-invitations">
-          {list.data.map((inv) => <Invitation key={inv.id} inv={inv} />)}
-          <p className="text-sm text-slate-600">Questions? Students, parents or guardians and teachers can contact {CONTACT}.</p>
-        </div>
+        <ul className="grid gap-3 md:grid-cols-2" data-testid="my-camp-invitations">
+          {list.data.map((inv) => {
+            const s = status(inv);
+            return (
+              <li key={inv.id}>
+                <Link href={`/student/camp-confirmation/${inv.id}`} className={`${card} block transition hover:ring-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-slate-900">{inv.camp.name}</p>
+                      <p className="text-sm text-slate-600">{inv.subject} · {inv.camp.dates}</p>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
+                  </div>
+                  <span className={`mt-3 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${s.cls}`}>{s.text}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </PageFrame>
   );
 }
 
-function Invitation({ inv }: { inv: MyCampInvitation }) {
-  const [showLetter, setShowLetter] = useState(false);
+/** One invitation: the letter, the details and the answer (the link of the e-mail and the notification). */
+export function StudentCampConfirmation({ id }: { id: string }) {
+  const inv = useMyCampInvitation(id);
+  const [showLetter, setShowLetter] = useState(true);
   const [editing, setEditing] = useState(false);
   const [thanks, setThanks] = useState(false);
-  const letter = useMyCampLetter(inv.id, showLetter);
-  const answer = useAnswerMyCampInvitation(inv.id);
-  const download = useMyCampLetter(inv.id, false);
-  const showForm = inv.open && (!inv.answer || editing);
+  const letter = useMyCampLetter(id, inv.isSuccess && showLetter);
+  const download = useMyCampLetter(id, false);
+  const answer = useAnswerMyCampInvitation(id);
 
+  if (inv.isPending) return <PageFrame title="Camp invitation"><LoadingBlock /></PageFrame>;
+  if (inv.isError) {
+    const notFound = isApiError(inv.error) && inv.error.status === 404;
+    return (
+      <PageFrame title="Camp invitation">
+        {notFound ? (
+          <EmptyState title="Invitation not found" description="This invitation is not yours or does not exist. Your own invitations are under Camp invitations." />
+        ) : <ErrorState error={inv.error} title="Couldn't load your invitation" onRetry={() => inv.refetch()} />}
+        <p className="mt-4"><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
+      </PageFrame>
+    );
+  }
+  const d = inv.data;
+  const showForm = d.open && (!d.answer || editing);
+  const c = d.camp;
   async function onDownload() {
     const file = letter.data ?? (await download.refetch()).data;
     if (file) saveFile(file);
   }
-
   return (
-    <section className={`${card} space-y-5`} aria-label={inv.camp.name} data-testid={`camp-invitation-${inv.id}`}>
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">{inv.camp.name}</h2>
-        <p className="text-sm text-slate-600">{inv.subject} · Reference {inv.referenceNumber}</p>
-      </div>
-      {!inv.answer && inv.open && (
-        <Alert tone="info">Congratulations, {inv.studentFirstName}! Please confirm your attendance and your expected arrival by {inv.deadlineText}.</Alert>
-      )}
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-slate-50 p-4 text-sm">
-        <dt className="font-semibold text-slate-600">Dates</dt><dd>{inv.camp.dates}</dd>
-        <dt className="font-semibold text-slate-600">Venue</dt><dd>{inv.camp.venue}</dd>
-        <dt className="font-semibold text-slate-600">Reporting</dt><dd>{inv.camp.reportingDate} at {inv.camp.reportingTime}</dd>
-        <dt className="font-semibold text-slate-600">Confirm by</dt><dd>{inv.deadlineText}</dd>
-      </dl>
+    <PageFrame title={d.camp.name} description={`Congratulations, ${d.studentFirstName}! You have been selected for the ${d.camp.name} (${d.subject}).`}>
+      <div className="space-y-6" data-testid="camp-confirmation">
+        {!d.answer && d.open && <Alert tone="info">Please read your official letter and confirm your attendance and expected arrival by {d.deadlineText}.</Alert>}
+        <section className={`${card} space-y-4`} aria-label="Camp details">
+          <h2 className="text-base font-bold text-slate-900">Camp details</h2>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
+            <dt className="font-semibold text-slate-600">Student</dt><dd>{d.studentName}</dd>
+            <dt className="font-semibold text-slate-600">School</dt><dd>{d.schoolName ?? "—"}</dd>
+            <dt className="font-semibold text-slate-600">Camp</dt><dd>{c.name}</dd>
+            <dt className="font-semibold text-slate-600">Subject</dt><dd>{d.subject}</dd>
+            <dt className="font-semibold text-slate-600">Dates</dt><dd>{c.dates}</dd>
+            <dt className="font-semibold text-slate-600">Venue</dt><dd>{c.venue}</dd>
+            <dt className="font-semibold text-slate-600">Expected arrival</dt><dd>{[c.reportingDate, c.reportingTime].filter(Boolean).join(", ")}{c.arrivalMode === "PERIODS" ? ` (arrival periods: ${c.arrivalPeriods.join("; ")})` : ""}</dd>
+            {c.arrivalInstructions && <><dt className="font-semibold text-slate-600">Arrival instructions</dt><dd className="whitespace-pre-line">{c.arrivalInstructions}</dd></>}
+            {c.additionalInstructions && <><dt className="font-semibold text-slate-600">Other instructions</dt><dd className="whitespace-pre-line">{c.additionalInstructions}</dd></>}
+            <dt className="font-semibold text-slate-600">Confirm by</dt><dd>{d.deadlineText}</dd>
+            {d.referenceNumber && <><dt className="font-semibold text-slate-600">Reference</dt><dd>{d.referenceNumber}</dd></>}
+          </dl>
+        </section>
 
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setShowLetter((s) => !s)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" aria-expanded={showLetter}>
-            {showLetter ? "Hide the letter" : "Read your official letter"}
-          </button>
-          <button type="button" onClick={onDownload} disabled={download.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
-            <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
-          </button>
-        </div>
-        {(download.isError || (showLetter && letter.isError)) && <div className="mt-2"><Alert tone="error">The letter cannot be shown right now. Try again later.</Alert></div>}
-        {showLetter && !letter.isError && (
-          <div className="mt-2 max-h-[75vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
-            {letter.isPending ? <LoadingBlock label="Loading your letter…" /> : letter.data && <PdfPages blob={letter.data.blob} label="Your official letter" />}
+        <section className={`${card} space-y-3`} aria-label="Your official letter">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-slate-900">Your official letter</h2>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowLetter((s) => !s)} aria-expanded={showLetter} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                {showLetter ? "Hide the letter" : "Show the letter"}
+              </button>
+              <button type="button" onClick={onDownload} disabled={download.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+          {(letter.isError || download.isError) && <Alert tone="error">The letter cannot be shown right now. Try again later.</Alert>}
+          {showLetter && !letter.isError && (
+            <div className="max-h-[80vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
+              {letter.isPending ? <LoadingBlock label="Loading your letter…" /> : letter.data && <PdfPages blob={letter.data.blob} label="Your official letter" />}
+            </div>
+          )}
+        </section>
 
-      <div className="space-y-4">
-        <h3 className="text-base font-bold text-slate-900">Your answer</h3>
-        {thanks && <Alert tone="success">Thank you, your answer has been received.{inv.open ? " You can change it until the deadline." : ""}</Alert>}
-        {inv.answer && !editing && <CampAnswerSummary inv={inv} />}
-        {!inv.open && <Alert tone="info">The confirmation deadline has passed{inv.answer ? "" : " and no answer was received"}. Please contact the organisers if anything changes.</Alert>}
-        {showForm ? (
-          <CampAnswerForm inv={inv} sender={{ send: answer.mutateAsync, pending: answer.isPending, error: answer.error }}
-            onDone={() => { setEditing(false); setThanks(true); }} />
-        ) : inv.open && inv.answer && (
-          <button type="button" onClick={() => { setEditing(true); setThanks(false); }} className="text-sm font-semibold text-brand hover:underline">Change my answer</button>
-        )}
+        <section className={`${card} space-y-4`} aria-label="Your answer">
+          <h2 className="text-base font-bold text-slate-900">Your answer</h2>
+          {thanks && <Alert tone="success">Thank you, your answer has been received. A confirmation e-mail is on its way.{d.open ? " You can change your answer until the deadline." : ""}</Alert>}
+          {d.answer && !editing && <CampAnswerSummary inv={d} />}
+          {!d.open && <Alert tone="info">The confirmation deadline has passed{d.answer ? "" : " and no answer was received"}. Please contact the organisers if anything changes.</Alert>}
+          {showForm ? (
+            <CampAnswerForm inv={d} sender={{ send: answer.mutateAsync, pending: answer.isPending, error: answer.error }} onDone={() => { setEditing(false); setThanks(true); }} />
+          ) : d.open && d.answer && (
+            <button type="button" onClick={() => { setEditing(true); setThanks(false); }} className="text-sm font-semibold text-brand hover:underline">Change my answer</button>
+          )}
+          {d.answer?.response === "ATTENDING" && <p className="text-xs text-slate-500">Expected arrival on record: {arrivalOf(d.answer)}.</p>}
+        </section>
+        <p><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
       </div>
-    </section>
+    </PageFrame>
   );
 }
