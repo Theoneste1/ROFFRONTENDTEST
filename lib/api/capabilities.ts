@@ -350,6 +350,11 @@ export const KNOWN_FEATURES = [
    * /admin/predefined-emails, /mentor/predefined-emails, /teacher/predefined-emails. Without it: no menu or page content.
    */
   "predefinedEmails",
+  /**
+   * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live
+   * preview and ROF-blue photos (/admin/newsletters). Drafts only. Without it: no menu or page content.
+   */
+  "newsletters",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 

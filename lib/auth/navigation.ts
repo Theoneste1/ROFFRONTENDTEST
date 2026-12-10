@@ -89,6 +89,9 @@ export const ADMIN_REGISTRATION_DATA: NavItem = { href: "/admin/registration-dat
 /** The bank list (owner 2026-11-27): Super Administrators only, with a backend advertising managedBanks (lib/admin/banks.ts). */
 export const ADMIN_BANKS: NavItem = { href: "/admin/banks", label: "Banks" };
 
+/** Newsletters (owner 2026-12-10): Super Administrators only, with a backend advertising newsletters (lib/admin/newsletters.ts). */
+export const ADMIN_NEWSLETTERS: NavItem = { href: "/admin/newsletters", label: "Newsletters" };
+
 /** Google Workspace (2027-01): Super Administrators only, with a backend advertising googleWorkspace (lib/admin/google-workspace.ts). */
 export const ADMIN_GOOGLE_WORKSPACE: NavItem = { href: "/admin/google-workspace", label: "Google Workspace" };
 
