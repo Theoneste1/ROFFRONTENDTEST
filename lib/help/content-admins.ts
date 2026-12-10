@@ -216,9 +216,19 @@ const banks: HelpTopic = t("banks", ["/admin/banks"], "Banks",
   ],
   ["Umwalimu SACCO always stays, with exactly 12 digits.", "A bank people use cannot be removed, only switched off.", "Nobody is locked out by a change: people are asked only when they next change their account number."]);
 
+const newsletters: HelpTopic = t("newsletters", ["/admin/newsletters"], "Newsletters",
+  "Newsletters written section by section, with a live preview, saved as drafts until they are ready.",
+  [
+    "Click New newsletter, give it a name and choose what it starts from (the 2026 year-end letter, or an empty one).",
+    "Open a section on the left and change its texts, numbers and photos; the preview on the right shows the newsletter as it will look.",
+    "Anything in [square brackets] is highlighted in yellow in the preview: it is still to be filled in.",
+    "Add, move or remove sections and their items; click Save draft (or press Ctrl+S).",
+  ],
+  ["Uploaded photos are resized and tinted in ROF blue (untick 'Tint in ROF blue' to keep the original colours).", "Write **text** for bold. A blank line starts a new paragraph.", "Nothing is sent: newsletters are drafts for now."]);
+
 export const SUPER_ADMIN_GUIDE: RoleGuide = {
   role: "SUPER_ADMIN",
   audience: "Super Administrators",
   gettingStarted: ADMIN_GUIDE.gettingStarted,
-  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
+  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, newsletters, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
 };
