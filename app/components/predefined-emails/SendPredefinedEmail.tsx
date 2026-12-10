@@ -3,7 +3,8 @@
 /**
  * Predefined e-mails (owner 2026-12-09): sending, the same page in the administrators', coach and teacher portals
  * (emails.sendPredefined). The sender chooses the e-mail, then recipients — schools of the directory (their addresses
- * shown and ticked, any can be unticked), LMS people, typed addresses — sees and edits the final list, may add documents
+ * shown and ticked, any can be unticked), LMS people, typed addresses and, with emails.sendToGroups, whole groups (all
+ * teachers, the news subscribers, …) — sees and edits the final list (up to 10,000 addresses), may add documents
  * for this sending, sees the e-mail exactly as recipients get it, confirms and sends. Then their sendings and each
  * recipient's delivery. Nothing is sent without the sender pressing Send; the backend checks everything again.
  */
@@ -11,7 +12,7 @@ import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Eye, Mail, Plus, Send, Trash2, Upload, UserPlus, Users, X } from "lucide-react";
 import { UserFacingError, errorMessage, isApiError } from "@/lib/api/errors";
-import { predefinedEmailsApi, type PredefinedAttachment, type PredefinedEmail, type SchoolRow, type Sending } from "@/lib/api/predefined-emails";
+import { predefinedEmailsApi, type EmailGroup, type PredefinedAttachment, type PredefinedEmail, type SchoolRow, type Sending } from "@/lib/api/predefined-emails";
 import { queryKeys } from "@/lib/query/keys";
 import { useSession } from "@/lib/auth/session";
 import { roleLabel } from "@/lib/auth/role-rules";
@@ -19,13 +20,13 @@ import { formatDateTime, formatFileSize } from "@/lib/format";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useSchoolLocations } from "@/lib/queries/school-directory";
 import {
-  useEmailPeople, useEmailPreview, useEmailSchools, useSendPredefinedEmail, useSendableEmails, useSending, useSendings,
+  useEmailGroups, useEmailPeople, useEmailPreview, useEmailSchools, useSendPredefinedEmail, useSendableEmails, useSending, useSendings,
 } from "@/lib/queries/predefined-emails";
 import {
   ATTACHMENT_ACCEPT, DELIVERY_STATUS, MAX_EXTRA_ATTACHMENTS, MAX_FILE_BYTES, MAX_RECIPIENTS, SENDING_STATUS, SOURCE_LABEL,
-  addPerson, addSchool, addTyped, allDistricts, emailKey, emptyRecipients, finalRecipients, newIdempotencyKey, parseAddresses,
-  predefinedAccess, rejectedAddresses, removeAddress, removeSchool, toSendRecipients, toggleSchoolAddress, type PredefinedPortal,
-  type RecipientState,
+  addGroup, addPerson, addSchool, addTyped, allDistricts, emailKey, emptyRecipients, finalRecipients, groupsInList, listWindow,
+  newIdempotencyKey, parseAddresses, predefinedAccess, rejectedAddresses, removeAddress, removeGroup, removeSchool, sendConfirmation,
+  splitGroups, toSendRecipients, toggleSchoolAddress, type PredefinedPortal, type RecipientState,
 } from "@/lib/predefined-emails/rules";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -33,13 +34,14 @@ import { AdminPage, Card, ConfirmDialog, FilterPills, Modal, SearchInput, btnPri
 import { AttachmentFile, EmailPreviewFrame, ToneBadge, field, labelText, type Msg } from "./shared";
 
 type View = "send" | "sendings";
-type RecipientTab = "schools" | "people" | "typed";
+type RecipientTab = "schools" | "people" | "typed" | "groups";
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 // ── Schools ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function SchoolsPanel({ state, setState }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void }) {
+/** Also used to add a school's addresses to a custom group (CustomGroups.tsx). */
+export function SchoolsPanel({ state, setState }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [district, setDistrict] = useState("");
@@ -226,18 +228,79 @@ function TypedPanel({ state, setState }: { state: RecipientState; setState: (f: 
   );
 }
 
-// ── Final list ─────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Groups ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const SHOW_FIRST = 200;
+function GroupsPanel({ state, setState }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void }) {
+  const qc = useQueryClient();
+  const groups = useEmailGroups(true);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const chosen = new Map(state.groups.map((g) => [g.key, g]));
+  const { builtIn, custom } = splitGroups(groups.data ?? []);
+
+  async function choose(g: EmailGroup) {
+    setError(null);
+    setLoadingKey(g.key);
+    try {
+      const r = await qc.fetchQuery({ queryKey: queryKeys.admin.predefinedEmails.groupAddresses(g.key), queryFn: () => predefinedEmailsApi.groupAddresses(g.key), staleTime: 60_000 });
+      setState((st) => addGroup(st, { key: r.group.key, label: r.group.label || g.label, addresses: r.addresses }));
+    } catch (e) {
+      setError(`${g.label}: ${errorMessage(e)}`);
+    } finally {
+      setLoadingKey(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-gray-700">Add everyone in a group at once. Their addresses go into the final list below, each address once, even when someone is in several groups.</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      {groups.isPending ? <LoadingBlock label="Loading groups…" /> : groups.isError ? <ErrorState error={groups.error} onRetry={() => groups.refetch()} /> : groups.data.length === 0 ? (
+        <p className="text-sm text-gray-600">No group is available.</p>
+      ) : (
+        [{ title: null, list: builtIn, label: "Groups" }, { title: "Your groups", list: custom, label: "Your groups" }].filter((part) => part.list.length > 0).map((part) => (
+          <div key={part.label} className="space-y-2">
+            {part.title && <h3 className="text-sm font-bold text-gray-900">{part.title}</h3>}
+            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200" aria-label={part.label}>
+              {part.list.map((g) => {
+                const added = chosen.get(g.key);
+                return (
+                  <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900 break-words">{g.label}<span className="font-normal text-gray-600"> · {plural(g.count, "address", "addresses")}</span></p>
+                      {g.description && <p className="text-xs text-gray-600 break-words">{g.description}</p>}
+                      {added && <p className="text-xs text-emerald-800">Added · {plural(added.addresses.length, "address", "addresses")} in the list</p>}
+                    </div>
+                    {added ? (
+                      <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setState((st) => removeGroup(st, g.key))} aria-label={`Remove group ${g.label}`}>Remove group</button>
+                    ) : (
+                      <button type="button" className={btnSecondary} disabled={loadingKey !== null || g.count === 0} onClick={() => choose(g)} aria-label={`Add ${g.label}`}>
+                        {loadingKey === g.key ? <Spinner className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />} Add
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+// ── Final list ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 function FinalList({ state, setState, rejected }: { state: RecipientState; setState: (f: (s: RecipientState) => RecipientState) => void; rejected: readonly string[] }) {
   const list = useMemo(() => finalRecipients(state), [state]);
   const [filter, setFilter] = useState("");
-  const [all, setAll] = useState(false);
+  // Rows rendered (a list can hold 10,000 addresses: never all at once; "Show more" adds a page).
+  const [rows, setRows] = useState(0);
   const bad = new Set(rejected.map(emailKey));
   const f = filter.trim().toLowerCase();
-  const shown = f ? list.filter((r) => [r.email, r.name ?? "", r.schoolName ?? ""].some((v) => v.toLowerCase().includes(f))) : list;
-  const visible = all ? shown : shown.slice(0, SHOW_FIRST);
+  const shown = f ? list.filter((r) => [r.email, r.name ?? "", r.schoolName ?? "", ...r.from].some((v) => v.toLowerCase().includes(f))) : list;
+  const win = listWindow(shown.length, rows);
+  const visible = shown.slice(0, win.end);
   return (
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -255,7 +318,7 @@ function FinalList({ state, setState, rejected }: { state: RecipientState; setSt
           {list.length > 10 && (
             <label className="mt-3 block text-xs font-semibold text-gray-700">
               Find in the list
-              <input type="search" className={field} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Address, name or school" />
+              <input type="search" className={field} value={filter} onChange={(e) => { setFilter(e.target.value); setRows(0); }} placeholder="Address, name, school or group" />
             </label>
           )}
           <ul className="mt-3 max-h-[28rem] overflow-y-auto divide-y divide-gray-100 rounded-lg border border-gray-200" aria-label="Final recipients">
@@ -272,8 +335,11 @@ function FinalList({ state, setState, rejected }: { state: RecipientState; setSt
               </li>
             ))}
           </ul>
-          {!all && shown.length > SHOW_FIRST && (
-            <button type="button" className="mt-2 text-xs font-medium text-brand hover:underline" onClick={() => setAll(true)}>Show all {shown.length.toLocaleString()}</button>
+          {win.remaining > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs text-gray-600">Showing {win.end.toLocaleString()} of {shown.length.toLocaleString()}{f ? " found" : ""}. Use Find to reach a particular address.</span>
+              <button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => setRows(win.end + win.next)}>Show {win.next.toLocaleString()} more</button>
+            </div>
           )}
         </>
       )}
@@ -339,7 +405,7 @@ function ExtraDocuments({ extras, setExtras }: { extras: PredefinedAttachment[];
 
 // ── Composing a sending ────────────────────────────────────────────────────────────────────────────────────────
 
-function Composer({ onSent }: { onSent: (s: Sending) => void }) {
+function Composer({ onSent, groups }: { onSent: (s: Sending) => void; groups: boolean }) {
   const emails = useSendableEmails(true);
   const [emailId, setEmailId] = useState("");
   const email: PredefinedEmail | undefined = emails.data?.find((e) => e.id === emailId);
@@ -355,6 +421,7 @@ function Composer({ onSent }: { onSent: (s: Sending) => void }) {
   const setState = (f: (s: RecipientState) => RecipientState) => setRecipients(f);
   const canSend = !!email && list.length > 0 && list.length <= MAX_RECIPIENTS;
   const docs = (email?.attachments.length ?? 0) + extras.length;
+  const confirmation = email ? sendConfirmation({ emailName: email.name, recipients: list.length, documents: docs, groups: groupsInList(state) }) : [];
 
   async function doSend() {
     if (!email) return;
@@ -416,11 +483,13 @@ function Composer({ onSent }: { onSent: (s: Sending) => void }) {
             { value: "schools" as RecipientTab, label: "Schools", count: state.schools.length || undefined },
             { value: "people" as RecipientTab, label: "People", count: state.people.length || undefined },
             { value: "typed" as RecipientTab, label: "E-mail addresses", count: state.typed.length || undefined },
+            ...(groups ? [{ value: "groups" as RecipientTab, label: "Groups", count: state.groups.length || undefined }] : []),
           ]} />
         </div>
         {tab === "schools" && <SchoolsPanel state={state} setState={setState} />}
         {tab === "people" && <PeoplePanel state={state} setState={setState} />}
         {tab === "typed" && <TypedPanel state={state} setState={setState} />}
+        {tab === "groups" && groups && <GroupsPanel state={state} setState={setState} />}
       </Card>
 
       <FinalList state={state} setState={setState} rejected={rejected} />
@@ -454,8 +523,7 @@ function Composer({ onSent }: { onSent: (s: Sending) => void }) {
           onConfirm={doSend}
           body={
             <div className="space-y-2 text-gray-800">
-              <p>“{email.name}” will be sent to <strong>{plural(list.length, "recipient")}</strong>{docs > 0 ? <>, with {plural(docs, "document")}</> : null}.</p>
-              <p>Each address receives it once. This cannot be undone.</p>
+              {confirmation.map((line, i) => <p key={i} className={i === 0 ? "font-semibold text-gray-900 break-words" : "break-words"}>{line}</p>)}
             </div>
           }
         />
@@ -553,7 +621,7 @@ function Sendings({ everyone }: { everyone: boolean }) {
 // ── The page ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Only the sending part, for a page that already has its frame (the Administrators' page when they cannot manage). */
-export function SendPredefinedEmailBody({ portal }: { portal: PredefinedPortal }) {
+export function SendPredefinedEmailBody({ portal, groups = false }: { portal: PredefinedPortal; groups?: boolean }) {
   const [view, setView] = useState<View>("send");
   const [sent, setSent] = useState<Sending | null>(null);
   const [openSent, setOpenSent] = useState<string | null>(null);
@@ -572,7 +640,7 @@ export function SendPredefinedEmailBody({ portal }: { portal: PredefinedPortal }
           </span>
         </Alert>
       )}
-      {view === "send" ? <Composer onSent={(s) => { setSent(s); window.scrollTo({ top: 0, behavior: "smooth" }); }} /> : <Sendings everyone={everyone} />}
+      {view === "send" ? <Composer groups={groups} onSent={(s) => { setSent(s); window.scrollTo({ top: 0, behavior: "smooth" }); }} /> : <Sendings everyone={everyone} />}
       {openSent && <SendingDetail id={openSent} onClose={() => setOpenSent(null)} />}
     </div>
   );
@@ -590,7 +658,7 @@ export default function SendPredefinedEmail({ portal }: { portal: PredefinedPort
       {permissionsStatus === "loading" || !detection ? <LoadingBlock /> : !access.send ? (
         <Alert tone="info">You can&apos;t send predefined e-mails. Ask an Administrator if you need to.</Alert>
       ) : (
-        <SendPredefinedEmailBody portal={portal} />
+        <SendPredefinedEmailBody portal={portal} groups={access.groups} />
       )}
     </AdminPage>
   );

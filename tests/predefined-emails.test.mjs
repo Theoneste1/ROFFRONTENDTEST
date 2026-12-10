@@ -5,9 +5,11 @@ import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
 import { GLOBAL_GRANTS, grantNeedsCourseDivision } from "../lib/admin-ops/overrides.ts";
 import { ADMIN_PREDEFINED_EMAILS, MENTOR_PREDEFINED_EMAILS, TEACHER_PREDEFINED_EMAILS } from "../lib/auth/navigation.ts";
 import {
-  DELIVERY_STATUS, MANAGE, SEND, SENDING_STATUS, SOURCE_LABEL, addPerson, addSchool, addTyped, allDistricts, applyMark, emptyRecipients,
-  finalRecipients, isValidEmail, newIdempotencyKey, parseAddresses, predefinedAccess, predefinedEmailsNavVisible, rejectedAddresses,
-  removeAddress, removeSchool, sendingOpen, toSendRecipients, toggleSchoolAddress,
+  DELIVERY_STATUS, GROUPS, LARGE_SENDING, LIST_STEP, MANAGE, MAX_RECIPIENTS, MAX_SIGNATURE, SEND, SENDING_STATUS, SOURCE_LABEL, addGroup, addPerson,
+  addSchool, addTyped, allDistricts, applyMark, emptyRecipients, finalRecipients, groupsInList, isValidEmail, listWindow, newIdempotencyKey,
+  parseAddresses, predefinedAccess, predefinedEmailsNavVisible, rejectedAddresses, removeAddress, removeGroup, removeSchool, sendConfirmation,
+  GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_MEMBERS_PER_ADD, addedMessage, customGroupProblem, filterMembers, isCustomGroupKey,
+  memberErrors, memberKind, prepareMembers, splitGroups, normalizeSignature, sendingOpen, signaturePreviewEmail, signatureProblem, toSendRecipients, toggleSchoolAddress,
 } from "../lib/predefined-emails/rules.ts";
 
 const NEW = { state: "NEW", features: ["predefinedEmails"], roles: [] };
@@ -36,7 +38,7 @@ test("menus: Administrators with either permission; coaches and teachers only wi
   assert.equal(predefinedEmailsNavVisible(OLD, new Set([MANAGE, SEND]), "admin"), false);
   assert.equal(predefinedEmailsNavVisible(null, new Set([SEND]), "mentor"), false);
   assert.equal(predefinedEmailsNavVisible(NEW, null, "admin"), false);
-  assert.deepEqual(predefinedAccess(NEW, new Set([MANAGE, SEND])), { manage: true, send: true });
+  assert.deepEqual(predefinedAccess(NEW, new Set([MANAGE, SEND])), { manage: true, send: true, groups: false });
 });
 
 test("Sidebar Menu Management lists the three menus, and help covers the pages", async () => {
@@ -175,4 +177,185 @@ test("the body toolbar inserts the marks of the body format", () => {
   assert.equal(t.text, "intro\n\n| Column 1 | Column 2 |\n|---|---|\n| Cell | Cell |\n\nend");
   assert.equal(t.text.slice(t.selectionStart, t.selectionEnd), "Column 1");
   assert.equal(applyMark("", 0, 0, "separator").text, "---");
+});
+
+test("groups: the permission, and the tab only with both sending and group access", () => {
+  assert.equal(GROUPS, "emails.sendToGroups");
+  assert.ok(GLOBAL_GRANTS.includes(GROUPS));
+  assert.equal(grantNeedsCourseDivision("GRANT", GROUPS), false);
+  assert.equal(MAX_RECIPIENTS, 10_000);
+  assert.deepEqual(predefinedAccess(NEW, new Set([SEND, GROUPS])), { manage: false, send: true, groups: true });
+  assert.equal(predefinedAccess(NEW, new Set([GROUPS])).groups, false);
+  assert.equal(predefinedAccess(NEW, new Set([SEND])).groups, false);
+  assert.equal(predefinedAccess(OLD, new Set([SEND, GROUPS])).groups, false);
+  assert.equal(predefinedAccess(NEW, null).groups, false);
+});
+
+const TEACHERS = {
+  key: "TEACHERS", label: "All teachers",
+  addresses: [
+    { email: "t1@s.rw", name: "T One", source: "TEACHERS" },
+    { email: "Shared@X.rw", name: null, source: "TEACHERS" },
+  ],
+};
+const SUBSCRIBERS = {
+  key: "SUBSCRIBERS", label: "News subscribers",
+  addresses: [
+    { email: "sub@n.rw", name: null, source: "SUBSCRIBERS", subscriberId: "sb-1" },
+    { email: "T1@S.RW", name: null, source: "SUBSCRIBERS", subscriberId: "sb-2" },
+  ],
+};
+
+test("groups merge into the final list once each, keep the subscriber, and come out again", () => {
+  let s = addSchool(emptyRecipients(), SCHOOL);
+  s = addGroup(s, TEACHERS);
+  s = addGroup(s, SUBSCRIBERS);
+  let list = finalRecipients(s);
+  assert.deepEqual(list.map((r) => r.email), ["info@gs.rw", "main@gs.rw", "Shared@X.rw", "t1@s.rw", "sub@n.rw"]);
+  assert.deepEqual(list[2].from, ["Coordinating teacher", "All teachers"]);
+  // In two groups: once, with both labels and the subscriber filled in.
+  assert.deepEqual(list[3].from, ["All teachers", "News subscribers"]);
+  assert.equal(list[3].subscriberId, "sb-2");
+  assert.deepEqual(toSendRecipients(list).slice(3), [
+    { email: "t1@s.rw", name: "T One", subscriberId: "sb-2" },
+    { email: "sub@n.rw", subscriberId: "sb-1" },
+  ]);
+  assert.deepEqual(groupsInList(s), ["All teachers", "News subscribers"]);
+  // Adding a group again replaces it in its place.
+  s = addGroup(s, { ...TEACHERS, addresses: [TEACHERS.addresses[0]] });
+  assert.deepEqual(s.groups.map((g) => g.key), ["TEACHERS", "SUBSCRIBERS"]);
+  // Removing one address takes it out of every group.
+  s = addGroup(s, TEACHERS);
+  s = removeAddress(s, "t1@s.rw");
+  assert.deepEqual(finalRecipients(s).map((r) => r.email), ["info@gs.rw", "main@gs.rw", "Shared@X.rw", "sub@n.rw"]);
+  // Remove group: its addresses go, unless they also came from elsewhere.
+  s = removeGroup(s, "TEACHERS");
+  list = finalRecipients(s);
+  assert.deepEqual(list.map((r) => r.email), ["info@gs.rw", "main@gs.rw", "Shared@X.rw", "sub@n.rw"]);
+  assert.deepEqual(list[2].from, ["Coordinating teacher"]);
+  // A group with every address removed is no longer named.
+  s = removeAddress(s, "sub@n.rw");
+  assert.deepEqual(groupsInList(s), []);
+  assert.deepEqual(emptyRecipients().groups, []);
+});
+
+test("a list of 10,000 merges quickly and is rendered a page at a time", () => {
+  const big = { key: "ALL_PEOPLE", label: "Everyone in the LMS", addresses: Array.from({ length: 10_000 }, (_, i) => ({ email: `p${i}@lms.rw`, name: null, source: "ALL_PEOPLE" })) };
+  const students = { key: "STUDENTS", label: "All students", addresses: big.addresses.slice(0, 4000).map((a) => ({ ...a, email: a.email.toUpperCase(), source: "STUDENTS" })) };
+  const t = Date.now();
+  const list = finalRecipients(addGroup(addGroup(emptyRecipients(), big), students));
+  assert.equal(list.length, 10_000);
+  assert.ok(Date.now() - t < 1000);
+  assert.equal(LIST_STEP, 200);
+  assert.deepEqual(listWindow(10_000, 0), { end: 200, remaining: 9800, next: 200 });
+  assert.deepEqual(listWindow(10_000, 400), { end: 400, remaining: 9600, next: 200 });
+  assert.deepEqual(listWindow(450, 400), { end: 400, remaining: 50, next: 50 });
+  assert.deepEqual(listWindow(450, 450), { end: 450, remaining: 0, next: 0 });
+  assert.deepEqual(listWindow(30, 0), { end: 30, remaining: 0, next: 0 });
+  assert.deepEqual(listWindow(30, 600), { end: 30, remaining: 0, next: 0 }); // after a narrower search
+  assert.deepEqual(listWindow(0, 0), { end: 0, remaining: 0, next: 0 });
+});
+
+test("the confirmation says how many people, names the groups, and warns that large sendings take time", () => {
+  assert.deepEqual(sendConfirmation({ emailName: "Q&A", recipients: 1, documents: 0, groups: [] }), [
+    "1 person will receive “Q&A”.",
+    "Each address receives it once. This cannot be undone.",
+  ]);
+  const small = sendConfirmation({ emailName: "Q&A", recipients: 12, documents: 2, groups: [] });
+  assert.equal(small[0], "12 people will receive “Q&A”, with 2 documents.");
+  assert.equal(small.length, 2);
+  const big = sendConfirmation({ emailName: "News", recipients: 3612, documents: 1, groups: ["All teachers", "News subscribers"] });
+  assert.equal(big[0], "3,612 people will receive “News”, with 1 document.");
+  assert.ok(big[1].startsWith("Including whole groups: All teachers, News subscribers. "));
+  assert.match(big[2], /gradually.*per hour.*hours/);
+  assert.equal(big.at(-1), "Each address receives it once. This cannot be undone.");
+  // Large without groups: still told it takes time; a small group sending too.
+  assert.match(sendConfirmation({ emailName: "x", recipients: LARGE_SENDING, documents: 0, groups: [] })[1], /gradually/);
+  assert.equal(sendConfirmation({ emailName: "x", recipients: 3, documents: 0, groups: ["All Administrators"] }).length, 4);
+});
+
+test("the signature: tidied before saving, at most 1,000 characters, previewed with the first active e-mail", () => {
+  assert.equal(MAX_SIGNATURE, 1000);
+  assert.equal(normalizeSignature("\n\nKind regards,  \r\nObed Nsanzimfura\r\n\r\n+250 780 215 438 \n\n"), "Kind regards,\nObed Nsanzimfura\n\n+250 780 215 438");
+  assert.equal(normalizeSignature("  \n \n"), "");
+  assert.equal(signatureProblem(""), null);
+  assert.equal(signatureProblem("x".repeat(1000)), null);
+  assert.equal(signatureProblem(`${"x".repeat(1000)}\n\n`), null); // trailing blank lines are not counted
+  assert.equal(signatureProblem("x".repeat(1012)), "The signature is 12 characters too long (at most 1,000).");
+  assert.deepEqual(signaturePreviewEmail([
+    { subject: "Old", body: "old", isActive: false },
+    { subject: "Q&A", body: "# Q&A", isActive: true },
+  ]), { subject: "Q&A", body: "# Q&A" });
+  const sample = signaturePreviewEmail(undefined);
+  assert.equal(sample.subject, "Example e-mail");
+  assert.ok(sample.body.length > 0);
+  assert.deepEqual(signaturePreviewEmail([{ subject: "Old", body: "old", isActive: false }]), sample);
+});
+
+test("custom groups: name and description checked in plain words", () => {
+  assert.equal(GROUP_NAME_MAX, 100);
+  assert.equal(GROUP_DESCRIPTION_MAX, 500);
+  assert.equal(MAX_MEMBERS_PER_ADD, 5000);
+  assert.equal(customGroupProblem({ name: "Coordinators", description: "" }), null);
+  assert.equal(customGroupProblem({ name: "   ", description: "" }), "Give the group a name.");
+  assert.equal(customGroupProblem({ name: "x".repeat(101), description: "" }), "The name can have at most 100 characters.");
+  assert.equal(customGroupProblem({ name: `  ${"y".repeat(100)}  `, description: "" }), null); // spaces around do not count
+  assert.equal(customGroupProblem({ name: "A", description: "d".repeat(501) }), "The description can have at most 500 characters.");
+});
+
+test("custom groups on the sending page come after the built-in ones", () => {
+  const groups = [
+    { key: "TEACHERS", label: "All teachers", count: 361 },
+    { key: "custom:1", label: "Coordinators", count: 12, custom: true, description: "2027" },
+    { key: "SUBSCRIBERS", label: "News subscribers", count: 900 },
+    { key: "custom:2", label: "Empty", count: 0 },
+  ];
+  const { builtIn, custom } = splitGroups(groups);
+  assert.deepEqual(builtIn.map((g) => g.key), ["TEACHERS", "SUBSCRIBERS"]);
+  assert.deepEqual(custom.map((g) => g.key), ["custom:1", "custom:2"]);
+  assert.equal(isCustomGroupKey("custom:abc"), true);
+  assert.equal(isCustomGroupKey("STUDENTS"), false);
+});
+
+test("adding members: each once, those already in the group left out and counted", () => {
+  const existing = [
+    { email: "jane@x.rw", userId: "u1" },
+    { email: "Typed@Y.rw", userId: null },
+  ];
+  const { members, skipped } = prepareMembers(existing, [
+    { userId: "u1" },                         // already in
+    { email: "typed@y.RW" },                  // already in (case-insensitive)
+    { userId: "u2" },
+    { userId: "u2" },                         // twice in the batch
+    { email: " new@z.rw ", name: " New " },
+    { email: "NEW@z.rw" },                    // twice in the batch
+    { email: "" },                            // nothing: ignored
+  ]);
+  assert.deepEqual(members, [{ userId: "u2" }, { email: "new@z.rw", name: "New" }]);
+  assert.equal(skipped, 4);
+  assert.equal(addedMessage(2, 4), "2 added, 4 already in the group.");
+  assert.equal(addedMessage(1, 0), "1 added.");
+  assert.equal(addedMessage(0, 3), "All 3 are already in the group: nothing added.");
+  assert.equal(addedMessage(0, 1), "Already in the group: nothing added.");
+  assert.equal(addedMessage(1200, 0), "1,200 added.");
+});
+
+test("members: refusals in plain words, what each member is, and the find box", () => {
+  const sent = [{ email: "ok@x.rw" }, { email: "bad@x" }, { userId: "u9" }, { userId: "u8" }];
+  assert.deepEqual(memberErrors({ "members[1].email": "invalid", "members[2].userId": "unknown", "members[3].userId": "unknown", other: "x" }, sent, new Map([["u9", "Jane Uwase"]])), [
+    "“bad@x” is not a valid e-mail address.",
+    "The account of Jane Uwase could not be found (it may have been removed).",
+    "An account could not be found (it may have been removed).",
+  ]);
+  assert.deepEqual(memberErrors(undefined, sent), []);
+  assert.equal(memberKind({ userId: "u1", role: "STUDENT" }), "Student");
+  assert.equal(memberKind({ userId: null, role: null }), "E-mail address");
+  const members = [
+    { email: "jane@x.rw", name: "Jane", userId: "u1", role: "TEACHER" },
+    { email: "info@school.rw", name: null, userId: null, role: null },
+  ];
+  assert.equal(filterMembers(members, "").length, 2);
+  assert.deepEqual(filterMembers(members, "JANE").map((m) => m.email), ["jane@x.rw"]);
+  assert.deepEqual(filterMembers(members, "e-mail address").map((m) => m.email), ["info@school.rw"]);
+  assert.deepEqual(filterMembers(members, "teacher").map((m) => m.email), ["jane@x.rw"]);
 });
