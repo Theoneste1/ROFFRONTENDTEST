@@ -271,7 +271,7 @@ function FieldInput({ field, value, onChange, newsletterId, fileUrls, square }: 
   const fid = useId();
   switch (field.kind) {
     case "image":
-      return <ImageInput label={field.label} value={(value ?? null) as ImageRef} onChange={onChange} newsletterId={newsletterId} fileUrls={fileUrls} square={square} />;
+      return <ImageInput label={field.label} value={(value ?? null) as ImageRef} onChange={onChange} newsletterId={newsletterId} fileUrls={fileUrls} square={square} logo={!!field.logo} />;
     case "select":
       return (
         <div>
@@ -297,14 +297,14 @@ function FieldInput({ field, value, onChange, newsletterId, fileUrls, square }: 
   }
 }
 
-function ImageInput({ label, value, onChange, newsletterId, fileUrls, square }: {
-  label: string; value: ImageRef; onChange: (v: ImageRef) => void; newsletterId: string; fileUrls: ReadonlyMap<string, string>; square: boolean;
+function ImageInput({ label, value, onChange, newsletterId, fileUrls, square, logo }: {
+  label: string; value: ImageRef; onChange: (v: ImageRef) => void; newsletterId: string; fileUrls: ReadonlyMap<string, string>; square: boolean; logo: boolean;
 }) {
   const fid = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [tint, setTint] = useState(true);
   const upload = useMutation({
-    mutationFn: async (file: File) => newslettersApi.uploadImage(newsletterId, await preparePhoto(file, { tint, square })),
+    mutationFn: async (file: File) => newslettersApi.uploadImage(newsletterId, await preparePhoto(file, { tint: tint && !logo, square, logo })),
     onSuccess: (r) => onChange({ kind: "file", id: r.id }),
   });
   const src = value?.kind === "builtin" ? `/newsletter/${value.key}.jpg` : value?.kind === "file" ? fileUrls.get(value.id) : undefined;
@@ -314,11 +314,11 @@ function ImageInput({ label, value, onChange, newsletterId, fileUrls, square }: 
       <div className="mt-1 flex flex-wrap items-start gap-3">
         <div className={`flex shrink-0 items-center justify-center overflow-hidden border border-gray-300 bg-gray-100 ${square ? "h-20 w-20 rounded-full" : "h-20 w-32 rounded-lg"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob: or local photo */}
-          {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] text-gray-500">{value ? "Loading…" : "No photo"}</span>}
+          {src ? <img src={src} alt="" className={`h-full w-full ${logo ? "bg-white object-contain p-1" : "object-cover"}`} /> : <span className="text-[11px] text-gray-500">{value ? "Loading…" : logo ? "No logo" : "No photo"}</span>}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <label htmlFor={fid} className="sr-only">ROF photo</label>
-          <select id={fid} className={input} value={value?.kind === "builtin" ? value.key : value?.kind === "file" ? "__file" : ""}
+          {!logo && <select id={fid} className={input} value={value?.kind === "builtin" ? value.key : value?.kind === "file" ? "__file" : ""}
             onChange={(e) => {
               const v = e.target.value;
               if (v === "") onChange(null);
@@ -327,15 +327,20 @@ function ImageInput({ label, value, onChange, newsletterId, fileUrls, square }: 
             <option value="">No photo</option>
             {value?.kind === "file" && <option value="__file">Uploaded photo</option>}
             {BUILT_IN_IMAGES.map((b) => <option key={b.key} value={b.key}>ROF photo: {b.label}</option>)}
-          </select>
+          </select>}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className={btnSecondary} onClick={() => fileInput.current?.click()} disabled={upload.isPending}>
-              {upload.isPending ? <Spinner className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />} {upload.isPending ? "Uploading…" : "Upload a photo"}
+              {upload.isPending ? <Spinner className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />} {upload.isPending ? "Uploading…" : logo ? "Upload the logo" : "Upload a photo"}
             </button>
-            <label className="inline-flex items-center gap-1.5 text-xs text-gray-700">
-              <input type="checkbox" checked={tint} onChange={(e) => setTint(e.target.checked)} /> Tint in ROF blue
-            </label>
+            {logo ? (
+              value && <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => onChange(null)}>Remove the logo</button>
+            ) : (
+              <label className="inline-flex items-center gap-1.5 text-xs text-gray-700">
+                <input type="checkbox" checked={tint} onChange={(e) => setTint(e.target.checked)} /> Tint in ROF blue
+              </label>
+            )}
           </div>
+          {logo && <p className="text-xs text-gray-600">Kept in its own colours; a PNG with a transparent background works best.</p>}
           <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
           {upload.isError && <p className="text-xs text-red-700">{errorMessage(upload.error, "Couldn't upload the photo.")}</p>}

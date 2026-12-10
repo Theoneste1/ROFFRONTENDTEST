@@ -37,6 +37,7 @@ export interface SectionMap {
   gallery: { kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; label: string; title: string; text: string }> };
   bars: { kicker: string; title: string; intro: string; items: Array<{ label: string; value: number; detail: string }>; note: string };
   people: { kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; name: string; detail: string; label: string; highlight: string; sub: string }> };
+  logos: { kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; name: string; text: string }>; note: string };
 }
 export type SectionType = keyof SectionMap;
 export type Section = { [T in SectionType]: { id: string; type: T } & SectionMap[T] }[SectionType];
@@ -86,7 +87,11 @@ export function newslettersNavVisible(detection: BackendDetection | null | undef
 // ── The form: each section type's fields ────────────────────────────────────────────────────────────────────────────
 
 export type FieldKind = "text" | "textarea" | "url" | "image" | "number" | "select";
-export interface Field { key: string; label: string; kind: FieldKind; hint?: string; options?: ReadonlyArray<{ value: string; label: string }> }
+export interface Field {
+  key: string; label: string; kind: FieldKind; hint?: string; options?: ReadonlyArray<{ value: string; label: string }>;
+  /** A logo: uploaded in its own colours, transparency kept (PNG), never cropped or tinted. */
+  logo?: boolean;
+}
 
 export interface SectionSpec {
   label: string;
@@ -144,9 +149,18 @@ export const SECTION_SPECS: Readonly<Record<SectionType, SectionSpec>> = {
       blank: () => ({ image: null, name: "", detail: "", label: "Joining", highlight: "", sub: "" }),
     },
   },
+  logos: {
+    label: "Logos", description: "Organisations with their logos (e.g. funders and partners), three per row.",
+    fields: [T("kicker", "Small heading"), T("title", "Title"), A("intro", "Introduction"), A("note", "Text below (optional)")],
+    items: {
+      label: "Organisations", add: "Add an organisation", max: 12,
+      fields: [{ key: "image", label: "Logo", kind: "image", logo: true }, T("name", "Name"), T("text", "Line below", "e.g. what they supported")],
+      blank: () => ({ image: null, name: "", text: "" }),
+    },
+  },
 };
 
-export const SECTION_ORDER: readonly SectionType[] = ["hero", "text", "callout", "stats", "feature", "article", "cards", "gallery", "bars", "people"];
+export const SECTION_ORDER: readonly SectionType[] = ["hero", "text", "callout", "stats", "feature", "article", "cards", "gallery", "bars", "people", "logos"];
 
 /** A new, empty section of this type with a fresh id. */
 export function newSection(type: SectionType, existingIds: ReadonlySet<string>): Section {
@@ -236,14 +250,17 @@ export function withImageSrcs(text: string, files: ReadonlyMap<string, string>):
 /** The ROF-blue tint (the same as the built-in photos): grey, multiplied by a light ROF blue, then a ROF-blue veil. */
 export const TINT = { multiply: "#3D7CC9", veil: "rgba(0,66,140,0.38)" } as const;
 
-/** Resize (longest side `max`, square crop when asked) and optionally tint; a JPEG File ready to upload. */
-export async function preparePhoto(file: File, opts: { tint: boolean; square: boolean; max?: number }): Promise<File> {
+/**
+ * Resize (longest side `max`, square crop when asked) and optionally tint; a JPEG File ready to upload. A logo stays a
+ * PNG (transparent background kept), in its own colours.
+ */
+export async function preparePhoto(file: File, opts: { tint: boolean; square: boolean; max?: number; logo?: boolean }): Promise<File> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const max = opts.max ?? (opts.square ? 480 : 1200);
+    const max = opts.max ?? (opts.logo ? 600 : opts.square ? 480 : 1200);
     let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
     if (opts.square) {
       const side = Math.min(sw, sh);
@@ -255,16 +272,18 @@ export async function preparePhoto(file: File, opts: { tint: boolean; square: bo
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
     const x = canvas.getContext("2d")!;
-    if (opts.tint) x.filter = "grayscale(1) contrast(1.05) brightness(1.05)";
+    const tint = opts.tint && !opts.logo;
+    if (tint) x.filter = "grayscale(1) contrast(1.05) brightness(1.05)";
     x.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-    if (opts.tint) {
+    if (tint) {
       x.filter = "none";
       x.globalCompositeOperation = "multiply"; x.fillStyle = TINT.multiply; x.fillRect(0, 0, w, h);
       x.globalCompositeOperation = "source-over"; x.fillStyle = TINT.veil; x.fillRect(0, 0, w, h);
     }
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not prepare the photo."))), "image/jpeg", 0.85));
+    const type = opts.logo ? "image/png" : "image/jpeg";
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not prepare the photo."))), type, 0.85));
     const base = file.name.replace(/\.[^.]+$/, "") || "photo";
-    return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
+    return new File([blob], `${base}.${opts.logo ? "png" : "jpg"}`, { type });
   } finally {
     URL.revokeObjectURL(url);
   }
