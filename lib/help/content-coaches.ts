@@ -188,9 +188,9 @@ const markingOverview: HelpTopic = {
 /** Olympiad Camp Invitations (owner 2026-12-06): Head Coaches and ROF Staff given sending access. */
 const campInvitations: HelpTopic = {
   id: "hc-camp-invitations", paths: ["/mentor/camp-invitations"], title: "Camp Invitations",
-  summary: "Official invitations to the December Olympiad Camp for the selected students of a subject (when you have been given sending access).",
-  steps: ["Send: choose the subject, preview a student's e-mail and letter, tick students and click Send. A student is never invited twice.", "Responses: who will attend, their expected arrival and contacts; Download CSV."],
-  tips: ["The school's Olympiad coordinator receives a copy; a school without one gets a warning and only the student is invited.", "Retry re-sends only failed e-mails; Resend needs a reason and gives the student a new link."],
+  summary: "Official invitations to the Olympiad camps (when you have been given sending access): choose the camp, tick the students and their subject.",
+  steps: ["Send: choose the camp and the subject, filter the students, preview a student's e-mail and letter, tick students and click Invite. A student is never invited twice to the same camp.", "Responses: who will attend, their expected arrival and their parent's or guardian's contacts; type each camper's Stream; Download CSV."],
+  tips: ["The school's Olympiad coordinator and the school's e-mail address receive a copy; with neither, only the student is invited.", "Retry re-sends only failed e-mails; Resend needs a reason and gives the student a new link."],
 };
 
 const marksReports: HelpTopic = {

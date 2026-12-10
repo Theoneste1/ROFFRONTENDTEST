@@ -71,11 +71,12 @@ export function CampAnswerForm({ inv, sender, onDone }: { inv: PublicInvitation;
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Expected arrival date" type="date" required value={v.arrivalDate} onChange={set("arrivalDate")} error={problems.includes("arrivalDate") ? "Choose your expected arrival date." : undefined} />
           <TextField label="Expected arrival time" type="time" required value={v.arrivalTime} onChange={set("arrivalTime")} error={problems.includes("arrivalTime") ? "Choose your expected arrival time." : undefined} />
-          <TextField label="Your phone number" type="tel" autoComplete="tel" value={v.contactPhone} onChange={set("contactPhone")} maxLength={30}
-            hint={prev ? "For your privacy we don't show the numbers you gave before: please give them again." : undefined}
-            error={problems.includes("contactPhone") ? "Give your phone number or a parent's or guardian's phone number." : undefined} />
-          <TextField label="Parent or guardian name (optional)" value={v.guardianName} onChange={set("guardianName")} maxLength={120} />
-          <TextField label="Parent or guardian phone (optional)" type="tel" value={v.guardianPhone} onChange={set("guardianPhone")} maxLength={30} />
+          <TextField label="Parent or guardian name" required value={v.guardianName} onChange={set("guardianName")} maxLength={120}
+            hint={prev ? "For your privacy we don't show the details you gave before: please give them again." : undefined}
+            error={problems.includes("guardianName") ? "Give your parent's or guardian's name." : undefined} />
+          <TextField label="Parent or guardian phone" type="tel" required value={v.guardianPhone} onChange={set("guardianPhone")} maxLength={30}
+            error={problems.includes("guardianPhone") ? "Give your parent's or guardian's phone number." : undefined} />
+          <TextField label="Your phone number (optional)" type="tel" autoComplete="tel" value={v.contactPhone} onChange={set("contactPhone")} maxLength={30} />
         </div>
       )}
       {attending !== null && (

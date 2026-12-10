@@ -39,9 +39,11 @@ test("an invitation's state for the sender", () => {
 
 test("the student's answer: attending needs the arrival date and time and a phone (theirs or a guardian's)", () => {
   assert.deepEqual(answerProblems({ attending: false }), []);
-  assert.deepEqual(answerProblems({ attending: true }), ["arrivalDate", "arrivalTime", "contactPhone"]);
-  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-07", arrivalTime: "09:05", guardianPhone: "+250788" }), []);
-  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "7/12", arrivalTime: "9am", contactPhone: "0788" }), ["arrivalDate", "arrivalTime"]);
+  // Attending: the arrival and the parent's or guardian's name and phone (owner 2026-12-10); the student's phone is optional.
+  assert.deepEqual(answerProblems({ attending: true }), ["arrivalDate", "arrivalTime", "guardianName", "guardianPhone"]);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-07", arrivalTime: "09:05", guardianName: "Marie", guardianPhone: "+250788" }), []);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-07", arrivalTime: "09:05", contactPhone: "0788" }), ["guardianName", "guardianPhone"]);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "7/12", arrivalTime: "9am", guardianName: "M", guardianPhone: "0788" }), ["arrivalDate", "arrivalTime"]);
 });
 
 test("the deadline is entered and shown in Kigali time (UTC+2)", () => {

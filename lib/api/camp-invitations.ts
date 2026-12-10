@@ -23,8 +23,9 @@ export interface CampTemplate {
   letterhead: { isDefault: boolean; name: string | null; updatedAt: string | null; updatedBy: string | null };
 }
 
+/** An Olympiad camp (owner 2026-12-10: one camp for every subject; each camper has their own subject). */
 export interface CampDetails {
-  disciplineId: string;
+  id: string;
   year: number;
   campName: string;
   campDates: string;
@@ -33,15 +34,27 @@ export interface CampDetails {
   reportingTime: string;
   confirmationDeadline: string;
   referencePrefix: string;
+  createdAt: string;
   updatedAt: string;
 }
 
-export interface CampSubject {
-  discipline: { id: string; code: string; name: string; subject: string };
-  camp: CampDetails | null;
+/** A camp in the list: open until its deadline, with its counts. */
+export interface CampListItem extends CampDetails {
+  open: boolean;
+  invited: number;
+  attending: number;
+  declined: number;
 }
 
-export type CampInput = Omit<CampDetails, "disciplineId" | "updatedAt" | "referencePrefix"> & { referencePrefix?: string };
+export interface CampSubjectOption { id: string; code: string; name: string; subject: string }
+
+/** What a sender chooses from (GET options). */
+export interface CampOptions {
+  camps: CampListItem[];
+  subjects: CampSubjectOption[];
+}
+
+export type CampInput = Omit<CampDetails, "id" | "createdAt" | "updatedAt" | "referencePrefix"> & { referencePrefix?: string };
 
 export interface CampSender {
   overrideId: string;
@@ -68,18 +81,39 @@ export interface InvitationSummary {
 export interface CampCandidate {
   studentId: string;
   name: string;
+  username: string;
+  gender: "FEMALE" | "MALE" | null;
+  gradeLevel: string | null;
+  level: string | null;
   schoolName: string | null;
-  test: string;
-  campStatus: "SELECTED" | "CONFIRMED";
+  district: string | null;
   hasEmail: boolean;
   coordinators: { name: string; hasEmail: boolean }[];
-  invitation: InvitationSummary | null;
+  schoolHasEmail: boolean;
+  /** The student's selected (or confirmed) test papers in the chosen subject. */
+  selectedPapers: { test: string; status: "SELECTED" | "CONFIRMED" }[];
+  invitation: (InvitationSummary & { subject: string }) | null;
+}
+
+/** The filters of the students list (every active student). */
+export interface CandidateFilters {
+  campId: string;
+  disciplineId?: string;
+  search?: string;
+  district?: string;
+  gradeLevel?: string;
+  gender?: string;
+  selected?: "yes" | "no";
+  invited?: "yes" | "no";
+  page?: number;
+  limit?: number;
 }
 
 export interface CampCandidates {
-  discipline: CampSubject["discipline"];
-  camp: CampDetails | null;
-  campReady: boolean;
+  camp: CampDetails & { open: boolean };
+  page: number;
+  limit: number;
+  total: number;
   students: CampCandidate[];
 }
 
@@ -87,18 +121,22 @@ export interface CampPreview {
   subject: string;
   emailText: string;
   to: string[];
-  teacherCopies: { name: string; email: string }[];
+  teacherCopies: { name: string; email: string; kind: "COORDINATOR" | "SCHOOL" }[];
   warnings: string[];
 }
 
 export interface SendResult {
   sent: { studentId: string; invitationId: string; referenceNumber: string; teacherCopies: number }[];
-  skipped: { studentId: string; reason: "ALREADY_INVITED" | "NOT_SELECTED" | "NO_EMAIL" }[];
+  skipped: { studentId: string; reason: "ALREADY_INVITED" | "NOT_A_STUDENT" | "NO_EMAIL" }[];
 }
 
 export interface CampInvitationRow extends InvitationSummary {
   studentName: string;
+  gender: "FEMALE" | "MALE" | null;
   schoolName: string | null;
+  district: string | null;
+  subject: string;
+  stream: string | null;
   sentBy: string | null;
   arrivalDate: string | null;
   arrivalTime: string | null;
@@ -150,7 +188,7 @@ export const campInvitationsApi = {
   template: () => api<CampTemplate>(`${A}/template`),
   saveTemplate: (subject: string, body: string) => api<CampTemplate>(`${A}/template`, { method: "PUT", body: { subject, body } }),
   restoreTemplate: () => api<CampTemplate>(`${A}/template`, { method: "DELETE" }),
-  templatePreview: (input: { disciplineId?: string; subject?: string; body?: string }): Promise<DownloadedFile> =>
+  templatePreview: (input: { campId?: string; disciplineId?: string; subject?: string; body?: string }): Promise<DownloadedFile> =>
     apiBlob(`${A}/template/preview`, { method: "POST", body: input }, "camp-invitation-sample.pdf"),
   letterhead: (): Promise<DownloadedFile> => apiBlob(`${A}/letterhead`, {}, "letterhead.pdf"),
   uploadLetterhead: (file: File) => {
@@ -159,19 +197,22 @@ export const campInvitationsApi = {
     return api<CampTemplate>(`${A}/letterhead`, { method: "PUT", body: form });
   },
   restoreLetterhead: () => api<CampTemplate>(`${A}/letterhead`, { method: "DELETE" }),
-  camps: () => api<CampSubject[]>(`${A}/camps`),
-  saveCamp: (disciplineId: string, input: CampInput) => api<CampSubject>(`${A}/camps/${encodeURIComponent(disciplineId)}`, { method: "PUT", body: input }),
+  camps: () => api<CampListItem[]>(`${A}/camps`),
+  createCamp: (input: CampInput) => api<CampDetails>(`${A}/camps`, { method: "POST", body: input }),
+  saveCamp: (campId: string, input: CampInput) => api<CampDetails>(`${A}/camps/${encodeURIComponent(campId)}`, { method: "PUT", body: input }),
+  deleteCamp: (campId: string) => api<{ deleted: boolean }>(`${A}/camps/${encodeURIComponent(campId)}`, { method: "DELETE" }),
   senders: () => api<CampSender[]>(`${A}/senders`),
   grantSender: (userId: string, reason: string, expiresAt?: string) => api<CampSender[]>(`${A}/senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } }),
   revokeSender: (overrideId: string) => api<CampSender[]>(`${A}/senders/${encodeURIComponent(overrideId)}`, { method: "DELETE" }),
   // campInvitations.send
-  subjects: () => api<CampSubject[]>(`${A}/subjects`),
-  candidates: (disciplineId: string) => api<CampCandidates>(`${A}/candidates`, { query: { disciplineId } }),
-  preview: (disciplineId: string, studentId: string) => api<CampPreview>(`${A}/preview`, { query: { disciplineId, studentId } }),
-  previewPdf: (disciplineId: string, studentId: string): Promise<DownloadedFile> => apiBlob(`${A}/preview.pdf`, { query: { disciplineId, studentId } }, "camp-invitation-preview.pdf"),
-  send: (disciplineId: string, studentIds: string[]) => api<SendResult>(`${A}/send`, { method: "POST", body: { disciplineId, studentIds } }),
-  invitations: (disciplineId: string) => api<{ discipline: { id: string; subject: string }; invitations: CampInvitationRow[] }>(`${A}/invitations`, { query: { disciplineId } }),
-  invitationsCsv: (disciplineId: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations.csv`, { query: { disciplineId } }, "camp-invitations.csv"),
+  options: () => api<CampOptions>(`${A}/options`),
+  candidates: (f: CandidateFilters) => api<CampCandidates>(`${A}/candidates`, { query: { ...f } }),
+  preview: (campId: string, disciplineId: string, studentId: string) => api<CampPreview>(`${A}/preview`, { query: { campId, disciplineId, studentId } }),
+  previewPdf: (campId: string, disciplineId: string, studentId: string): Promise<DownloadedFile> => apiBlob(`${A}/preview.pdf`, { query: { campId, disciplineId, studentId } }, "camp-invitation-preview.pdf"),
+  send: (campId: string, disciplineId: string, studentIds: string[]) => api<SendResult>(`${A}/send`, { method: "POST", body: { campId, disciplineId, studentIds } }),
+  invitations: (campId: string) => api<{ camp: { id: string; campName: string; year: number }; invitations: CampInvitationRow[] }>(`${A}/invitations`, { query: { campId } }),
+  invitationsCsv: (campId: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations.csv`, { query: { campId } }, "camp-invitations.csv"),
+  setStream: (id: string, stream: string) => api<{ id: string; stream: string | null }>(`${A}/invitations/${encodeURIComponent(id)}`, { method: "PATCH", body: { stream } }),
   invitationPdf: (id: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations/${encodeURIComponent(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
   retry: (id: string) => api<{ retried: number }>(`${A}/invitations/${encodeURIComponent(id)}/retry`, { method: "POST" }),
   resend: (id: string, reason: string) => api<{ resent: boolean }>(`${A}/invitations/${encodeURIComponent(id)}/resend`, { method: "POST", body: { reason } }),

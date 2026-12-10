@@ -58,7 +58,7 @@ export const RESPONSE_LABEL: Readonly<Record<CampResponse, string>> = { PENDING:
 
 export const SKIP_REASON: Readonly<Record<string, string>> = {
   ALREADY_INVITED: "already invited",
-  NOT_SELECTED: "no longer selected",
+  NOT_A_STUDENT: "not a student",
   NO_EMAIL: "no usable e-mail address",
 };
 
@@ -68,7 +68,9 @@ export function answerProblems(a: CampAnswer): string[] {
   if (a.attending) {
     if (!a.arrivalDate || !/^\d{4}-\d{2}-\d{2}$/.test(a.arrivalDate)) out.push("arrivalDate");
     if (!a.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.arrivalTime)) out.push("arrivalTime");
-    if (!(a.contactPhone?.trim() || a.guardianPhone?.trim())) out.push("contactPhone");
+    // The parent's or guardian's name and phone (owner 2026-12-10); the student's own phone is optional.
+    if (!a.guardianName?.trim()) out.push("guardianName");
+    if (!a.guardianPhone?.trim()) out.push("guardianPhone");
   }
   return out;
 }

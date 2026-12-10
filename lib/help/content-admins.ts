@@ -143,8 +143,8 @@ const ADMIN_TOPICS: HelpTopic[] = [
   t("countries", ["/admin/countries"], "Countries", "Correct a country's name or calling code."),
   t("subscribers", ["/admin/subscribers"], "Subscribers", "The news mailing list and the mailings sent to it."),
   t("camp-invitations", ["/admin/camp-invitations"], "Camp Invitations",
-    "Official invitations to the December Olympiad Camp for the selected students of each subject.",
-    ["Send: choose a subject, preview a student's e-mail and letter, tick students and click Send (a student is never invited twice).", "Responses: who will attend, their arrival and contacts; Download CSV.", "Template, Camp details and Access: for those who manage the template."]),
+    "Official invitations to the Olympiad camps: one camp for every subject, each camper with their own subject.",
+    ["Camp details: create the camp (name, dates, venue, arrival date and time, confirmation deadline).", "Send: choose the camp and the subject, filter the students (district, grade, gender, selected on a paper, not yet invited), tick them and click Invite. A student is never invited twice to the same camp.", "Responses: who will attend, their arrival and their parent's or guardian's contacts; type each camper's Stream; Download CSV.", "Template and Access: for those who manage the template."]),
   t("predefined-emails", ["/admin/predefined-emails"], "Predefined e-mails",
     "E-mails written in advance (for example the Competition Q&A), with their documents, sent by the people you choose.",
     [

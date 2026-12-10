@@ -2,26 +2,28 @@
 
 /**
  * Olympiad Camp Invitations (owner 2026-12-06), for staff in the administrators' portal and in the coach portal.
- *  - Send / Responses (campInvitations.send): choose a subject, preview each student's e-mail and letter, send to the
- *    ticked students, follow deliveries and answers, retry failed e-mails, resend with a reason, export the answers.
- *  - Template / Camp details / Access (campInvitations.manage): the official template and letterhead, each subject's
- *    camp, and who may send.
+ *  - Send / Responses (campInvitations.send): choose a camp and the campers' subject, filter every active student and
+ *    tick them (owner 2026-12-10), preview each student's e-mail and letter, send, follow deliveries and answers, set
+ *    each camper's stream, retry failed e-mails, resend with a reason, export the answers.
+ *  - Template / Camp details / Access (campInvitations.manage): the official template and letterhead, the camps (one
+ *    for every subject), and who may send.
  * Nothing is sent without a person pressing Send; the backend checks every permission again.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Eye, FileText, RefreshCw, RotateCcw, Send, Upload, UserPlus, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
-import type { CampCandidate, CampInput, CampSubject, CampTemplate } from "@/lib/api/camp-invitations";
+import type { CampCandidate, CampInput, CampListItem, CampSubjectOption, CampTemplate, CandidateFilters } from "@/lib/api/camp-invitations";
 import { useSession } from "@/lib/auth/session";
 import { roleLabel } from "@/lib/auth/role-rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useAdminUsers } from "@/lib/queries/admin";
+import { useSchoolLocations } from "@/lib/queries/school-directory";
 import { campInvitationsApi } from "@/lib/api/camp-invitations";
 import {
-  useCampCamps, useCampCandidates, useCampInvitations, useCampSenders, useCampSubjects, useCampTemplate, useGrantSender, useResendCampInvitation,
-  useRestoreCampTemplate, useRestoreLetterhead, useRetryCampInvitation, useRevokeSender, useSaveCamp, useSaveCampTemplate, useSendCampInvitations,
-  useUploadLetterhead,
+  useCampCamps, useCampCandidates, useCampInvitations, useCampOptions, useCampSenders, useCampTemplate, useDeleteCamp, useGrantSender,
+  useResendCampInvitation, useRestoreCampTemplate, useRestoreLetterhead, useRetryCampInvitation, useRevokeSender, useSaveCamp, useSaveCampTemplate,
+  useSendCampInvitations, useSetCampStream, useUploadLetterhead,
 } from "@/lib/queries/camp-invitations";
 import {
   DELIVERY_LABEL, RESPONSE_LABEL, SKIP_REASON, TAB_LABEL, campTabs, fromKigaliInput, invitationState, toKigaliInput, type CampTab,
@@ -52,34 +54,41 @@ function PdfBox({ file, label }: { file: DownloadedFile | null; label: string })
   );
 }
 
-function SubjectPicker({ subjects, value, onChange }: { subjects: CampSubject[]; value: string | null; onChange: (id: string) => void }) {
-  return (
-    <FilterPills label="Subject" options={subjects.map((s) => ({ value: s.discipline.id, label: s.discipline.subject }))} value={value ?? ""} onChange={onChange} />
-  );
+/** The camps and subjects for senders; the newest open camp and the first subject are chosen until the person picks. */
+function useCampChoice(enabled: boolean) {
+  const options = useCampOptions(enabled);
+  const [campId, setCampId] = useState<string | null>(null);
+  const [disciplineId, setDisciplineId] = useState<string | null>(null);
+  const camps = options.data?.camps ?? [];
+  const subjects = options.data?.subjects ?? [];
+  const camp = camps.find((c) => c.id === campId) ?? camps.find((c) => c.open) ?? camps[0] ?? null;
+  const subject = subjects.find((s) => s.id === disciplineId) ?? subjects[0] ?? null;
+  return { options, camps, subjects, camp, subject, setCampId, setDisciplineId };
 }
 
-/** The subjects for senders; the first one is chosen until the person picks another. */
-function useSubjectChoice(enabled: boolean) {
-  const subjects = useCampSubjects(enabled);
-  const [picked, setPicked] = useState<string | null>(null);
-  const list = subjects.data ?? [];
-  const current = list.find((s) => s.discipline.id === picked) ?? list[0] ?? null;
-  return { subjects, list, current, setPicked };
+function CampSelect({ camps, value, onChange }: { camps: CampListItem[]; value: string | null; onChange: (id: string) => void }) {
+  return (
+    <label className="block text-sm font-semibold text-gray-700">Camp
+      <select className={field} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+        {camps.map((c) => <option key={c.id} value={c.id}>{c.campName}{c.open ? "" : " (closed)"}</option>)}
+      </select>
+    </label>
+  );
 }
 
 // ── Send ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function PreviewDialog({ disciplineId, student, onClose }: { disciplineId: string; student: CampCandidate; onClose: () => void }) {
+function PreviewDialog({ campId, disciplineId, student, onClose }: { campId: string; disciplineId: string; student: CampCandidate; onClose: () => void }) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof campInvitationsApi.preview>> | null>(null);
   const [pdf, setPdf] = useState<DownloadedFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([campInvitationsApi.preview(disciplineId, student.studentId), campInvitationsApi.previewPdf(disciplineId, student.studentId)])
+    Promise.all([campInvitationsApi.preview(campId, disciplineId, student.studentId), campInvitationsApi.previewPdf(campId, disciplineId, student.studentId)])
       .then(([p, f]) => { if (live) { setPreview(p); setPdf(f); } })
       .catch((e) => live && setError(errorMessage(e)));
     return () => { live = false; };
-  }, [disciplineId, student.studentId]);
+  }, [campId, disciplineId, student.studentId]);
   return (
     <Modal title={`Preview: ${student.name}`} onClose={onClose} wide>
       {error ? <Alert tone="error">{error}</Alert> : !preview ? <LoadingBlock /> : (
@@ -87,7 +96,7 @@ function PreviewDialog({ disciplineId, student, onClose }: { disciplineId: strin
           {preview.warnings.map((w) => <Alert key={w} tone="info">{w}</Alert>)}
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
             <dt className="font-semibold text-gray-600">To</dt><dd>{preview.to.join(", ") || "—"}</dd>
-            <dt className="font-semibold text-gray-600">Coordinator copy</dt><dd>{preview.teacherCopies.map((c) => `${c.name} <${c.email}>`).join(", ") || "None"}</dd>
+            <dt className="font-semibold text-gray-600">Copies</dt><dd>{preview.teacherCopies.map((c) => `${c.name} <${c.email}>`).join(", ") || "None"}</dd>
             <dt className="font-semibold text-gray-600">Subject</dt><dd>{preview.subject}</dd>
           </dl>
           <details className="rounded-lg border border-gray-200 p-3">
@@ -124,92 +133,153 @@ function ReasonDialog({ title, body, confirmLabel, onClose, onConfirm }: { title
   );
 }
 
-function SendTab() {
-  const { list, current, setPicked, subjects } = useSubjectChoice(true);
-  if (subjects.isPending) return <LoadingBlock />;
-  if (subjects.isError) return <ErrorState error={subjects.error} onRetry={() => subjects.refetch()} />;
+function NoCamp({ manage }: { manage: boolean }) {
+  return <Alert tone="info">No camp yet. {manage ? "Create one under Camp details first." : "Someone who manages the template creates it under Camp details."}</Alert>;
+}
+
+function SendTab({ manage }: { manage: boolean }) {
+  const { options, camps, subjects, camp, subject, setCampId, setDisciplineId } = useCampChoice(true);
+  if (options.isPending) return <LoadingBlock />;
+  if (options.isError) return <ErrorState error={options.error} onRetry={() => options.refetch()} />;
+  if (!camp) return <NoCamp manage={manage} />;
   return (
     <div className="space-y-4">
-      <SubjectPicker subjects={list} value={current?.discipline.id ?? null} onChange={setPicked} />
-      {/* Keyed by subject: the ticks and messages start afresh for each subject. */}
-      {current && <SendForSubject key={current.discipline.id} current={current} />}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <CampSelect camps={camps} value={camp.id} onChange={setCampId} />
+        <label className="block text-sm font-semibold text-gray-700">Subject of the campers you tick
+          <select className={field} value={subject?.id ?? ""} onChange={(e) => setDisciplineId(e.target.value)}>
+            {subjects.map((s) => <option key={s.id} value={s.id}>{s.subject}</option>)}
+          </select>
+        </label>
+      </div>
+      {/* Keyed by camp and subject: the ticks and messages start afresh. */}
+      {subject && <SendList key={`${camp.id}:${subject.id}`} camp={camp} subject={subject} />}
     </div>
   );
 }
 
-function SendForSubject({ current }: { current: CampSubject }) {
-  const candidates = useCampCandidates(current.discipline.id);
+const GRADES = ["S1", "S2", "S3", "S4", "S5", "S6"] as const;
+
+function SendList({ camp, subject }: { camp: CampListItem; subject: CampSubjectOption }) {
+  const locations = useSchoolLocations();
+  const [f, setF] = useState<Omit<CandidateFilters, "campId" | "disciplineId">>({ page: 1, limit: 50, invited: "no" });
+  const [search, setSearch] = useState("");
+  // The search box filters after a short pause, not on every key.
+  useEffect(() => { const t = setTimeout(() => setF((p) => ({ ...p, search: search.trim() || undefined, page: 1 })), 350); return () => clearTimeout(t); }, [search]);
+  const candidates = useCampCandidates({ campId: camp.id, disciplineId: subject.id, ...f });
   const send = useSendCampInvitations();
   const retry = useRetryCampInvitation();
   const resend = useResendCampInvitation();
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  // Ticks are kept across pages and filters (by student), until sent.
+  const [ticked, setTicked] = useState<Map<string, CampCandidate>>(() => new Map());
   const [previewOf, setPreviewOf] = useState<CampCandidate | null>(null);
   const [resendOf, setResendOf] = useState<CampCandidate | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
   const data = candidates.data;
-  const sendable = (c: CampCandidate) => !c.invitation && c.hasEmail && !!data?.campReady;
+  const open = camp.open;
+  const sendable = (c: CampCandidate) => !c.invitation && c.hasEmail && open;
   const students = data?.students ?? [];
-  const chosen = students.filter((s) => ticked.has(s.studentId) && sendable(s));
-  const noCoordinator = chosen.filter((s) => !s.coordinators.some((c) => c.hasEmail)).length;
-  const toggle = (id: string) => setTicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const chosen = [...ticked.values()];
+  const noCopy = chosen.filter((s) => !s.coordinators.some((c) => c.hasEmail) && !s.schoolHasEmail).length;
+  const toggle = (c: CampCandidate) => setTicked((p) => { const n = new Map(p); if (n.has(c.studentId)) n.delete(c.studentId); else n.set(c.studentId, c); return n; });
+  const pageSendable = students.filter(sendable);
+  const allOnPage = pageSendable.length > 0 && pageSendable.every((s) => ticked.has(s.studentId));
+  const setFilter = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value || undefined, page: 1 }));
+  const districts = useMemo(() => (locations.data ?? []).flatMap((p) => p.districts.map((d) => d.district)).sort(), [locations.data]);
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
   return (
     <div className="space-y-4">
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
-      {candidates.isPending ? <LoadingBlock /> : candidates.isError ? <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} /> : data && (
+      {!open ? (
+        <Alert tone="info">The confirmation deadline of the {camp.campName} has passed. Update the camp details before sending.</Alert>
+      ) : (
+        <Card className="p-4 text-sm text-gray-700">
+          <span className="font-semibold text-gray-900">{camp.campName}</span> · {camp.campDates} · {camp.venue} · reporting {camp.reportingDate} at {camp.reportingTime} · confirm by {formatDateTime(camp.confirmationDeadline)}
+        </Card>
+      )}
+      <Card className="p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Search
+            <input className={field} placeholder="Name, username or school" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          <label className="text-sm font-semibold text-gray-700">District
+            <select className={field} value={f.district ?? ""} onChange={setFilter("district")}>
+              <option value="">All districts</option>
+              {districts.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-gray-700">Grade
+            <select className={field} value={f.gradeLevel ?? ""} onChange={setFilter("gradeLevel")}>
+              <option value="">All grades</option>
+              {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-gray-700">Gender
+            <select className={field} value={f.gender ?? ""} onChange={setFilter("gender")}>
+              <option value="">All</option><option value="FEMALE">Female</option><option value="MALE">Male</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-gray-700">Selected on a {subject.subject} paper
+            <select className={field} value={f.selected ?? ""} onChange={setFilter("selected")}>
+              <option value="">Any</option><option value="yes">Yes (Selected or Confirmed)</option><option value="no">No</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-gray-700">Invited to this camp
+            <select className={field} value={f.invited ?? ""} onChange={setFilter("invited")}>
+              <option value="">Everyone</option><option value="no">Not yet invited</option><option value="yes">Already invited</option>
+            </select>
+          </label>
+        </div>
+      </Card>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={btnPrimary} disabled={!chosen.length || send.isPending || !open} onClick={() => setConfirm(true)}>
+          <Send className="h-3.5 w-3.5" aria-hidden="true" /> Invite {chosen.length} ticked to {subject.subject}
+        </button>
+        {chosen.length > 0 && <button type="button" className={btnSecondary} onClick={() => setTicked(new Map())}>Clear ticks</button>}
+        <span className="text-xs text-gray-600">{data ? `${data.total} student${data.total === 1 ? "" : "s"} match` : ""}</span>
+      </div>
+      {candidates.isPending ? <LoadingBlock /> : candidates.isError ? <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} /> : (
         <>
-          {!data.camp ? (
-            <Alert tone="info">The camp details of {data.discipline.subject} are not filled in yet. Someone who manages the template fills them in under Camp details.</Alert>
-          ) : !data.campReady ? (
-            <Alert tone="info">The confirmation deadline of the {data.camp.campName} has passed. Update the camp details before sending.</Alert>
-          ) : (
-            <Card className="p-4 text-sm text-gray-700">
-              <span className="font-semibold text-gray-900">{data.camp.campName}</span> · {data.camp.campDates} · {data.camp.venue} · reporting {data.camp.reportingDate} at {data.camp.reportingTime} · confirm by {formatDateTime(data.camp.confirmationDeadline)}
-            </Card>
-          )}
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className={btnPrimary} disabled={!chosen.length || send.isPending} onClick={() => setConfirm(true)}>
-              <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send to {chosen.length} selected
-            </button>
-            <button type="button" className={btnSecondary} disabled={!students.some(sendable)} onClick={() => setTicked(new Set(students.filter(sendable).map((s) => s.studentId)))}>
-              Tick everyone not yet invited
-            </button>
-            <span className="text-xs text-gray-600">{students.length} selected student{students.length === 1 ? "" : "s"} · {students.filter((s) => s.invitation).length} invited</span>
-          </div>
           <TableCard>
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left">
-                <th className={th}><span className="sr-only">Choose</span></th>
-                <th className={th}>Student</th><th className={th}>School</th><th className={th}>Coordinator</th><th className={th}>Invitation</th><th className={th}><span className="sr-only">Actions</span></th>
+                <th className={th}>
+                  <input type="checkbox" aria-label="Tick everyone on this page" disabled={!pageSendable.length} checked={allOnPage}
+                    onChange={() => setTicked((p) => { const n = new Map(p); for (const s of pageSendable) { if (allOnPage) n.delete(s.studentId); else n.set(s.studentId, s); } return n; })} />
+                </th>
+                <th className={th}>Student</th><th className={th}>School</th><th className={th}>Copies to</th><th className={th}>Invitation</th><th className={th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {students.length === 0 ? <TableMessage colSpan={6}>No student is selected for this camp yet (camp status Selected or Confirmed).</TableMessage> : students.map((s) => {
+              {students.length === 0 ? <TableMessage colSpan={6}>No student matches these filters.</TableMessage> : students.map((s) => {
                 const state = invitationState(s.invitation);
                 return (
                   <tr key={s.studentId} className="align-top">
                     <td className={td}>
-                      <input type="checkbox" aria-label={`Choose ${s.name}`} disabled={!sendable(s)} checked={ticked.has(s.studentId) && sendable(s)} onChange={() => toggle(s.studentId)} />
+                      <input type="checkbox" aria-label={`Tick ${s.name}`} disabled={!sendable(s)} checked={ticked.has(s.studentId)} onChange={() => toggle(s)} />
                     </td>
                     <td className={td}>
                       <div className="font-semibold text-gray-900">{s.name}</div>
-                      <div className="text-xs text-gray-500">{s.test} · {s.campStatus === "CONFIRMED" ? "Confirmed" : "Selected"}</div>
+                      <div className="text-xs text-gray-500">{[s.username, s.gradeLevel, s.level, s.gender === "FEMALE" ? "Female" : s.gender === "MALE" ? "Male" : null].filter(Boolean).join(" · ")}</div>
+                      {s.selectedPapers.map((p) => <div key={p.test} className="text-xs text-emerald-700">{p.test}: {p.status === "CONFIRMED" ? "Confirmed" : "Selected"}</div>)}
                       {!s.hasEmail && <div className="text-xs text-red-700">No usable e-mail address</div>}
                     </td>
-                    <td className={td}>{s.schoolName ?? "—"}</td>
+                    <td className={td}>{s.schoolName ?? "—"}{s.district && <div className="text-xs text-gray-500">{s.district}</div>}</td>
                     <td className={td}>
-                      {s.coordinators.length ? s.coordinators.map((c) => <div key={c.name}>{c.name}{!c.hasEmail && <span className="text-xs text-amber-700"> (no e-mail)</span>}</div>)
-                        : <span className="text-xs text-amber-700">No coordinator: student only</span>}
+                      {s.coordinators.map((c) => <div key={c.name}>{c.name}{!c.hasEmail && <span className="text-xs text-amber-700"> (no e-mail)</span>}</div>)}
+                      {s.schoolHasEmail && <div className="text-xs text-gray-600">The school&apos;s e-mail</div>}
+                      {!s.coordinators.some((c) => c.hasEmail) && !s.schoolHasEmail && <span className="text-xs text-amber-700">No copy: student only</span>}
                     </td>
                     <td className={td}>
                       <Badge className={TONE[state.tone]}>{state.label}</Badge>
-                      {s.invitation && <div className="mt-1 text-xs text-gray-500">{s.invitation.referenceNumber} · {formatDateTime(s.invitation.sentAt)}{s.invitation.resendCount ? ` · resent ${s.invitation.resendCount}×` : ""}</div>}
+                      {s.invitation && <div className="mt-1 text-xs text-gray-500">{s.invitation.subject} · {s.invitation.referenceNumber} · {formatDateTime(s.invitation.sentAt)}{s.invitation.resendCount ? ` · resent ${s.invitation.resendCount}×` : ""}</div>}
                     </td>
                     <td className={`${td} whitespace-nowrap`}>
                       <div className="flex flex-wrap justify-end gap-2">
-                        {!s.invitation && <button type="button" className={btnSecondary} onClick={() => setPreviewOf(s)}><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>}
+                        {!s.invitation && s.hasEmail && <button type="button" className={btnSecondary} onClick={() => setPreviewOf(s)}><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>}
                         {s.invitation?.failed && (
                           <button type="button" className={btnSecondary} disabled={retry.isPending} onClick={async () => {
                             try { const r = await retry.mutateAsync(s.invitation!.id); setMsg({ tone: "success", text: `${r.retried} failed e-mail${r.retried === 1 ? "" : "s"} queued again for ${s.name}.` }); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
@@ -226,13 +296,20 @@ function SendForSubject({ current }: { current: CampSubject }) {
               })}
             </tbody>
           </TableCard>
+          {pages > 1 && (
+            <div className="flex items-center justify-end gap-2 text-sm text-gray-700">
+              <button type="button" className={btnSecondary} disabled={(f.page ?? 1) <= 1} onClick={() => setF((p) => ({ ...p, page: (p.page ?? 1) - 1 }))}>Previous</button>
+              <span>Page {f.page ?? 1} of {pages}</span>
+              <button type="button" className={btnSecondary} disabled={(f.page ?? 1) >= pages} onClick={() => setF((p) => ({ ...p, page: (p.page ?? 1) + 1 }))}>Next</button>
+            </div>
+          )}
         </>
       )}
-      {previewOf && <PreviewDialog disciplineId={current.discipline.id} student={previewOf} onClose={() => setPreviewOf(null)} />}
+      {previewOf && <PreviewDialog campId={camp.id} disciplineId={subject.id} student={previewOf} onClose={() => setPreviewOf(null)} />}
       {resendOf?.invitation && (
         <ReasonDialog
           title={`Resend to ${resendOf.name}?`}
-          body="The invitation is sent again with a NEW personal link (the old link stops working), the current camp details and coordinators. The reference number and any answer are kept."
+          body="The invitation is sent again with a NEW personal link (the old link stops working), the current camp details and copies. The reference number, the subject and any answer are kept."
           confirmLabel="Resend"
           onClose={() => setResendOf(null)}
           onConfirm={async (reason) => { await resend.mutateAsync({ id: resendOf.invitation!.id, reason }); setMsg({ tone: "success", text: `Invitation resent to ${resendOf.name}.` }); }}
@@ -240,13 +317,13 @@ function SendForSubject({ current }: { current: CampSubject }) {
       )}
       {confirm && (
         <ConfirmDialog
-          title={`Send ${chosen.length} invitation${chosen.length === 1 ? "" : "s"}?`}
-          body={`Each student receives the ${current.discipline.subject} camp invitation by e-mail${noCoordinator < chosen.length ? ", and their school's Olympiad coordinator a copy" : ""}.${noCoordinator ? ` ${noCoordinator} student${noCoordinator === 1 ? "'s school has" : "s' schools have"} no coordinator with an e-mail address: only the student will receive it.` : ""} A student is never invited twice.`}
+          title={`Invite ${chosen.length} student${chosen.length === 1 ? "" : "s"} to the ${camp.campName}?`}
+          body={`Subject: ${subject.subject}. Each student receives the invitation by e-mail and finds it in their LMS account, with a copy to their school's Olympiad coordinator and the school's e-mail address when known.${noCopy ? ` ${noCopy} student${noCopy === 1 ? "'s school has" : "s' schools have"} neither: only the student will receive it.` : ""} A student is never invited twice to the same camp.`}
           confirmLabel="Send"
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
-            const r = await send.mutateAsync({ disciplineId: current.discipline.id, studentIds: chosen.map((c) => c.studentId) });
-            setTicked(new Set());
+            const r = await send.mutateAsync({ campId: camp.id, disciplineId: subject.id, studentIds: chosen.map((c) => c.studentId) });
+            setTicked(new Map());
             const skipped = r.skipped.length ? ` ${r.skipped.length} skipped (${[...new Set(r.skipped.map((x) => SKIP_REASON[x.reason] ?? x.reason))].join(", ")}).` : "";
             setMsg({ tone: r.sent.length ? "success" : "info", text: `${r.sent.length} invitation${r.sent.length === 1 ? "" : "s"} queued for sending.${skipped}` });
           }}
@@ -258,37 +335,58 @@ function SendForSubject({ current }: { current: CampSubject }) {
 
 // ── Responses ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-function ResponsesTab() {
-  const { list, current, setPicked, subjects } = useSubjectChoice(true);
-  const invitations = useCampInvitations(current?.discipline.id ?? null);
+function StreamCell({ id, stream }: { id: string; stream: string | null }) {
+  const save = useSetCampStream();
+  const [v, setV] = useState(stream ?? "");
   const [error, setError] = useState<string | null>(null);
-  if (subjects.isPending) return <LoadingBlock />;
-  if (subjects.isError) return <ErrorState error={subjects.error} onRetry={() => subjects.refetch()} />;
+  const changed = v.trim() !== (stream ?? "");
+  return (
+    <form className="flex items-center gap-1" onSubmit={async (e) => {
+      e.preventDefault();
+      setError(null);
+      try { await save.mutateAsync({ id, stream: v.trim() }); } catch (err) { setError(errorMessage(err)); }
+    }}>
+      <input aria-label="Stream" className="w-24 rounded-md border border-gray-300 px-2 py-1 text-sm" value={v} maxLength={60} onChange={(e) => setV(e.target.value)} />
+      {changed && <button type="submit" className={btnSecondary} disabled={save.isPending}>Save</button>}
+      {error && <span className="text-xs text-red-700">{error}</span>}
+    </form>
+  );
+}
+
+function ResponsesTab({ manage }: { manage: boolean }) {
+  const { options, camps, camp, setCampId } = useCampChoice(true);
+  const invitations = useCampInvitations(camp?.id ?? null);
+  const [error, setError] = useState<string | null>(null);
+  if (options.isPending) return <LoadingBlock />;
+  if (options.isError) return <ErrorState error={options.error} onRetry={() => options.refetch()} />;
+  if (!camp) return <NoCamp manage={manage} />;
   const rows = invitations.data?.invitations ?? [];
   const count = (r: string) => rows.filter((i) => i.response === r).length;
   return (
     <div className="space-y-4">
-      <SubjectPicker subjects={list} value={current?.discipline.id ?? null} onChange={setPicked} />
+      <div className="max-w-md"><CampSelect camps={camps} value={camp.id} onChange={setCampId} /></div>
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700">
         <span>{rows.length} invited · {count("ATTENDING")} will attend · {count("DECLINED")} declined · {count("PENDING")} no answer yet</span>
         <span className="flex-1" />
-        <button type="button" className={btnSecondary} disabled={!rows.length || !current} onClick={async () => {
-          try { saveFile(await campInvitationsApi.invitationsCsv(current!.discipline.id)); } catch (e) { setError(errorMessage(e)); }
+        <button type="button" className={btnSecondary} disabled={!rows.length} onClick={async () => {
+          try { saveFile(await campInvitationsApi.invitationsCsv(camp.id)); } catch (e) { setError(errorMessage(e)); }
         }}><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download CSV</button>
       </div>
       {invitations.isPending ? <LoadingBlock /> : invitations.isError ? <ErrorState error={invitations.error} onRetry={() => invitations.refetch()} /> : (
         <TableCard>
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50/60 text-left">
-              <th className={th}>Reference</th><th className={th}>Student</th><th className={th}>Answer</th><th className={th}>Arrival</th><th className={th}>Contacts</th><th className={th}>E-mails</th>
+              <th className={th}>Reference</th><th className={th}>Student</th><th className={th}>Subject</th><th className={th}>Stream</th><th className={th}>Answer</th><th className={th}>Arrival</th><th className={th}>Parent or guardian</th><th className={th}>E-mails</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {rows.length === 0 ? <TableMessage colSpan={6}>No invitation has been sent for this subject yet.</TableMessage> : rows.map((i) => (
+            {rows.length === 0 ? <TableMessage colSpan={8}>Nobody has been invited to this camp yet.</TableMessage> : rows.map((i) => (
               <tr key={i.id} className="align-top">
                 <td className={`${td} whitespace-nowrap`}>{i.referenceNumber}<div className="text-xs text-gray-500">{formatDateTime(i.sentAt)}{i.sentBy ? ` · ${i.sentBy}` : ""}</div></td>
-                <td className={td}><div className="font-semibold text-gray-900">{i.studentName}</div><div className="text-xs text-gray-500">{i.schoolName ?? "—"}</div></td>
+                <td className={td}><div className="font-semibold text-gray-900">{i.studentName}</div><div className="text-xs text-gray-500">{[i.schoolName, i.district].filter(Boolean).join(", ") || "—"}</div></td>
+                <td className={td}>{i.subject}</td>
+                <td className={td}><StreamCell key={`${i.id}:${i.stream ?? ""}`} id={i.id} stream={i.stream} /></td>
                 <td className={td}>
                   <Badge className={TONE[i.response === "ATTENDING" ? "green" : i.response === "DECLINED" ? "amber" : "gray"]}>{RESPONSE_LABEL[i.response]}</Badge>
                   {i.respondedAt && <div className="mt-1 text-xs text-gray-500">{formatDateTime(i.respondedAt)}{i.responseCount > 1 ? ` · changed ${i.responseCount - 1}×` : ""}</div>}
@@ -296,13 +394,12 @@ function ResponsesTab() {
                 </td>
                 <td className={td}>{i.arrivalDate ? `${i.arrivalDate} at ${i.arrivalTime}` : "—"}</td>
                 <td className={td}>
-                  {i.contactPhone && <div>{i.contactPhone}</div>}
-                  {(i.guardianName || i.guardianPhone) && <div className="text-xs text-gray-600">Guardian: {[i.guardianName, i.guardianPhone].filter(Boolean).join(", ")}</div>}
-                  {!i.contactPhone && !i.guardianName && !i.guardianPhone && "—"}
+                  {(i.guardianName || i.guardianPhone) ? <div>{[i.guardianName, i.guardianPhone].filter(Boolean).join(", ")}</div> : "—"}
+                  {i.contactPhone && <div className="text-xs text-gray-600">Student: {i.contactPhone}</div>}
                 </td>
                 <td className={td}>
                   <div className="text-xs">Student: {DELIVERY_LABEL[i.studentDelivery]}</div>
-                  {i.teacherDeliveries.map((d, n) => <div key={n} className="text-xs text-gray-600">Coordinator copy: {DELIVERY_LABEL[d]}</div>)}
+                  {i.teacherDeliveries.map((d, n) => <div key={n} className="text-xs text-gray-600">Copy: {DELIVERY_LABEL[d]}</div>)}
                 </td>
               </tr>
             ))}
@@ -368,13 +465,14 @@ function TemplateTab() {
 }
 
 function TemplateEditor({ t, msg, setMsg }: { t: CampTemplate; msg: Msg; setMsg: (m: Msg) => void }) {
-  const camps = useCampCamps(true);
+  const options = useCampOptions(true);
   const save = useSaveCampTemplate();
   const restore = useRestoreCampTemplate();
   const [subject, setSubject] = useState(t.subject);
   const [body, setBody] = useState(t.body);
   const [sample, setSample] = useState<DownloadedFile | null>(null);
   const [sampleSubject, setSampleSubject] = useState<string>("");
+  const [sampleCamp, setSampleCamp] = useState<string>("");
   const [confirmRestore, setConfirmRestore] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const changed = subject !== t.subject || body !== t.body;
@@ -386,7 +484,8 @@ function TemplateEditor({ t, msg, setMsg }: { t: CampTemplate; msg: Msg; setMsg:
     setBody(body.slice(0, a) + token + body.slice(b));
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + token.length, a + token.length); });
   };
-  const subjects = camps.data ?? [];
+  const subjects = options.data?.subjects ?? [];
+  const campList = options.data?.camps ?? [];
   return (
     <div className="space-y-4">
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
@@ -420,13 +519,18 @@ function TemplateEditor({ t, msg, setMsg }: { t: CampTemplate; msg: Msg; setMsg:
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          {campList.length > 0 && (
+            <select aria-label="Sample camp" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" value={sampleCamp} onChange={(e) => setSampleCamp(e.target.value)}>
+              {campList.map((c) => <option key={c.id} value={c.id}>{c.campName}</option>)}
+            </select>
+          )}
           {subjects.length > 0 && (
             <select aria-label="Sample subject" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" value={sampleSubject} onChange={(e) => setSampleSubject(e.target.value)}>
-              {subjects.map((s) => <option key={s.discipline.id} value={s.discipline.id}>{s.discipline.subject}</option>)}
+              {subjects.map((s) => <option key={s.id} value={s.id}>{s.subject}</option>)}
             </select>
           )}
           <button type="button" className={btnSecondary} onClick={async () => {
-            try { setSample(await campInvitationsApi.templatePreview({ disciplineId: sampleSubject || subjects[0]?.discipline.id, subject, body })); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
+            try { setSample(await campInvitationsApi.templatePreview({ campId: sampleCamp || campList[0]?.id, disciplineId: sampleSubject || subjects[0]?.id, subject, body })); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
           }}><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview with the letterhead</button>
           <button type="button" className={btnSecondary} disabled={!changed} onClick={() => { setSubject(t.subject); setBody(t.body); }}>Discard</button>
           <button type="button" className={btnPrimary} disabled={!changed || save.isPending} onClick={async () => {
@@ -447,52 +551,72 @@ function TemplateEditor({ t, msg, setMsg }: { t: CampTemplate; msg: Msg; setMsg:
 
 // ── Camp details (manage) ───────────────────────────────────────────────────────────────────────────────────────
 
-function CampForm({ s }: { s: CampSubject }) {
+function CampForm({ c, onDone }: { c: CampListItem | null; onDone: (text: string) => void }) {
   const save = useSaveCamp();
-  const c = s.camp;
+  const remove = useDeleteCamp();
+  const year = new Date().getFullYear();
   const [v, setV] = useState({
-    year: String(c?.year ?? new Date().getFullYear()), campName: c?.campName ?? `${s.discipline.subject} Olympiad Camp ${new Date().getFullYear()}`,
+    year: String(c?.year ?? year), campName: c?.campName ?? `Olympiad December Camp ${year}`,
     campDates: c?.campDates ?? "", venue: c?.venue ?? "", reportingDate: c?.reportingDate ?? "", reportingTime: c?.reportingTime ?? "",
     confirmationDeadline: toKigaliInput(c?.confirmationDeadline), referencePrefix: c?.referencePrefix ?? "ROF/CAMP",
   });
-  const [msg, setMsg] = useState<Msg>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
   const deadline = fromKigaliInput(v.confirmationDeadline);
   const complete = Object.values(v).every((x) => x.trim()) && !!deadline;
   return (
     <Card className="p-4 sm:p-6">
-      <h2 className="text-base font-bold text-gray-900">{s.discipline.subject}</h2>
-      <p className="mt-1 text-xs text-gray-600">{c ? `Last changed ${formatDateTime(c.updatedAt)}.` : "Not filled in yet: invitations for this subject cannot be sent."}</p>
-      {msg && <div className="mt-3"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-gray-900">{c ? c.campName : "New camp"}</h2>
+          <p className="mt-1 text-xs text-gray-600">
+            {c ? `${c.invited} invited · ${c.attending} will attend · ${c.declined} declined · ${c.open ? "open" : "closed"} · last changed ${formatDateTime(c.updatedAt)}` : "One camp for every subject: each invited camper has their own subject."}
+          </p>
+        </div>
+        {c && c.invited === 0 && <button type="button" className={btnSecondary} onClick={() => setConfirmDelete(true)}><X className="h-3.5 w-3.5" aria-hidden="true" /> Delete</button>}
+      </div>
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold text-gray-700">Camp name<input className={field} value={v.campName} onChange={set("campName")} maxLength={200} /></label>
         <label className="text-sm font-semibold text-gray-700">Year<input className={field} inputMode="numeric" value={v.year} onChange={set("year")} maxLength={4} /></label>
-        <label className="text-sm font-semibold text-gray-700">Camp dates<input className={field} placeholder="8–20 December 2026" value={v.campDates} onChange={set("campDates")} maxLength={200} /></label>
-        <label className="text-sm font-semibold text-gray-700">Venue<input className={field} value={v.venue} onChange={set("venue")} maxLength={300} /></label>
-        <label className="text-sm font-semibold text-gray-700">Reporting date<input className={field} placeholder="Monday, 7 December 2026" value={v.reportingDate} onChange={set("reportingDate")} maxLength={100} /></label>
-        <label className="text-sm font-semibold text-gray-700">Reporting time<input className={field} placeholder="14:00" value={v.reportingTime} onChange={set("reportingTime")} maxLength={50} /></label>
+        <label className="text-sm font-semibold text-gray-700">Camp dates (the letter&apos;s {"{{camp_dates}}"})<input className={field} placeholder="20/12/2026 to 27/12/2026" value={v.campDates} onChange={set("campDates")} maxLength={200} /></label>
+        <label className="text-sm font-semibold text-gray-700">Venue<input className={field} placeholder="EXCELLA SCHOOL, Kigali" value={v.venue} onChange={set("venue")} maxLength={300} /></label>
+        <label className="text-sm font-semibold text-gray-700">Arrival (reporting) date<input className={field} placeholder="20/12/2026" value={v.reportingDate} onChange={set("reportingDate")} maxLength={100} /></label>
+        <label className="text-sm font-semibold text-gray-700">Arrival (reporting) time<input className={field} placeholder="11:00 AM" value={v.reportingTime} onChange={set("reportingTime")} maxLength={50} /></label>
         <label className="text-sm font-semibold text-gray-700">Confirmation deadline (Kigali time)<input className={field} type="datetime-local" value={v.confirmationDeadline} onChange={set("confirmationDeadline")} /></label>
         <label className="text-sm font-semibold text-gray-700">Reference prefix<input className={field} value={v.referencePrefix} onChange={set("referencePrefix")} maxLength={40} /></label>
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end gap-2">
         <button type="button" className={btnPrimary} disabled={!complete || save.isPending} onClick={async () => {
-          setMsg(null);
+          setError(null);
           const input: CampInput = { ...v, year: Number(v.year), confirmationDeadline: deadline! };
-          try { await save.mutateAsync({ disciplineId: s.discipline.id, input }); setMsg({ tone: "success", text: "Camp details saved." }); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
-        }}>{save.isPending && <Spinner className="h-3.5 w-3.5 !text-white" />}Save</button>
+          try { await save.mutateAsync({ campId: c?.id, input }); onDone(c ? "Camp details saved." : `${input.campName} created.`); } catch (e) { setError(errorMessage(e)); }
+        }}>{save.isPending && <Spinner className="h-3.5 w-3.5 !text-white" />}{c ? "Save" : "Create camp"}</button>
       </div>
+      {confirmDelete && c && (
+        <ConfirmDialog title={`Delete the ${c.campName}?`} body="Nobody was invited to this camp. It is removed from the list." confirmLabel="Delete" tone="danger"
+          onClose={() => setConfirmDelete(false)} onConfirm={async () => { await remove.mutateAsync(c.id); onDone(`${c.campName} deleted.`); }} />
+      )}
     </Card>
   );
 }
 
 function CampsTab() {
   const camps = useCampCamps(true);
+  const [adding, setAdding] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
   if (camps.isPending) return <LoadingBlock />;
   if (camps.isError) return <ErrorState error={camps.error} onRetry={() => camps.refetch()} />;
+  const done = (text: string) => { setAdding(false); setMsg({ tone: "success", text }); };
   return (
     <div className="space-y-4">
-      <Alert tone="info">What the letters say about each subject&apos;s camp. Answers close at the confirmation deadline. Changes apply to invitations sent (or resent) afterwards.</Alert>
-      {camps.data.map((s) => <CampForm key={s.discipline.id} s={s} />)}
+      <Alert tone="info">What the letters say about each camp. Answers close at the confirmation deadline. Changes apply to invitations sent (or resent) afterwards; letters already sent keep their text.</Alert>
+      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+      {adding ? <CampForm c={null} onDone={done} /> : (
+        <button type="button" className={btnPrimary} onClick={() => { setAdding(true); setMsg(null); }}><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> New camp</button>
+      )}
+      {camps.data.map((c) => <CampForm key={`${c.id}:${c.updatedAt}`} c={c} onDone={done} />)}
     </div>
   );
 }
@@ -581,14 +705,14 @@ export default function CampInvitationsPage() {
   const [tab, setTab] = useState<CampTab | null>(null);
   const current = tabs.includes(tab as CampTab) ? (tab as CampTab) : tabs[0];
   return (
-    <AdminPage title="Camp Invitations" description="Official invitations to the December Olympiad Camp for the selected students of each subject, sent through their school's Olympiad coordinator.">
+    <AdminPage title="Camp Invitations" description="Official invitations to the Olympiad camps: choose a camp, tick the students and their subject, and send. Each student is notified by e-mail and in their account; their school receives a copy.">
       {permissionsStatus === "loading" || !detection ? <LoadingBlock /> : !current ? (
         <Alert tone="info">You don&apos;t have access to camp invitations. Ask a Super Administrator if you need it.</Alert>
       ) : (
         <>
           {tabs.length > 1 && <div className="mb-4"><FilterPills label="Section" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={current} onChange={setTab} /></div>}
-          {current === "send" && <SendTab />}
-          {current === "responses" && <ResponsesTab />}
+          {current === "send" && <SendTab manage={tabs.includes("camps")} />}
+          {current === "responses" && <ResponsesTab manage={tabs.includes("camps")} />}
           {current === "template" && <TemplateTab />}
           {current === "camps" && <CampsTab />}
           {current === "access" && <AccessTab />}
