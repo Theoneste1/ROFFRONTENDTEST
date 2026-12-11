@@ -185,11 +185,16 @@ export interface NotifyResult {
   noticeId: string; students: number; schools: number; schoolsWithoutAddress: string[]; users: number; emails: number; lettersAttached: boolean;
   /** The answer to an earlier submission with the same key: nothing was sent again. */
   repeated?: boolean;
+  /** Recipients still being queued in the background (0 when everything is queued). */
+  pending?: number;
 }
 export interface CampNoticeRow {
   id: string;
-  campId: string | null;
+  /** Every camp the notice covers (a notice across camps is in each camp's history). */
+  campIds: string[];
   createdAt: string;
+  /** Every recipient's e-mails are queued (they are queued one recipient at a time, in the background for large notices). */
+  queued?: boolean;
   createdBy: string | null;
   students: number;
   message: string | null;

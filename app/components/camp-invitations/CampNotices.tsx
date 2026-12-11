@@ -34,7 +34,8 @@ export function noticeSummary(r: NotifyResult): string {
   const to = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "nobody";
   const missing = r.schoolsWithoutAddress.length ? ` No e-mail address is known for ${r.schoolsWithoutAddress.join(", ")}: add one under Review & publish or type it as an e-mail address.` : "";
   if (r.repeated) return `This notice was already sent (${plural(r.students, "student")} shared with ${to}); nothing was sent again.`;
-  return `${plural(r.students, "student")} shared with ${to}${r.lettersAttached ? ", letters attached" : ""}.${missing}`;
+  const background = r.pending ? ` The e-mails of ${plural(r.pending, "recipient")} are being prepared in the background; follow them under Notices.` : "";
+  return `${plural(r.students, "student")} shared with ${to}${r.lettersAttached ? ", letters attached" : ""}.${missing}${background}`;
 }
 
 /** Choose who to tell about the chosen sent invitations (or every sent invitation of a camp). */
@@ -153,7 +154,7 @@ export function NoticesTab({ camps }: { camps: CampListItem[] }) {
   const withdraw = useWithdrawCampNotice();
   const [withdrawing, setWithdrawing] = useState<{ id: string; label: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const campName = (id: string | null) => (id ? camps.find((c) => c.id === id)?.campName ?? "A camp" : "Several camps");
+  const campNames = (ids: string[]) => ids.map((id) => camps.find((c) => c.id === id)?.campName ?? "A camp").join(", ") || "—";
   return (
     <div className="space-y-4">
       <Alert tone="info">To send a notice, tick students under Invitations (or choose a camp there) and press Notify. Each school only ever receives its own students.</Alert>
@@ -169,7 +170,7 @@ export function NoticesTab({ camps }: { camps: CampListItem[] }) {
       ) : notices.data.map((n) => (
         <div key={n.id} data-testid="camp-notice"><Card className="space-y-3 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-base font-bold text-gray-900">{plural(n.students, "student")} · {campName(n.campId)}</h3>
+            <h3 className="text-base font-bold text-gray-900">{plural(n.students, "student")} · {campNames(n.campIds)}{n.queued === false && <span className="ml-2 text-xs font-normal text-blue-700">(e-mails being prepared)</span>}</h3>
             <span className="text-xs text-gray-600">{formatDateTime(n.createdAt)}{n.createdBy ? ` · by ${n.createdBy}` : ""}</span>
           </div>
           {n.message && <p className="whitespace-pre-line text-sm text-gray-700">“{n.message}”</p>}
