@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "@/app/components/ui/Image";
+import { ChevronDown } from "lucide-react";
+import FaqControls from "./FaqControls";
 import type { ReactNode } from "react";
 import { FAQ_PATH, ROC_FAQ, ROC_FAQ_INTRO, ROC_FAQ_TITLE, ROC_ROUNDS, type FaqBlock, type FaqInline } from "@/lib/site/roc-faq";
 
@@ -47,7 +49,7 @@ function Block({ block }: { block: FaqBlock }): ReactNode {
             <tbody>
               {block.rows.map((row) => (
                 <tr key={row.join("|")}>
-                  {row.map((cell, i) => <td key={i} className={`border-b border-slate-100 px-3 py-2 align-top ${i === 0 ? "whitespace-nowrap font-semibold text-slate-900" : ""}`}>{cell}</td>)}
+                  {row.map((cell, i) => <td key={i} className={`border-b border-slate-100 px-3 py-2 align-top ${i === 0 ? "whitespace-nowrap font-semibold text-slate-900" : cell.length <= 12 ? "whitespace-nowrap" : ""}`}>{cell}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -116,28 +118,30 @@ export default function RocFaqPage() {
         ))}
       </ol>
 
-      <nav className="mt-6 border-y border-slate-200 py-4" aria-label="Questions">
-        <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Questions</h2>
-        <ol className="mt-2 list-decimal gap-x-8 pl-5 text-sm sm:columns-2">
-          {ROC_FAQ.map((f) => (
-            <li key={f.id} className="break-inside-avoid py-0.5">
-              <a href={`#${f.id}`} className="text-slate-700 hover:text-brand hover:underline">{f.short}</a>
-            </li>
+      {/* The questions (owner 2026-12-11): click a question to read its answer. Native <details>, so it works without JavaScript. */}
+      <section className="mt-6" aria-labelledby="roc-faq-questions">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="roc-faq-questions" className="text-lg font-extrabold tracking-tight text-slate-900">Questions</h2>
+            <p className="text-xs text-slate-500">Click a question to see its answer.</p>
+          </div>
+          <FaqControls />
+        </div>
+        <div className="mt-3 space-y-2">
+          {ROC_FAQ.map((f, i) => (
+            <details key={f.id} id={f.id} data-faq-item className="group scroll-mt-20 rounded-xl bg-white ring-1 ring-slate-200 transition-shadow open:shadow-sm open:ring-brand/30">
+              <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:px-4 [&::-webkit-details-marker]:hidden">
+                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-extrabold text-brand tabular-nums group-open:bg-brand group-open:text-white" aria-hidden="true">{i + 1}</span>
+                <span className="min-w-0 flex-1 text-balance text-[15px] font-normal leading-snug text-slate-800 group-open:font-bold group-open:text-slate-900"><span className="sr-only">{i + 1}. </span>{f.question}</span>
+                <ChevronDown className="h-5 w-5 flex-shrink-0 text-slate-400 transition-transform group-open:rotate-180 group-open:text-brand motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <div className="space-y-2.5 px-3 pb-4 pl-[3.25rem] sm:px-4 sm:pl-[3.5rem]">
+                {f.blocks.map((b, j) => <Block key={j} block={b} />)}
+              </div>
+            </details>
           ))}
-        </ol>
-      </nav>
-
-      <div className="divide-y divide-slate-200">
-        {ROC_FAQ.map((f, i) => (
-          <section key={f.id} id={f.id} className="grid scroll-mt-20 grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand/10 text-xs font-extrabold text-brand tabular-nums" aria-hidden="true">{i + 1}</span>
-            <div className="space-y-2.5">
-              <h2 className="text-balance pt-0.5 text-[15px] font-bold leading-snug text-slate-900"><span className="sr-only">{i + 1}. </span>{f.question}</h2>
-              {f.blocks.map((b, j) => <Block key={j} block={b} />)}
-            </div>
-          </section>
-        ))}
-      </div>
+        </div>
+      </section>
 
       <p className="mt-5 border-t border-slate-200 pt-4 text-xs font-bold uppercase tracking-wider text-slate-900">Rwanda Olympiad Foundation</p>
     </article>
