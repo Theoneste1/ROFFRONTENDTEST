@@ -798,7 +798,7 @@ function TemplateEditor({ t, options, msg, setMsg }: { t: CampTemplate; options:
             <h2 className="text-base font-bold text-gray-900">The letter&apos;s text and the e-mail subject</h2>
             <p className="mt-1 text-xs text-gray-600">
               {t.isDefault ? "The default ROF text." : `Last edited${t.updatedBy ? ` by ${t.updatedBy}` : ""}${t.updatedAt ? `, ${formatDateTime(t.updatedAt)}` : ""}.`}
-              {" "}The letter&apos;s design adds the logo, the title, the student&apos;s name, the camp details, the attendance box, the signature and the footer around this text. Formatting: a blank line between paragraphs, “- ” for a bullet, **bold**.
+              {" "}The letter&apos;s design adds the header, the date, the student&apos;s name and school, the subject line, the confirmation link, the signature and the footer around this text. Formatting: a blank line between paragraphs, “- ” for a bullet, **bold** (the camp&apos;s name shows in blue), *italic*, and <code>{"{{camp_details}}"}</code> on a line of its own where the Camp Details and What to Bring lists go.
             </p>
           </div>
           <button type="button" className={btnSecondary} disabled={t.isDefault || restore.isPending} onClick={() => setConfirmRestore(true)}><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restore default</button>
