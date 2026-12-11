@@ -28,6 +28,7 @@ const RESOURCES = [
   { href: "/login?next=%2Fstudent%2Fcourses", label: "Courses and resources" },
   { href: "/login?next=%2Fstudent%2Fassignments", label: "Assignments" },
   { href: "/login?next=%2Fstudent%2Fleaderboard", label: "Leaderboard" },
+  { href: "/competitions/faq", label: "ROC 2027 Q&A" },
   { href: "/support", label: "Help and support" },
 ];
 
@@ -110,6 +111,7 @@ export default function HomeFooter() {
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-[0.8125rem] text-blue-100/70 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} {SITE.organisation}. All rights reserved.</p>
           <p className="flex gap-5">
+            <Link href="/competitions/faq" className="hover:text-amber-300" data-testid="footer-faq-link">ROC 2027 Q&amp;A</Link>
             <Link href="/support" className="hover:text-amber-300">Help and support</Link>
             <a href="#contact" className="hover:text-amber-300">Contact</a>
           </p>
