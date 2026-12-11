@@ -62,3 +62,12 @@ test("the page is public: in the sitemap, outside the signed-in areas, linked fr
   for (const photo of ["public/home/roc-exam-hall.jpg", "public/home/roc-classroom.jpg"]) assert.ok(existsSync(root(photo)), `${photo} is missing`);
   assert.match(shell, /"\/competitions\/faq": \{ src: "\/home\/roc-classroom\.jpg"/);
 });
+
+test("the questions open on click (owner 2026-12-11): one <details> per question, bold only when open, and a show-all control", () => {
+  const page = readFileSync(root("app/(auth)/competitions/faq/page.tsx"), "utf8");
+  assert.match(page, /<details key=\{f\.id\} id=\{f\.id\} data-faq-item/);
+  assert.match(page, /font-normal[^"]*group-open:font-bold/);
+  const controls = readFileSync(root("app/(auth)/competitions/faq/FaqControls.tsx"), "utf8");
+  assert.match(controls, /Show all answers/);
+  assert.match(controls, /window\.location\.hash/);
+});
