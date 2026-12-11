@@ -34,6 +34,13 @@ const WELCOME: Record<string, Welcome> = {
   "/competitions/check": { title: "ROF Competitions", text: "Check whether your school is already registered for the competitions." },
   "/competitions/faq": { title: "ROC 2027 Q&A", text: "Answers to the questions schools, teachers, students and parents ask most about the Rwanda Olympiad Competition 2027." },
 };
+/** The brand panel's photograph: a ROC classroom on the ROC 2027 Q&A (owner 2026-12-11), otherwise students solving. */
+const PANEL_PHOTO: Record<string, { src: string; overlay: string }> = {
+  // A lighter overlay: the photograph is part of the page there, not a texture.
+  "/competitions/faq": { src: "/home/roc-classroom.jpg", overlay: "from-brand-deep/[0.55] via-brand/[0.72] to-brand-deep/[0.95]" },
+};
+const DEFAULT_PANEL_PHOTO = { src: "/home/students-solving.jpg", overlay: "from-brand/90 via-brand/[0.93] to-brand-deep/[0.97]" };
+
 const DEFAULT_WELCOME: Welcome = { title: "Rwanda Olympiad Foundation", text: "The learning platform for Rwanda's young problem-solvers." };
 
 /**
@@ -73,6 +80,7 @@ function BrandMark({ size }: { size: "panel" | "bar" }) {
 export default function AuthShell({ children }: { children: ReactNode }) {
   const path = usePathname()?.replace(/\/$/, "") || "/";
   const welcome = WELCOME[path] ?? DEFAULT_WELCOME;
+  const panelPhoto = PANEL_PHOTO[path] ?? DEFAULT_PANEL_PHOTO;
   // The camp invitation page (owner 2026-12-06) shows the official letter: the wider card too.
   const wide = WIDE.has(path) || path === "/camp/confirm";
   return (
@@ -81,7 +89,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
       <aside className="relative hidden overflow-hidden bg-brand lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start" data-testid="auth-brand-panel">
         {/* A ROF photograph as a subtle texture behind the text: full-bleed, under a strong overlay in the logo's colour. */}
         <Image
-          src="/home/students-solving.jpg"
+          src={panelPhoto.src}
           alt=""
           width={1280}
           height={1600}
@@ -89,7 +97,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
           priority
           className="absolute inset-0 h-full w-full object-cover object-[55%_45%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand/90 via-brand/[0.93] to-brand-deep/[0.97]" aria-hidden="true" />
+        <div className={`absolute inset-0 bg-gradient-to-b ${panelPhoto.overlay}`} aria-hidden="true" />
         <div className="relative flex h-full flex-col px-12 py-10 xl:px-16 xl:py-12">
           <BrandMark size="panel" />
           <div className="mt-auto max-w-md">
