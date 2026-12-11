@@ -9,10 +9,11 @@
  */
 import { useState } from "react";
 import { Send, X } from "lucide-react";
-import { errorMessage } from "@/lib/api/errors";
+import { ApiError, errorMessage } from "@/lib/api/errors";
 import type { CampListItem, NoticeRecipientUser, NotifyResult } from "@/lib/api/camp-invitations";
 import { roleLabel } from "@/lib/auth/role-rules";
 import { DELIVERY_LABEL, MAX_ATTACHED_LETTERS, parseRecipients } from "@/lib/camp-invitations/rules";
+import { newRequestKey } from "@/lib/camp-invitations/request-key";
 import { formatDateTime } from "@/lib/format";
 import { useCampNotices, useNoticeRecipientUsers, useNotifyCamp, useWithdrawCampNotice } from "@/lib/queries/camp-invitations";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -32,6 +33,7 @@ export function noticeSummary(r: NotifyResult): string {
   ].filter(Boolean);
   const to = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "nobody";
   const missing = r.schoolsWithoutAddress.length ? ` No e-mail address is known for ${r.schoolsWithoutAddress.join(", ")}: add one under Review & publish or type it as an e-mail address.` : "";
+  if (r.repeated) return `This notice was already sent (${plural(r.students, "student")} shared with ${to}); nothing was sent again.`;
   return `${plural(r.students, "student")} shared with ${to}${r.lettersAttached ? ", letters attached" : ""}.${missing}`;
 }
 
@@ -47,7 +49,15 @@ export function NotifyDialog({ invitationIds, camp, count, onClose, onDone }: {
   const [emailsText, setEmailsText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // One key per notice (owner 2026-12-11): a double-click or a retried request with it never sends twice.
+  const [requestKey, setRequestKey] = useState(newRequestKey);
+  // An identical notice went out minutes ago: the backend asks for a confirmation before sending it again.
+  const [identical, setIdentical] = useState<{ sentAt: string | null } | null>(null);
   const emails = parseRecipients(emailsText);
+  const contentKey = JSON.stringify([schools, people.map((p) => p.id), emailsText, message]);
+  const [askedFor, setAskedFor] = useState(contentKey);
+  if (identical && askedFor !== contentKey) { setIdentical(null); setAskedFor(contentKey); }
+  if (!identical && askedFor !== contentKey) setAskedFor(contentKey);
   const nothing = !schools && !people.length && !emails.emails.length;
   const what = invitationIds ? plural(count, "ticked student") : `every student sent an invitation for ${camp?.campName ?? "this camp"}`;
   return (
@@ -60,7 +70,7 @@ export function NotifyDialog({ invitationIds, camp, count, onClose, onDone }: {
           <input type="checkbox" className="mt-1 accent-brand" checked={schools} onChange={(e) => setSchools(e.target.checked)} />
           <span>
             <span className="font-semibold text-gray-900">Their schools</span>
-            <span className="block text-gray-600">Each school receives only its own students, with the school letter (thanks for supporting the students, and the list of who is invited to which camp). It goes to the school&apos;s Olympiad coordinator and the school&apos;s e-mail address.</span>
+            <span className="block text-gray-600">Each school receives only its own students: the school letter (thanks for supporting the students, and who is invited to which camp) and every one of its students&apos; invitation letters, so a school without an LMS account has them all. Above {MAX_ATTACHED_LETTERS} students, the letters come in several numbered e-mails. It goes to the school&apos;s Olympiad coordinator, the school&apos;s e-mail address and the addresses chosen when publishing.</span>
           </span>
         </label>
         <div>
@@ -95,7 +105,7 @@ export function NotifyDialog({ invitationIds, camp, count, onClose, onDone }: {
         <label className={`block ${label}`}>Other e-mail addresses
           <textarea className={`${field} font-mono text-xs`} rows={2} value={emailsText} onChange={(e) => setEmailsText(e.target.value)} placeholder="One or more addresses, separated by commas or new lines" />
           <span className="mt-1 block text-xs font-normal text-gray-500">
-            They receive one e-mail listing the students{count <= MAX_ATTACHED_LETTERS ? " with their letters attached" : ` (more than ${MAX_ATTACHED_LETTERS} students: the letters are not attached)`}; no access to the LMS.
+            They receive the list of students with their letters attached{count > MAX_ATTACHED_LETTERS ? ` (over several e-mails of up to ${MAX_ATTACHED_LETTERS} letters)` : ""}; no access to the LMS.
             {emails.invalid.length ? <span className="text-red-700"> Not an e-mail address: {emails.invalid.join(", ")}.</span> : null}
           </span>
         </label>
@@ -103,6 +113,11 @@ export function NotifyDialog({ invitationIds, camp, count, onClose, onDone }: {
           <textarea className={field} rows={3} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Added at the top of every e-mail" />
         </label>
         {error && <Alert tone="error">{error}</Alert>}
+        {identical && (
+          <div data-testid="identical-notice"><Alert tone="info">
+            You already sent this same notice (same students, recipients and message){identical.sentAt ? ` at ${formatDateTime(identical.sentAt)}` : " a few minutes ago"}. Send it again anyway? Change the message or the recipients to send a different notice.
+          </Alert></div>
+        )}
         <div className="flex justify-end gap-2">
           <button type="button" className={btnSecondary} onClick={onClose}>Cancel</button>
           <button type="button" className={btnPrimary} disabled={nothing || emails.invalid.length > 0 || notify.isPending} onClick={async () => {
@@ -111,11 +126,20 @@ export function NotifyDialog({ invitationIds, camp, count, onClose, onDone }: {
               const r = await notify.mutateAsync({
                 ...(invitationIds ? { invitationIds } : { campId: camp?.id }),
                 schools, userIds: people.map((p) => p.id), emails: emails.emails, ...(message.trim() && { message: message.trim() }),
+                requestKey, ...(identical && { confirmRepeat: true }),
               });
               onDone(noticeSummary(r));
               onClose();
-            } catch (e) { setError(errorMessage(e)); }
-          }}>{notify.isPending ? <Spinner className="h-3.5 w-3.5 !text-white" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />} Send the notice</button>
+            } catch (e) {
+              if (e instanceof ApiError && e.code === "DUPLICATE_NOTICE") {
+                const d = (e.details ?? {}) as { sentAt?: string };
+                setIdentical({ sentAt: d.sentAt ?? null });
+                setRequestKey(newRequestKey());
+                return;
+              }
+              setError(errorMessage(e));
+            }
+          }}>{notify.isPending ? <Spinner className="h-3.5 w-3.5 !text-white" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />} {identical ? "Send it again" : "Send the notice"}</button>
         </div>
       </div>
     </Modal>

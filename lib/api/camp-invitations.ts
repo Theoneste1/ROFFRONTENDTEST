@@ -176,9 +176,15 @@ export interface NotifyInput {
   userIds?: string[];
   emails?: string[];
   message?: string;
+  /** A new key per notice (made when the dialog opens): a repeated submission with it sends nothing again. */
+  requestKey?: string;
+  /** Send an identical notice again on purpose (the backend asks when one went out minutes ago). */
+  confirmRepeat?: boolean;
 }
 export interface NotifyResult {
   noticeId: string; students: number; schools: number; schoolsWithoutAddress: string[]; users: number; emails: number; lettersAttached: boolean;
+  /** The answer to an earlier submission with the same key: nothing was sent again. */
+  repeated?: boolean;
 }
 export interface CampNoticeRow {
   id: string;

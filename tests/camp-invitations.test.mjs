@@ -7,6 +7,7 @@ import {
   MANAGE, SEND, answerProblems, arrivalOf, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, parsePeriods, parseRecipients,
   schoolCampNavVisible, sharedCampNavVisible, studentCampNavVisible, toKigaliInput, EMAIL_KIND_LABEL, MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS,
 } from "../lib/camp-invitations/rules.ts";
+import { newRequestKey } from "../lib/camp-invitations/request-key.ts";
 
 const NEW = { state: "NEW", features: ["campInvitations", "campManagement", "studentCampInvitations"], roles: [] };
 const OLD = { state: "NEW", features: ["campInvitations"], roles: [] };
@@ -87,4 +88,10 @@ test("the deadline is entered and shown in Kigali time (UTC+2)", () => {
   assert.equal(fromKigaliInput("2026-12-04T23:59"), "2026-12-04T21:59:00.000Z");
   assert.equal(fromKigaliInput("not a date"), null);
   assert.equal(toKigaliInput(null), "");
+});
+
+test("a notice's one-time key: a new UUID v4 each time (the backend never sends twice for one key)", () => {
+  const keys = new Set(Array.from({ length: 50 }, () => newRequestKey()));
+  assert.equal(keys.size, 50);
+  for (const k of keys) assert.match(k, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });

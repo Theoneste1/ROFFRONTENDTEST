@@ -176,8 +176,21 @@ test.describe.serial("December Camp management", () => {
     await dialog.getByRole("button", { name: "Send the notice" }).click();
     await expect(sa.getByText(/1 student shared with 1 school, 1 person in the LMS and 1 e-mail address, letters attached\./)).toBeVisible();
     await expect(sa.getByTestId("camp-ticked-bar")).toHaveCount(0);
+    // The identical notice again (e.g. after a page refresh): the backend asks first; confirmed, it goes out.
+    await row.getByLabel(`Tick ${camper.firstName}`, { exact: false }).check();
+    await sa.getByTestId("camp-ticked-bar").getByRole("button", { name: /Notify/ }).click();
+    const again = sa.getByRole("dialog");
+    await again.getByLabel(/People in the LMS/).fill("e2e.coach");
+    await again.getByRole("button", { name: /Coach/ }).first().click();
+    await again.getByLabel(/Other e-mail addresses/).fill("partner@example.org");
+    await again.getByLabel(/Message/).fill("For the camp team.");
+    await again.getByRole("button", { name: "Send the notice" }).click();
+    await expect(again.getByTestId("identical-notice")).toContainText("You already sent this same notice");
+    await again.getByRole("button", { name: "Send it again" }).click();
+    await expect(sa.getByText(/1 student shared with 1 school, 1 person in the LMS and 1 e-mail address, letters attached\./)).toBeVisible();
     // The history.
     await pill(sa, "Notices").click();
+    await expect(sa.getByTestId("camp-notice")).toHaveCount(2);   // the notice and the confirmed repeat, nothing more
     const notice = sa.getByTestId("camp-notice").first();
     await expect(notice).toContainText("For the camp team.");
     await expect(notice).toContainText(schoolName);

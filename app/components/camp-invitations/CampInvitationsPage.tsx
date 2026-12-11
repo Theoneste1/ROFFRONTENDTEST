@@ -768,7 +768,7 @@ function CampForm({ c, options, onDone }: { c: CampListItem | null; options: Cam
         <label className={label}>Signatory name (optional)<input className={field} value={v.signatoryName} onChange={set("signatoryName")} maxLength={120} placeholder="Obed Nsanzimfura" /></label>
         <label className={label}>Signatory title<input className={field} value={v.signatoryTitle} onChange={set("signatoryTitle")} maxLength={120} placeholder="Program Manager" /></label>
       </div>
-      <p className="mt-2 text-xs text-gray-500">With a signatory, the letter carries the official signature above the name. Without one, it is signed by the Rwanda Olympiad Foundation.</p>
+      <p className="mt-2 text-xs text-gray-500">Obed Nsanzimfura&apos;s signature is printed only when he is the signatory. Any other signatory appears with their name and title, without a signature. Without a signatory, the letter is signed by the Rwanda Olympiad Foundation.</p>
       <div className="mt-4 flex justify-end">
         <button type="button" className={btnPrimary} disabled={!complete || save.isPending} onClick={async () => {
           setError(null);
