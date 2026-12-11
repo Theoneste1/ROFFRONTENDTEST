@@ -101,7 +101,7 @@ export default function RocFaqPage() {
             <Link href="/competitions/register" className="inline-flex items-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
               Register your school
             </Link>
-            <Link href="/competitions/check" className="text-sm font-semibold text-white underline-offset-2 hover:underline">Check a registration</Link>
+            <Link href="/competitions/check" className="text-sm font-semibold text-white underline-offset-2 hover:underline">Check registered schools</Link>
           </div>
         </div>
       </header>
