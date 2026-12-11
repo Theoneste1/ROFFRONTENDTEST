@@ -331,10 +331,10 @@ export const queryKeys = {
       all: ["admin", "camp-invitations"] as const,
       template: () => ["admin", "camp-invitations", "template"] as const,
       camps: () => ["admin", "camp-invitations", "camps"] as const,
-      subjects: () => ["admin", "camp-invitations", "subjects"] as const,
+      options: () => ["admin", "camp-invitations", "options"] as const,
       senders: () => ["admin", "camp-invitations", "senders"] as const,
-      candidates: (disciplineId: string) => ["admin", "camp-invitations", "candidates", disciplineId] as const,
-      invitations: (disciplineId: string) => ["admin", "camp-invitations", "invitations", disciplineId] as const,
+      candidates: (filters: object) => ["admin", "camp-invitations", "candidates", filters] as const,
+      invitations: (filters: object) => ["admin", "camp-invitations", "invitations", filters] as const,
     },
     /** Predefined e-mails (owner 2026-12-09): the Administrators' list and senders, and every sender's queries. */
     predefinedEmails: {
