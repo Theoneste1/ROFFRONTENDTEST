@@ -38,8 +38,10 @@ export interface CampDetails {
   reportingTime: string;
   arrivalMode: ArrivalMode;
   arrivalPeriods: string[];
+  departure: string | null;
   arrivalInstructions: string | null;
   additionalInstructions: string | null;
+  whatToBring: string[];
   confirmationDeadline: string;
   referencePrefix: string;
   signatoryName: string | null;
@@ -76,8 +78,10 @@ export interface CampInput {
   reportingTime: string;
   arrivalMode: ArrivalMode;
   arrivalPeriods: string[];
+  departure: string | null;
   arrivalInstructions: string | null;
   additionalInstructions: string | null;
+  whatToBring: string[];
   confirmationDeadline: string;
   referencePrefix?: string;
   signatoryName: string | null;
@@ -239,7 +243,8 @@ export interface StudentInvitation {
   stream: string | null;
   camp: {
     id: string; name: string; dates: string; venue: string; reportingDate: string; reportingTime: string;
-    arrivalMode: ArrivalMode; arrivalPeriods: string[]; arrivalInstructions: string | null; additionalInstructions: string | null;
+    arrivalMode: ArrivalMode; arrivalPeriods: string[]; departure: string | null; arrivalInstructions: string | null; additionalInstructions: string | null;
+    whatToBring: string[];
   };
   confirmationDeadline: string;
   deadlineText: string;

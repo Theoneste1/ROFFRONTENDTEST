@@ -531,7 +531,7 @@ function CorrectDialog({ inv, camp, onClose }: { inv: CampInvitationRow; camp: C
   if (!camp) return null;
   const student = {
     id: inv.id, referenceNumber: inv.referenceNumber, studentName: inv.studentName, studentFirstName: inv.studentName, schoolName: inv.schoolName, subject: inv.subject, stream: inv.stream,
-    camp: { id: camp.id, name: camp.campName, dates: camp.campDates, venue: camp.venue, reportingDate: camp.reportingDate, reportingTime: camp.reportingTime, arrivalMode: camp.arrivalMode, arrivalPeriods: camp.arrivalPeriods, arrivalInstructions: camp.arrivalInstructions, additionalInstructions: camp.additionalInstructions },
+    camp: { id: camp.id, name: camp.campName, dates: camp.campDates, venue: camp.venue, reportingDate: camp.reportingDate, reportingTime: camp.reportingTime, arrivalMode: camp.arrivalMode, arrivalPeriods: camp.arrivalPeriods, departure: camp.departure, arrivalInstructions: camp.arrivalInstructions, additionalInstructions: camp.additionalInstructions, whatToBring: camp.whatToBring },
     confirmationDeadline: camp.confirmationDeadline, deadlineText: "", open: true, publishedAt: inv.publishedAt,
     answer: inv.response === "PENDING" ? null : { response: inv.response, arrivalDate: inv.arrivalDate, arrivalTime: inv.arrivalTime, arrivalPeriod: inv.arrivalPeriod, respondedAt: inv.respondedAt, declineReason: inv.declineReason, guardianName: inv.guardianName, guardianPhone: inv.guardianPhone, contactPhone: inv.contactPhone, notes: inv.notes },
   } as const;
@@ -664,7 +664,8 @@ function CampForm({ c, options, onDone }: { c: CampListItem | null; options: Cam
     year: String(c?.year ?? year), campName: c?.campName ?? `December Camp ${year}`, disciplineId: c?.disciplineId ?? "",
     campDates: c?.campDates ?? "", venue: c?.venue ?? "", reportingDate: c?.reportingDate ?? "", reportingTime: c?.reportingTime ?? "",
     arrivalMode: c?.arrivalMode ?? "EXACT_TIME", periods: (c?.arrivalPeriods ?? []).join("\n"),
-    arrivalInstructions: c?.arrivalInstructions ?? "", additionalInstructions: c?.additionalInstructions ?? "",
+    departure: c?.departure ?? "", arrivalInstructions: c?.arrivalInstructions ?? "", additionalInstructions: c?.additionalInstructions ?? "",
+    whatToBring: (c?.whatToBring ?? []).join("\n"),
     confirmationDeadline: toKigaliInput(c?.confirmationDeadline), referencePrefix: c?.referencePrefix ?? "ROF/CAMP",
     signatoryName: c?.signatoryName ?? "", signatoryTitle: c?.signatoryTitle ?? "",
   });
@@ -708,8 +709,10 @@ function CampForm({ c, options, onDone }: { c: CampListItem | null; options: Cam
         </fieldset>
         <label className={label}>Expected arrival time (in the letter){v.arrivalMode === "PERIODS" ? " — optional" : ""}<input className={field} placeholder="before 11:00 AM (Kigali time)" value={v.reportingTime} onChange={set("reportingTime")} maxLength={50} /></label>
         {v.arrivalMode === "PERIODS" && <label className={label}>Arrival periods (one per line)<textarea className={field} rows={3} value={v.periods} onChange={set("periods")} placeholder={"Morning (8:00–12:00)\nAfternoon (12:00–17:00)"} /></label>}
+        <label className={`${label} sm:col-span-2`}>Departure (optional)<input className={field} placeholder="Sunday, 27 December 2026, after lunch" value={v.departure} onChange={set("departure")} maxLength={200} /></label>
         <label className={`${label} sm:col-span-2`}>Arrival instructions (optional)<textarea className={field} rows={2} value={v.arrivalInstructions} onChange={set("arrivalInstructions")} maxLength={2000} /></label>
-        <label className={`${label} sm:col-span-2`}>Other instructions, e.g. what to bring (optional)<textarea className={field} rows={2} value={v.additionalInstructions} onChange={set("additionalInstructions")} maxLength={2000} /></label>
+        <label className={`${label} sm:col-span-2`}>What to bring (optional, one item per line)<textarea className={field} rows={4} value={v.whatToBring} onChange={set("whatToBring")} placeholder={"A scientific calculator, notebooks and pens\nToiletries and a bed sheet"} /></label>
+        <label className={`${label} sm:col-span-2`}>Other instructions (optional)<textarea className={field} rows={2} value={v.additionalInstructions} onChange={set("additionalInstructions")} maxLength={2000} /></label>
         <label className={label}>Confirmation deadline (Kigali time)<input className={field} type="datetime-local" value={v.confirmationDeadline} onChange={set("confirmationDeadline")} /></label>
         <label className={label}>Reference prefix<input className={field} value={v.referencePrefix} onChange={set("referencePrefix")} maxLength={40} /></label>
         <label className={label}>Signatory name (optional)<input className={field} value={v.signatoryName} onChange={set("signatoryName")} maxLength={120} placeholder="Obed Nsanzimfura" /></label>
@@ -722,7 +725,8 @@ function CampForm({ c, options, onDone }: { c: CampListItem | null; options: Cam
           const input: CampInput = {
             year: Number(v.year), campName: v.campName, disciplineId: v.disciplineId || null, campDates: v.campDates, venue: v.venue,
             reportingDate: v.reportingDate, reportingTime: v.reportingTime, arrivalMode: v.arrivalMode as CampInput["arrivalMode"], arrivalPeriods: v.arrivalMode === "PERIODS" ? periods : [],
-            arrivalInstructions: v.arrivalInstructions.trim() || null, additionalInstructions: v.additionalInstructions.trim() || null, confirmationDeadline: deadline!,
+            departure: v.departure.trim() || null, arrivalInstructions: v.arrivalInstructions.trim() || null, additionalInstructions: v.additionalInstructions.trim() || null,
+            whatToBring: v.whatToBring.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 20).map((x) => x.slice(0, 200)), confirmationDeadline: deadline!,
             referencePrefix: v.referencePrefix, signatoryName: v.signatoryName.trim() || null, signatoryTitle: v.signatoryTitle.trim() || null,
           };
           try { await save.mutateAsync({ campId: c?.id, input }); onDone(c ? "Camp details saved. Letters not yet sent follow them." : `${input.campName} created.`); } catch (e) { setError(errorMessage(e)); }

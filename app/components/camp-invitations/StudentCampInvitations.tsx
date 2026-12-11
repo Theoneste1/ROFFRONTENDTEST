@@ -110,7 +110,9 @@ export function StudentCampConfirmation({ id }: { id: string }) {
             <dt className="font-semibold text-slate-600">Dates</dt><dd>{c.dates}</dd>
             <dt className="font-semibold text-slate-600">Venue</dt><dd>{c.venue}</dd>
             <dt className="font-semibold text-slate-600">Expected arrival</dt><dd>{[c.reportingDate, c.reportingTime].filter(Boolean).join(", ")}{c.arrivalMode === "PERIODS" ? ` (arrival periods: ${c.arrivalPeriods.join("; ")})` : ""}</dd>
+            {c.departure && <><dt className="font-semibold text-slate-600">Departure</dt><dd>{c.departure}</dd></>}
             {c.arrivalInstructions && <><dt className="font-semibold text-slate-600">Arrival instructions</dt><dd className="whitespace-pre-line">{c.arrivalInstructions}</dd></>}
+            {c.whatToBring.length > 0 && <><dt className="font-semibold text-slate-600">What to bring</dt><dd><ul className="list-disc pl-5">{c.whatToBring.map((x, i) => <li key={i}>{x}</li>)}</ul></dd></>}
             {c.additionalInstructions && <><dt className="font-semibold text-slate-600">Other instructions</dt><dd className="whitespace-pre-line">{c.additionalInstructions}</dd></>}
             <dt className="font-semibold text-slate-600">Confirm by</dt><dd>{d.deadlineText}</dd>
             {d.referenceNumber && <><dt className="font-semibold text-slate-600">Reference</dt><dd>{d.referenceNumber}</dd></>}
