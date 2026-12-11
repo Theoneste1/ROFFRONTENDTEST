@@ -27,7 +27,7 @@ export const ROC_FAQ_TITLE = "ROC 2027 questions and answers";
 
 export const ROC_FAQ_INTRO = [
   "The Rwanda Olympiad Competition (ROC) is organised by the Rwanda Olympiad Foundation to identify and nurture talented students across Rwanda through mathematics and other Olympiad disciplines.",
-  "These answers cover the competition's objectives, eligibility, registration, examination procedures, important dates, teachers' responsibilities and the support available. They are a reference for teachers, school representatives, students, parents and everyone interested. For anything not covered here, use the contacts in questions 12, 13 and 21.",
+  "These answers cover the competition's objectives, eligibility, registration, examination procedures, important dates, teachers' responsibilities and the support available. They are a reference for teachers, school representatives, students, parents and everyone interested. For anything not covered here, use the contacts in questions 12, 13 and 20.",
 ];
 
 /** The three rounds, for the summary at the top of the page. */
@@ -171,7 +171,7 @@ export const ROC_FAQ: FaqItem[] = [
     id: "contact",
     question: "Who can I contact with general questions about ROC 2027?",
     short: "General questions",
-    blocks: [{ kind: "contact", title: "Theoneste Nsanzabarinda", lines: ["theoneste.sanzabarinda@aims.ac.rw", `WhatsApp: ${SUPPORT_WHATSAPP}`] }],
+    blocks: [{ kind: "contact", title: "Theoneste Nsanzabarinda", lines: ["theoneste.n@rwandaolympiadfoundation.org", `WhatsApp: ${SUPPORT_WHATSAPP}`] }],
   },
   {
     id: "channels",
@@ -220,12 +220,6 @@ export const ROC_FAQ: FaqItem[] = [
     question: "How can I check whether my school is registered?",
     short: "Is my school registered?",
     blocks: [{ kind: "p", parts: ["Use this link: ", { text: "lms.rwandaolympiadfoundation.org/competitions/check", href: "/competitions/check" }] }],
-  },
-  {
-    id: "nesa",
-    question: "Do you work with NESA or MINEDUC?",
-    short: "NESA and MINEDUC",
-    blocks: [{ kind: "p", parts: ["Yes. The competition has NESA's permission; the permission letter is attached to the e-mail version of this Q&A."] }],
   },
   {
     id: "lms-support",

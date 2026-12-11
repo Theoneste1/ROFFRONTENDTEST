@@ -20,16 +20,20 @@ function pageExists(path) {
   return [`app/${segs}/page.tsx`, `app/(auth)/${segs}/page.tsx`].some((p) => existsSync(root(p)));
 }
 
-test("the 21 questions of the owner's production e-mail, in order, each with an answer and a unique anchor", () => {
-  assert.equal(ROC_FAQ.length, 21);
-  assert.equal(new Set(ROC_FAQ.map((f) => f.id)).size, 21);
+test("the 20 questions of the owner's production e-mail, in order, each with an answer and a unique anchor", () => {
+  assert.equal(ROC_FAQ.length, 20);
+  assert.equal(new Set(ROC_FAQ.map((f) => f.id)).size, 20);
   for (const f of ROC_FAQ) {
     assert.match(f.id, /^[a-z0-9-]+$/);
     assert.ok(f.question.endsWith("?"), f.question);
     assert.ok(f.blocks.length > 0, f.id);
   }
   assert.equal(ROC_FAQ[0].question, "What is the purpose of ROC 2027?");
-  assert.equal(ROC_FAQ[20].question, "Where can I get technical support for the LMS?");
+  assert.equal(ROC_FAQ[19].question, "Where can I get technical support for the LMS?");
+  // Owner 2026-12-11: no NESA question (its letter is attached only to the e-mail); the ROC contact e-mail.
+  assert.ok(!ROC_FAQ.some((f) => /NESA|MINEDUC/.test(f.question)));
+  const contact = ROC_FAQ.find((f) => f.id === "contact").blocks[0];
+  assert.deepEqual(contact.lines, ["theoneste.n@rwandaolympiadfoundation.org", "WhatsApp: +250 780 850 611"]);
 });
 
 test("the round dates: Rounds 1 and 2 at school, Round 3 in two centres per province", () => {
@@ -54,4 +58,7 @@ test("the page is public: in the sitemap, outside the signed-in areas, linked fr
   assert.equal(footer.split(`"${FAQ_PATH}"`).length - 1, 2, "in Learning resources and in the bottom bar");
   const shell = readFileSync(root("app/components/shell/AuthShell.tsx"), "utf8");
   assert.match(shell, /"\/competitions\/faq": \{ title: "ROC 2027 Q&A"/);
+  // The two ROC photographs (owner 2026-12-11): the introduction and the brand panel.
+  for (const photo of ["public/home/roc-exam-hall.jpg", "public/home/roc-classroom.jpg"]) assert.ok(existsSync(root(photo)), `${photo} is missing`);
+  assert.match(shell, /"\/competitions\/faq": \{ src: "\/home\/roc-classroom\.jpg"/);
 });
