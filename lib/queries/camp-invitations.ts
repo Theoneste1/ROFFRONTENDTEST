@@ -3,7 +3,7 @@
 /** December Camp management (owner 2026-12-06/10/11): staff, student and school-representative queries. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  campInvitationsApi, type CampAnswer, type CampInput, type CandidateFilters, type InvitationFilters, type StudentInvitation,
+  campInvitationsApi, type CampAnswer, type CampInput, type CandidateFilters, type InvitationFilters, type NotifyInput, type StudentInvitation,
 } from "../api/camp-invitations";
 import { queryKeys } from "../query/keys";
 
@@ -42,6 +42,10 @@ export const useCampPublication = (id: string | null) =>
   });
 export const useCampEmails = (q: { campId?: string; invitationId?: string } | null) =>
   useQuery({ queryKey: [...K.all, "emails", q ?? {}], queryFn: () => campInvitationsApi.emails(q!), enabled: !!q && !!(q.campId || q.invitationId) });
+export const useCampNotices = (campId?: string) =>
+  useQuery({ queryKey: [...K.all, "notices", campId ?? ""], queryFn: () => campInvitationsApi.notices(campId) });
+export const useNoticeRecipientUsers = (search: string) =>
+  useQuery({ queryKey: [...K.all, "recipient-users", search], queryFn: () => campInvitationsApi.recipientUsers(search), enabled: search.trim().length >= 2, staleTime: 60_000 });
 export const useCampCorrections = (id: string | null) =>
   useQuery({ queryKey: [...K.all, "corrections", id ?? ""], queryFn: () => campInvitationsApi.corrections(id!), enabled: !!id });
 
@@ -66,7 +70,9 @@ export const useRevokeSender = () => useStaffMutation((overrideId: string) => ca
 export const useAssignCampers = () => useStaffMutation((a: { campId: string; disciplineId?: string; studentIds: string[] }) => campInvitationsApi.assign(a.campId, a.disciplineId, a.studentIds));
 export const useUnassignCamper = () => useStaffMutation((id: string) => campInvitationsApi.unassign(id));
 export const useUpdateCampInvitation = () => useStaffMutation((u: { id: string; stream?: string; disciplineId?: string }) => campInvitationsApi.updateInvitation(u.id, { stream: u.stream, disciplineId: u.disciplineId }));
-export const usePublishCamp = () => useStaffMutation((p: { campId: string; schoolRecipients?: Record<string, string[]> }) => campInvitationsApi.publish(p.campId, p.schoolRecipients));
+export const usePublishCamp = () => useStaffMutation((p: { campId: string; schoolRecipients?: Record<string, string[]>; notifySchools?: boolean }) => campInvitationsApi.publish(p.campId, p.schoolRecipients, p.notifySchools ?? true));
+export const useNotifyCamp = () => useStaffMutation((input: NotifyInput) => campInvitationsApi.notify(input));
+export const useWithdrawCampNotice = () => useStaffMutation((recipientId: string) => campInvitationsApi.withdrawNotice(recipientId));
 export const useRetryCampEmails = () => useStaffMutation((q: { campId?: string; schoolId?: string; invitationId?: string }) => campInvitationsApi.retry(q));
 export const useResendCampInvitation = () => useStaffMutation((r: { id: string; reason: string }) => campInvitationsApi.resend(r.id, r.reason));
 export const useRemindCampStudents = () => useStaffMutation((q: { campId: string; schoolId?: string; invitationIds?: string[] }) => campInvitationsApi.remindStudents(q));
@@ -93,6 +99,10 @@ export function useAnswerMyCampInvitation(id: string) {
     },
   });
 }
+
+// ── What a notice shared with me (Teachers, Coaches, Head Coaches, ROF Staff, Administrators) ─────────────────
+export const useSharedCampInvitations = (enabled = true) =>
+  useQuery({ queryKey: ["camp-invitation", "shared"], queryFn: campInvitationsApi.shared, enabled, staleTime: 5 * 60_000 });
 
 // ── The school representatives (Teachers of the school) ───────────────────────────────────────────────────────
 const SCHOOL = ["camp-invitation", "school"] as const;

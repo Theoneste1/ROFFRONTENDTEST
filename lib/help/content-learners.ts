@@ -108,6 +108,7 @@ export const TEACHER_GUIDE: RoleGuide = {
         "Open Camp invitations in the menu, or the link in the school's camp e-mail.",
         "Click Letter to read a student's official letter, or the download button to keep it.",
         "Show \"No answer yet\" to see who has not confirmed, and click Remind to send them a reminder (at most once a day).",
+        "Shared with you (when the foundation shares other students with you): their school, Olympiad, camp, answer and letter.",
       ],
     },
     {

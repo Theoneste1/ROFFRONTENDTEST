@@ -15,7 +15,7 @@ import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
 import { hasFeature } from "@/lib/api/capabilities";
 import { schoolCampNavVisible } from "@/lib/camp-invitations/rules";
-import { useSchoolCampInvitations } from "@/lib/queries/camp-invitations";
+import { useSchoolCampInvitations, useSharedCampInvitations } from "@/lib/queries/camp-invitations";
 
 /** The teacher portal menu (same look as the coach portal; items follow /me/permissions). */
 export default function Sidebar({ isOpen }: { isOpen: boolean }) {
@@ -30,7 +30,9 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
   const competitions = visibleCompetitionChildren("/teacher", detection, knownPermissions);
   // Camp invitations (owner 2026-12-11): only for a teacher whose school has selected students (or while the page is open).
   const camp = useSchoolCampInvitations(hasFeature(detection, "campManagement"));
-  const showCamp = schoolCampNavVisible(detection, camp.data?.invitations.length ?? 0, pathname.startsWith(TEACHER_CAMP_INVITATIONS.href));
+  // ... or students an administrator shared with them in a notice (owner 2026-12-11), shown on the same page.
+  const shared = useSharedCampInvitations(hasFeature(detection, "campManagement"));
+  const showCamp = schoolCampNavVisible(detection, (camp.data?.invitations.length ?? 0) + (shared.data?.invitations.length ?? 0), pathname.startsWith(TEACHER_CAMP_INVITATIONS.href));
   // Results (Phase 4): a backend with `testResults` AND the known tests.viewSchoolResults.
   const items = [
     ...visibleNav(TEACHER_NAV, knownPermissions),

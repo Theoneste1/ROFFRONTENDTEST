@@ -8,12 +8,14 @@
  *     parent's or guardian's contacts;
  *  5. the school's teacher sees the student, the camp and the confirmation in the teacher portal;
  *  6. the dashboard and the invitations list show the answer; the Stream typed there is kept.
+ *  7. notify (owner 2026-12-11): the ticked student shared with their school, a coach and a typed address; the history;
+ *     the coach sees the student and the letter under Shared camp invitations; the ticked letters as one ZIP.
  * Fixtures (fresh per run, synthetic): a school, a student of it, the e2e Teacher assigned to it, a Physics subject.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PASSWORD } from "../support/accounts";
 import { assignTeacherSchool, createSchool, createStudent, idOf, withDb } from "../support/db";
-import { signIn, signInWith } from "../support/session";
+import { navigateViaSidebar, signIn, signInWith } from "../support/session";
 
 const run = Date.now().toString(36);
 const campName = `E2E Physics December Camp ${run}`;
@@ -150,5 +152,49 @@ test.describe.serial("December Camp management", () => {
     await pill(sa, "Invitations").click();
     await sa.getByLabel("Student or reference").fill(camper.firstName);
     await expect(sa.getByRole("row", { name: new RegExp(camper.firstName) }).getByLabel("Stream")).toHaveValue("Stream A");
+  });
+
+  test("7. notify: tick the student, tell the school, a coach and an address; the coach sees the student; the letters as a ZIP", async ({ browser }) => {
+    await pill(sa, "Invitations").click();
+    await sa.getByLabel("Student or reference").fill(camper.firstName);
+    const row = sa.getByRole("row", { name: new RegExp(camper.firstName) });
+    await row.getByLabel(`Tick ${camper.firstName}`, { exact: false }).check();
+    const bar = sa.getByTestId("camp-ticked-bar");
+    await expect(bar).toContainText("1 student ticked");
+    // The ticked letters as one ZIP.
+    const download = sa.waitForEvent("download");
+    await bar.getByRole("button", { name: /Download letters \(ZIP\)/ }).click();
+    expect((await download).suggestedFilename()).toBe("camp-letters.zip");
+    // Notify: the school (its own students, school letter), a coach in the LMS and a typed address.
+    await bar.getByRole("button", { name: /Notify/ }).click();
+    const dialog = sa.getByRole("dialog");
+    await expect(dialog.getByLabel(/Their schools/)).toBeChecked();
+    await dialog.getByLabel(/People in the LMS/).fill("e2e.coach");
+    await dialog.getByRole("button", { name: /Coach/ }).first().click();
+    await dialog.getByLabel(/Other e-mail addresses/).fill("partner@example.org");
+    await dialog.getByLabel(/Message/).fill("For the camp team.");
+    await dialog.getByRole("button", { name: "Send the notice" }).click();
+    await expect(sa.getByText(/1 student shared with 1 school, 1 person in the LMS and 1 e-mail address, letters attached\./)).toBeVisible();
+    await expect(sa.getByTestId("camp-ticked-bar")).toHaveCount(0);
+    // The history.
+    await pill(sa, "Notices").click();
+    const notice = sa.getByTestId("camp-notice").first();
+    await expect(notice).toContainText("For the camp team.");
+    await expect(notice).toContainText(schoolName);
+    await expect(notice).toContainText("partner@example.org");
+    await expect(notice.getByRole("button", { name: "Withdraw" })).toHaveCount(1);
+    // The coach finds the student under Shared camp invitations, with the letter, never the family's phone.
+    const cp = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await signIn(cp, "coach");
+    // The menu item appears once the shared students are loaded (it may be under More).
+    await expect(cp.getByTestId("sidebar-nav").first().locator('a[href="/mentor/camp-shared"]')).toHaveCount(1);
+    await navigateViaSidebar(cp, "/mentor/camp-shared");
+    const shared = cp.getByTestId("shared-camp-invitations");
+    await expect(shared).toContainText(camper.firstName);
+    await expect(shared).toContainText("For the camp team.");
+    await expect(shared).not.toContainText("+250788123456");
+    await shared.getByRole("row", { name: new RegExp(camper.firstName) }).getByRole("button", { name: "Letter", exact: true }).click();
+    await expect(cp.getByRole("region", { name: new RegExp(`Letter of ${camper.firstName}`) })).toBeVisible({ timeout: 30_000 });
+    await cp.close();
   });
 });

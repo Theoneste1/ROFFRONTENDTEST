@@ -154,7 +154,7 @@ export interface CampReview {
   schools: ReviewSchool[];
 }
 
-export interface CampPublication { id: string; campId: string; total: number; processed: number; finished: boolean; finishedAt: string | null; schoolEmails: number }
+export interface CampPublication { id: string; campId: string; total: number; processed: number; finished: boolean; finishedAt: string | null; schoolEmails: number; notifySchools?: boolean }
 
 export interface Breakdown { selected: number; published: number; confirmed: number; declined: number; awaiting: number }
 export interface CampDashboard {
@@ -162,6 +162,40 @@ export interface CampDashboard {
   byCamp: (Breakdown & { campId: string; campName: string })[];
   bySubject: (Breakdown & { subject: string })[];
   schoolsAwaiting: { schoolId: string; schoolName: string; district: string | null; awaiting: number }[];
+  /** Who notices went to (not withdrawn): distinct schools, LMS users, e-mail addresses. */
+  shared?: { schools: number; users: number; emails: number };
+}
+
+/** Notices (owner 2026-12-11): tell chosen schools, LMS users and e-mail addresses about sent invitations. */
+export interface NoticeRecipientUser { id: string; name: string; email: string | null; role: string }
+export interface NotifyInput {
+  invitationIds?: string[];
+  campId?: string;
+  schools?: boolean;
+  schoolRecipients?: Record<string, string[]>;
+  userIds?: string[];
+  emails?: string[];
+  message?: string;
+}
+export interface NotifyResult {
+  noticeId: string; students: number; schools: number; schoolsWithoutAddress: string[]; users: number; emails: number; lettersAttached: boolean;
+}
+export interface CampNoticeRow {
+  id: string;
+  campId: string | null;
+  createdAt: string;
+  createdBy: string | null;
+  students: number;
+  message: string | null;
+  recipients: { id: string; kind: "SCHOOL" | "USER" | "EMAIL"; label: string; email: string; withdrawnAt: string | null; delivery: EmailState }[];
+}
+export interface SharedCampInvitation {
+  id: string; studentName: string; schoolName: string | null; district: string | null; subject: string; campName: string; campDates: string; venue: string;
+  response: CampResponse; respondedAt: string | null;
+}
+export interface SharedCampView {
+  notices: { id: string; createdAt: string; message: string | null; students: number }[];
+  invitations: SharedCampInvitation[];
 }
 
 export interface CampInvitationRow {
@@ -174,8 +208,12 @@ export interface CampInvitationRow {
   studentName: string;
   username: string;
   gender: "FEMALE" | "MALE" | null;
+  studentEmail?: string | null;
+  gradeLevel?: string | null;
+  level?: string | null;
   schoolId: string | null;
   schoolName: string | null;
+  schoolCode?: string | null;
   district: string | null;
   subject: string;
   stream: string | null;
@@ -317,7 +355,8 @@ export const campInvitationsApi = {
   unassign: (id: string) => api<{ removed: boolean }>(`${A}/assignments/${id_(id)}`, { method: "DELETE" }),
   updateInvitation: (id: string, input: { stream?: string; disciplineId?: string }) => api<{ id: string; stream: string | null }>(`${A}/invitations/${id_(id)}`, { method: "PATCH", body: input }),
   review: (campId: string) => api<CampReview>(`${A}/review`, { query: { campId } }),
-  publish: (campId: string, schoolRecipients?: Record<string, string[]>) => api<CampPublication & { createdAt: string }>(`${A}/publish`, { method: "POST", body: { campId, ...(schoolRecipients && { schoolRecipients }) } }),
+  publish: (campId: string, schoolRecipients?: Record<string, string[]>, notifySchools = true) =>
+    api<CampPublication & { createdAt: string }>(`${A}/publish`, { method: "POST", body: { campId, ...(schoolRecipients && { schoolRecipients }), notifySchools } }),
   publication: (id: string) => api<CampPublication>(`${A}/publications/${id_(id)}`),
   dashboard: (q: { campId?: string; schoolId?: string }) => api<CampDashboard>(`${A}/dashboard`, { query: { ...q } }),
   invitations: (f: InvitationFilters) => api<{ page: number; limit: number; total: number; invitations: CampInvitationRow[] }>(`${A}/invitations`, { query: { ...f } }),
@@ -328,6 +367,16 @@ export const campInvitationsApi = {
   resend: (id: string, reason: string) => api<{ resent: boolean }>(`${A}/invitations/${id_(id)}/resend`, { method: "POST", body: { reason } }),
   remindStudents: (q: { campId: string; schoolId?: string; invitationIds?: string[] }) => api<{ reminded: number; skipped: number }>(`${A}/reminders/students`, { method: "POST", body: q }),
   remindSchools: (q: { campId: string; schoolIds?: string[] }) => api<{ schools: number; skipped: { schoolId: string; reason: string }[] }>(`${A}/reminders/schools`, { method: "POST", body: q }),
+  // Notices (owner 2026-12-11).
+  recipientUsers: (search: string) => api<NoticeRecipientUser[]>(`${A}/recipient-users`, { query: { search } }),
+  notify: (input: NotifyInput) => api<NotifyResult>(`${A}/notify`, { method: "POST", body: input }),
+  notices: (campId?: string) => api<CampNoticeRow[]>(`${A}/notices`, { query: { campId } }),
+  withdrawNotice: (recipientId: string) => api<{ withdrawn: boolean }>(`${A}/notices/recipients/${id_(recipientId)}/withdraw`, { method: "POST" }),
+  lettersZip: (invitationIds: string[]): Promise<DownloadedFile> => apiBlob(`${A}/letters.zip`, { method: "POST", body: { invitationIds } }, "camp-letters.zip"),
+  schoolLetterPdf: (schoolId: string, campId?: string): Promise<DownloadedFile> => apiBlob(`${A}/school-letter.pdf`, { query: { schoolId, campId } }, "school-letter.pdf"),
+  // What a notice shared with the signed-in user (Teachers, Coaches, Head Coaches, ROF Staff, Administrators).
+  shared: () => api<SharedCampView>("/me/shared-camp-invitations"),
+  sharedLetter: (id: string): Promise<DownloadedFile> => apiBlob(`/me/shared-camp-invitations/${id_(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
   // The signed-in student's own invitations.
   mine: () => api<StudentInvitation[]>("/me/camp-invitations"),
   myInvitation: (id: string) => api<StudentInvitation>(`/me/camp-invitations/${id_(id)}`),

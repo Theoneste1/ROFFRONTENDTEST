@@ -187,6 +187,8 @@ export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "
  */
 export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camps" };
 export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camps" };
+/** The camp students an administrator shared with a coach, Head Coach or ROF Staff in a notice (owner 2026-12-11). */
+export const MENTOR_CAMP_SHARED: NavItem = { href: "/mentor/camp-shared", label: "Shared camp invitations" };
 
 /**
  * Predefined e-mails (owner 2026-12-09): Administrators write them (email.bulkSend) and send them; people an Administrator

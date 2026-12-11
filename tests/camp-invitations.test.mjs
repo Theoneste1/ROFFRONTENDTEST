@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
-import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS, STUDENT_CAMP_INVITATIONS, TEACHER_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
+import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS, MENTOR_CAMP_SHARED, STUDENT_CAMP_INVITATIONS, TEACHER_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
 import {
   MANAGE, SEND, answerProblems, arrivalOf, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, parsePeriods, parseRecipients,
-  schoolCampNavVisible, studentCampNavVisible, toKigaliInput,
+  schoolCampNavVisible, sharedCampNavVisible, studentCampNavVisible, toKigaliInput, EMAIL_KIND_LABEL, MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS,
 } from "../lib/camp-invitations/rules.ts";
 
 const NEW = { state: "NEW", features: ["campInvitations", "campManagement", "studentCampInvitations"], roles: [] };
@@ -22,9 +22,9 @@ test("the features are known; the menu items exist in every portal", () => {
 });
 
 test("tabs follow the two permissions: senders Dashboard, Select, Review & publish, Invitations; managers Camps, Letter text, Access", () => {
-  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["dashboard", "select", "publish", "invitations"]);
+  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["dashboard", "select", "publish", "invitations", "notices"]);
   assert.deepEqual(campTabs(NEW, new Set([MANAGE])), ["camps", "template", "access"]);
-  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["dashboard", "select", "publish", "invitations", "camps", "template", "access"]);
+  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["dashboard", "select", "publish", "invitations", "notices", "camps", "template", "access"]);
   // Nothing without a permission, while permissions are unknown, or on an older backend (without campManagement).
   assert.deepEqual(campTabs(NEW, new Set(["users.manage"])), []);
   assert.deepEqual(campTabs(NEW, null), []);
@@ -41,6 +41,14 @@ test("the students' and the teachers' menu items: the feature AND an invitation,
   assert.equal(schoolCampNavVisible(NEW, 2, false), true);
   assert.equal(schoolCampNavVisible(NEW, 0, false), false);
   assert.equal(schoolCampNavVisible(OLD, 2, false), false);
+  // Shared camp invitations (owner 2026-12-11): coaches and staff with students shared in a notice (or on the page).
+  assert.equal(MENTOR_CAMP_SHARED.href, "/mentor/camp-shared");
+  assert.equal(sharedCampNavVisible(NEW, 3, false), true);
+  assert.equal(sharedCampNavVisible(NEW, 0, false), false);
+  assert.equal(sharedCampNavVisible(NEW, 0, true), true);
+  assert.equal(sharedCampNavVisible(OLD, 3, false), false);
+  // The backend's limits and the notice e-mail's label.
+  assert.deepEqual([MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS, EMAIL_KIND_LABEL.NOTICE], [30, 300, "Notice"]);
 });
 
 test("an invitation's state for staff", () => {

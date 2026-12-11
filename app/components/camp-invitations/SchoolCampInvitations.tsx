@@ -15,7 +15,8 @@ import { hasFeature } from "@/lib/api/capabilities";
 import { arrivalOf } from "@/lib/camp-invitations/rules";
 import { formatDateTime } from "@/lib/format";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { useSchoolCampInvitations, useSchoolCampRemind } from "@/lib/queries/camp-invitations";
+import { useSchoolCampInvitations, useSchoolCampRemind, useSharedCampInvitations } from "@/lib/queries/camp-invitations";
+import { SharedCampList } from "@/app/components/camp-invitations/SharedCampInvitations";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { PageFrame, FilterPills } from "@/app/components/ui/PageFrame";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -36,6 +37,9 @@ export default function SchoolCampInvitations() {
   const supported = hasFeature(detection, "campManagement");
   const data = useSchoolCampInvitations(supported);
   const remind = useSchoolCampRemind();
+  // Students an administrator shared with this teacher in a notice (owner 2026-12-11), below their school's.
+  const shared = useSharedCampInvitations(supported);
+  const hasShared = (shared.data?.invitations.length ?? 0) > 0;
   const [campId, setCampId] = useState<string>("");
   const [show, setShow] = useState<Show>("all");
   const [letter, setLetter] = useState<{ name: string; file: DownloadedFile } | null>(null);
@@ -60,9 +64,9 @@ export default function SchoolCampInvitations() {
     <PageFrame title="Camp invitations" description="Your school's students selected for the Rwanda Olympiad camps: their letters, their camp and whether they have confirmed their attendance and arrival.">
       {!detection ? <LoadingBlock /> : !supported ? <EmptyState title="Not available yet" /> : data.isPending ? <LoadingBlock /> : data.isError ? (
         <ErrorState error={data.error} title="Couldn't load your school's camp invitations" onRetry={() => data.refetch()} />
-      ) : !data.data.schools.length ? (
+      ) : !data.data.schools.length ? (hasShared ? null :
         <EmptyState title="No school assigned to you" description="This page shows the camp invitations of the schools you represent." />
-      ) : !data.data.invitations.length ? (
+      ) : !data.data.invitations.length ? (hasShared ? null :
         <EmptyState title="No student selected yet" description={`When students of ${data.data.schools.map((s) => s.name).join(", ")} are selected for a camp, they appear here.`} />
       ) : (
         <div className="space-y-4">
@@ -137,6 +141,7 @@ export default function SchoolCampInvitations() {
           )}
         </div>
       )}
+      {supported && <div className="mt-6"><SharedCampList /></div>}
     </PageFrame>
   );
 }

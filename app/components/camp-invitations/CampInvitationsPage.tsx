@@ -5,12 +5,14 @@
  *  - Dashboard, Select students, Review & publish, Invitations (campInvitations.send): totals and schools awaiting;
  *    every active student with filters, ticked one by one, a page or all matching, assigned to a camp (drafts);
  *    the drafts by school with the school recipients, letter previews, publication in the background with progress;
- *    every invitation with filters, letter, e-mail history, resend, retry, reminders, stream, corrections, CSV.
+ *    every invitation with filters, letter, e-mail history, resend, retry, reminders, stream, corrections, CSV;
+ *  - Notices (owner 2026-12-11): ticked students (or a camp) shared, whenever chosen, with their schools, people in the
+ *    LMS and any e-mail address; the ticked letters as one ZIP; the history of notices, with withdrawal.
  *  - Camps, Letter text, Access (campInvitations.manage): the camps, the letter's text, who may send.
  * Nothing is sent without a person pressing Publish, Resend or Remind; the backend checks every permission again.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, Download, Eye, FileText, History, Mail, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
+import { Archive, Bell, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import {
@@ -29,9 +31,10 @@ import {
   useSaveCamp, useSaveCampTemplate, useUnassignCamper, useUpdateCampInvitation,
 } from "@/lib/queries/camp-invitations";
 import {
-  DELIVERY_LABEL, EMAIL_KIND_LABEL, MANAGE, RESPONSE_LABEL, TAB_LABEL, arrivalOf, campTabs, fromKigaliInput, invitationState, parsePeriods,
+  DELIVERY_LABEL, EMAIL_KIND_LABEL, MANAGE, MAX_ZIP_LETTERS, RESPONSE_LABEL, TAB_LABEL, arrivalOf, campTabs, fromKigaliInput, invitationState, parsePeriods,
   parseRecipients, toKigaliInput, type CampTab,
 } from "@/lib/camp-invitations/rules";
+import { NoticesTab, NotifyDialog } from "@/app/components/camp-invitations/CampNotices";
 import { formatDateTime } from "@/lib/format";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -179,6 +182,14 @@ function DashboardTab({ options }: { options: CampOptions }) {
             <Tile k="Declined" v={t.declined} tone="text-amber-700" />
             <Tile k="Awaiting" v={t.awaiting} tone="text-blue-700" />
           </div>
+          {d.data.shared && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="camp-shared-tiles">
+              <Tile k="Not sent yet" v={t.assigned + t.queued} tone={t.assigned + t.queued ? "text-amber-700" : undefined} />
+              <Tile k="Shared with schools" v={d.data.shared.schools} />
+              <Tile k="Shared with people in the LMS" v={d.data.shared.users} />
+              <Tile k="Shared by e-mail" v={d.data.shared.emails} />
+            </div>
+          )}
           {(t.assigned > 0 || t.queued > 0) && <Alert tone="info">{plural(t.assigned, "student")} assigned and not sent yet{t.queued ? `; ${t.queued} being sent` : ""}. Review & publish sends them.</Alert>}
           {campId && (
             <div className="flex flex-wrap gap-2">
@@ -405,6 +416,8 @@ function ReviewCamp({ campId }: { campId: string }) {
   const [confirm, setConfirm] = useState(false);
   const [publicationId, setPublicationId] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  // The schools are e-mailed now (default), or later with a notice (owner 2026-12-11: "I can choose to notify the people at any time").
+  const [notifySchools, setNotifySchools] = useState(true);
   const progress = useCampPublication(publicationId);
   const r = review.data;
   const valueOf = (s: ReviewSchool) => recipients[s.schoolId ?? ""] ?? s.recipients.map((x) => x.email).join(", ");
@@ -416,7 +429,7 @@ function ReviewCamp({ campId }: { campId: string }) {
         <div data-testid="publication-progress"><Card className="p-4">
           <div className="flex items-center justify-between text-sm">
             <span className="font-semibold text-gray-900">{progress.data.finished ? "Published" : "Sending in the background…"}</span>
-            <span>{progress.data.processed} / {progress.data.total} students{progress.data.finished ? ` · ${plural(progress.data.schoolEmails, "school e-mail")}` : ""}</span>
+            <span>{progress.data.processed} / {progress.data.total} students{progress.data.finished ? (progress.data.notifySchools === false ? " · schools not e-mailed (notify them under Invitations)" : ` · ${plural(progress.data.schoolEmails, "school e-mail")}`) : ""}</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-brand transition-all" style={{ width: `${progress.data.total ? Math.round((progress.data.processed / progress.data.total) * 100) : 100}%` }} /></div>
           {progress.data.finished && <p className="mt-2 text-xs text-gray-600">The e-mails are delivered by the outbox in the next minutes; follow them under Invitations.</p>}
@@ -427,7 +440,7 @@ function ReviewCamp({ campId }: { campId: string }) {
           <>
             {!r.camp.open && <Alert tone="error">The confirmation deadline of this camp has passed: change it under Camps before publishing.</Alert>}
             <Card className="p-4 text-sm text-gray-700">
-              <span className="font-semibold text-gray-900">{plural(r.total, "student")}</span> in {plural(r.schools.length, "school")} will receive their personal letter by e-mail and in their account, and each school one e-mail listing its students.
+              <span className="font-semibold text-gray-900">{plural(r.total, "student")}</span> in {plural(r.schools.length, "school")} will receive their personal letter attached to an e-mail and in their account{notifySchools ? ", and each school one e-mail with the school letter listing its students" : ""}.
               {r.withoutEmail ? <span className="text-amber-700"> {plural(r.withoutEmail, "student")} without a usable e-mail address will only find the invitation in their account and through their school.</span> : null}
               {r.schoolsWithoutRecipient ? <span className="text-amber-700"> {plural(r.schoolsWithoutRecipient, "school")} without a known recipient: add one below.</span> : null}
             </Card>
@@ -449,7 +462,11 @@ function ReviewCamp({ campId }: { campId: string }) {
                 {s.schoolId && <SchoolRecipients school={s} value={valueOf(s)} onChange={(v) => setRecipients((p) => ({ ...p, [s.schoolId!]: v }))} />}
               </Card>
             ))}
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-4">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" className="accent-brand" checked={notifySchools} onChange={(e) => setNotifySchools(e.target.checked)} />
+                E-mail the schools now (otherwise notify them later from Invitations)
+              </label>
               <button type="button" className={btnPrimary} disabled={!r.camp.open || invalid || publish.isPending} onClick={() => setConfirm(true)}><Send className="h-3.5 w-3.5" aria-hidden="true" /> Publish {plural(r.total, "invitation")}</button>
             </div>
           </>
@@ -459,12 +476,12 @@ function ReviewCamp({ campId }: { campId: string }) {
       {confirm && r && (
         <ConfirmDialog
           title={`Publish ${plural(r.total, "invitation")}?`}
-          body={`Each student receives their personal letter by e-mail and in their account, and each of the ${plural(r.schools.filter((s) => s.schoolId).length, "school")} one e-mail listing its students. Sending happens in the background; you can follow it here and under Invitations.`}
+          body={`Each student receives their personal letter attached to an e-mail and in their account${notifySchools ? `, and each of the ${plural(r.schools.filter((s) => s.schoolId).length, "school")} one e-mail with the school letter listing its students` : "; the schools are not e-mailed now (notify them later from Invitations)"}. Sending happens in the background; you can follow it here and under Invitations.`}
           confirmLabel="Publish"
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
             const chosen = Object.fromEntries(r.schools.filter((s) => s.schoolId).map((s) => [s.schoolId!, parseRecipients(valueOf(s)).emails]));
-            const pub = await publish.mutateAsync({ campId, schoolRecipients: chosen });
+            const pub = await publish.mutateAsync({ campId, schoolRecipients: chosen, notifySchools });
             setPublicationId(pub.id);
             setMsg({ tone: "success", text: `${plural(pub.total, "invitation")} queued for publication.` });
           }}
@@ -566,6 +583,11 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
   const [resendOf, setResendOf] = useState<CampInvitationRow | null>(null);
   const [correctOf, setCorrectOf] = useState<CampInvitationRow | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  // Ticked students, across pages (owner 2026-12-11): notify chosen people about them, or download their letters.
+  const [ticked, setTicked] = useState<Map<string, CampInvitationRow>>(new Map());
+  const [notifyOf, setNotifyOf] = useState<{ ids?: string[]; count: number } | null>(null);
+  const [zipping, setZipping] = useState(false);
+  const toggle = (i: CampInvitationRow, on: boolean) => setTicked((m) => { const n = new Map(m); if (on) n.set(i.id, i); else n.delete(i.id); return n; });
   const setFilter = (k: keyof InvitationFilters) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value || undefined, page: 1 }));
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
@@ -594,23 +616,47 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
         <span className="flex-1" />
         {f.campId && <button type="button" className={btnSecondary} disabled={remind.isPending} onClick={() => run(async () => { const r = await remind.mutateAsync({ campId: f.campId!, schoolId: school?.id }); return `${plural(r.reminded, "student")} reminded${r.skipped ? ` (${r.skipped} skipped: reminded recently or no e-mail)` : ""}.`; })}><Bell className="h-3.5 w-3.5" aria-hidden="true" /> Remind those awaiting</button>}
         {f.campId && <button type="button" className={btnSecondary} disabled={retry.isPending} onClick={() => run(async () => { const r = await retry.mutateAsync({ campId: f.campId!, schoolId: school?.id }); return `${plural(r.retried, "failed e-mail")} queued again.`; })}><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry failed e-mails</button>}
+        {f.campId && <button type="button" className={btnSecondary} onClick={() => setNotifyOf({ count: 0 })}><Megaphone className="h-3.5 w-3.5" aria-hidden="true" /> Notify about this camp</button>}
         <button type="button" className={btnSecondary} disabled={!data?.total} onClick={() => run(async () => { saveFile(await campInvitationsApi.invitationsCsv(filters)); return "The CSV is downloaded."; })}><Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV</button>
       </div>
+      {ticked.size > 0 && (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-blue-50 px-4 py-3 text-sm" data-testid="camp-ticked-bar">
+          <span className="font-semibold text-gray-900">{plural(ticked.size, "student")} ticked</span>
+          <span className="flex-1" />
+          <button type="button" className={btnPrimary} onClick={() => setNotifyOf({ ids: [...ticked.keys()], count: ticked.size })}><Megaphone className="h-3.5 w-3.5" aria-hidden="true" /> Notify…</button>
+          <button type="button" className={btnSecondary} disabled={zipping || ticked.size > MAX_ZIP_LETTERS} title={ticked.size > MAX_ZIP_LETTERS ? `At most ${MAX_ZIP_LETTERS} letters per download` : undefined}
+            onClick={async () => { setZipping(true); await run(async () => { saveFile(await campInvitationsApi.lettersZip([...ticked.keys()])); return `${plural(ticked.size, "letter")} downloaded as one ZIP.`; }); setZipping(false); }}>
+            {zipping ? <Spinner className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" aria-hidden="true" />} Download letters (ZIP)
+          </button>
+          <button type="button" className={btnSecondary} onClick={() => setTicked(new Map())}><X className="h-3.5 w-3.5" aria-hidden="true" /> Clear</button>
+        </div>
+      )}
       {list.isPending ? <LoadingBlock /> : list.isError ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : (
         <>
           <TableCard>
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left">
+                <th className={`${th} w-8`}>
+                  <input type="checkbox" className="accent-brand" aria-label="Tick every student of this page"
+                    checked={!!data?.invitations.length && data.invitations.every((i) => ticked.has(i.id))}
+                    onChange={(e) => setTicked((m) => { const n = new Map(m); for (const i of data?.invitations ?? []) { if (e.target.checked) n.set(i.id, i); else n.delete(i.id); } return n; })} />
+                </th>
                 <th className={th}>Student</th><th className={th}>Camp</th><th className={th}>Stream</th><th className={th}>Status</th><th className={th}>Arrival</th><th className={th}>Parent or guardian</th><th className={th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {data!.invitations.length === 0 ? <TableMessage colSpan={7}>No invitation matches these filters.</TableMessage> : data!.invitations.map((i) => {
+              {data!.invitations.length === 0 ? <TableMessage colSpan={8}>No invitation matches these filters.</TableMessage> : data!.invitations.map((i) => {
                 const st = invitationState(i);
                 return (
                   <tr key={i.id} className="align-top">
-                    <td className={td}><div className="font-semibold text-gray-900">{i.studentName}</div><div className="text-xs text-gray-500">{[i.schoolName, i.district].filter(Boolean).join(", ") || "—"}</div>{i.referenceNumber && <div className="text-xs text-gray-500">{i.referenceNumber}</div>}</td>
-                    <td className={td}>{i.campName}<div className="text-xs text-gray-500">{i.subject}</div></td>
+                    <td className={td}><input type="checkbox" className="accent-brand" aria-label={`Tick ${i.studentName}`} checked={ticked.has(i.id)} onChange={(e) => toggle(i, e.target.checked)} /></td>
+                    <td className={td}>
+                      <div className="font-semibold text-gray-900">{i.studentName}</div>
+                      {i.studentEmail && <div className="text-xs text-gray-500">{i.studentEmail}</div>}
+                      <div className="text-xs text-gray-500">{[i.schoolName, i.schoolCode && `code ${i.schoolCode}`, i.district].filter(Boolean).join(" · ") || "—"}</div>
+                      {i.referenceNumber && <div className="text-xs text-gray-500">{i.referenceNumber}</div>}
+                    </td>
+                    <td className={td}>{i.campName}<div className="text-xs text-gray-500">{i.subject} Olympiad{i.level ? ` · ${i.level}` : ""}{i.gradeLevel ? ` · ${i.gradeLevel}` : ""}</div></td>
                     <td className={td}><StreamCell key={`${i.id}:${i.stream ?? ""}`} id={i.id} stream={i.stream} /></td>
                     <td className={td}>
                       <Badge className={TONE[st.tone]}>{st.label}</Badge>
@@ -646,6 +692,10 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
       {letterOf && <LetterDialog id={letterOf.id} name={letterOf.studentName} onClose={() => setLetterOf(null)} />}
       {historyOf && <EmailsDialog inv={historyOf} onClose={() => setHistoryOf(null)} />}
       {correctOf && <CorrectDialog inv={correctOf} camp={options.camps.find((c) => c.id === correctOf.campId)} onClose={() => setCorrectOf(null)} />}
+      {notifyOf && (
+        <NotifyDialog invitationIds={notifyOf.ids} camp={options.camps.find((c) => c.id === f.campId) ?? null} count={notifyOf.ids ? notifyOf.count : data?.total ?? 0}
+          onClose={() => setNotifyOf(null)} onDone={(text) => { setMsg({ tone: "success", text }); if (notifyOf.ids) setTicked(new Map()); }} />
+      )}
       {resendOf && (
         <ReasonDialog title={`Send the invitation again to ${resendOf.studentName}?`} body="The student receives the invitation e-mail again, with the link to their letter. The letter, the reference number and any answer are unchanged." confirmLabel="Send again"
           onClose={() => setResendOf(null)} onConfirm={async (reason) => { await resend.mutateAsync({ id: resendOf.id, reason }); setMsg({ tone: "success", text: `The invitation is sent again to ${resendOf.studentName}.` }); }} />
@@ -932,6 +982,7 @@ export default function CampInvitationsPage() {
           {current === "select" && <SelectTab options={options.data} manage={manage} />}
           {current === "publish" && <PublishTab options={options.data} manage={manage} />}
           {current === "invitations" && <InvitationsTab options={options.data} canManage={manage} />}
+          {current === "notices" && <NoticesTab camps={options.data.camps} />}
           {current === "camps" && <CampsTab options={options.data} />}
           {current === "template" && <TemplateTab options={options.data} />}
           {current === "access" && <AccessTab />}

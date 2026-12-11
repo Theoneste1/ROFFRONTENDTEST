@@ -12,13 +12,13 @@ import type { ArrivalMode, CampAnswer, CampResponse, DeliveryStatus, EmailState,
 export const MANAGE = "campInvitations.manage";
 export const SEND = "campInvitations.send";
 
-export type CampTab = "dashboard" | "select" | "publish" | "invitations" | "camps" | "template" | "access";
+export type CampTab = "dashboard" | "select" | "publish" | "invitations" | "notices" | "camps" | "template" | "access";
 
 /** The tabs a person may use, in order (none without the backend features or a known permission). */
 export function campTabs(detection: BackendDetection | null | undefined, permissions: ReadonlySet<string> | null): CampTab[] {
   if (!hasFeature(detection, "campManagement") || !permissions) return [];
   const tabs: CampTab[] = [];
-  if (permissions.has(SEND)) tabs.push("dashboard", "select", "publish", "invitations");
+  if (permissions.has(SEND)) tabs.push("dashboard", "select", "publish", "invitations", "notices");
   if (permissions.has(MANAGE)) tabs.push("camps", "template", "access");
   return tabs;
 }
@@ -28,6 +28,7 @@ export const TAB_LABEL: Readonly<Record<CampTab, string>> = {
   select: "Select students",
   publish: "Review & publish",
   invitations: "Invitations",
+  notices: "Notices",
   camps: "Camps",
   template: "Letter text",
   access: "Access",
@@ -51,6 +52,19 @@ export function schoolCampNavVisible(detection: BackendDetection | null | undefi
   return hasFeature(detection, "campManagement") && (invitations > 0 || onPage);
 }
 
+/**
+ * The "Shared camp invitations" menu item of the coach portal (owner 2026-12-11): the feature, and students an
+ * administrator shared with this person in a notice (or the page is open).
+ */
+export function sharedCampNavVisible(detection: BackendDetection | null | undefined, shared: number, onPage: boolean): boolean {
+  return hasFeature(detection, "campManagement") && (shared > 0 || onPage);
+}
+
+/** Letters in one ZIP download (the backend's limit). */
+export const MAX_ZIP_LETTERS = 300;
+/** Letters attached to one notice e-mail (beyond, the e-mail links to the LMS). */
+export const MAX_ATTACHED_LETTERS = 30;
+
 /** An invitation's state as one short label for staff. */
 export function invitationState(inv: { status: InvitationStatus; emailState: EmailState; response: CampResponse }): { label: string; tone: "gray" | "blue" | "green" | "red" | "amber" } {
   if (inv.status === "ASSIGNED") return { label: "Assigned (not sent)", tone: "gray" };
@@ -67,6 +81,7 @@ export const RESPONSE_LABEL: Readonly<Record<CampResponse, string>> = { PENDING:
 export const EMAIL_KIND_LABEL: Readonly<Record<string, string>> = {
   STUDENT_INVITATION: "Invitation to the student", STUDENT_RESEND: "Invitation sent again", STUDENT_REMINDER: "Reminder to the student",
   STUDENT_CONFIRMATION: "Confirmation to the student", SCHOOL_INVITATION: "Notification to the school", SCHOOL_REMINDER: "Reminder to the school",
+  NOTICE: "Notice",
 };
 
 /** The fields to fix before an answer can be sent (the same rules as the backend). */
