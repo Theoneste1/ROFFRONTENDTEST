@@ -609,12 +609,16 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
           <label className={label}>Student e-mail
             <select className={field} value={f.delivery ?? ""} onChange={setFilter("delivery")}><option value="">All</option><option value="SENT">Sent</option><option value="PENDING">Queued</option><option value="FAILED">Failed</option><option value="NONE">Not sent</option></select>
           </label>
+          <label className={label}>Parental form
+            <select className={field} value={f.parentalForm ?? ""} onChange={setFilter("parentalForm")}><option value="">All</option><option value="UPLOADED">Uploaded</option><option value="MISSING">Not uploaded</option></select>
+          </label>
         </div>
       </Card>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-gray-700">{data ? plural(data.total, "invitation") : ""}</span>
         <span className="flex-1" />
         {f.campId && <button type="button" className={btnSecondary} disabled={remind.isPending} onClick={() => run(async () => { const r = await remind.mutateAsync({ campId: f.campId!, schoolId: school?.id }); return `${plural(r.reminded, "student")} reminded${r.skipped ? ` (${r.skipped} skipped: reminded recently or no e-mail)` : ""}.`; })}><Bell className="h-3.5 w-3.5" aria-hidden="true" /> Remind those awaiting</button>}
+        {f.campId && <button type="button" className={btnSecondary} disabled={remind.isPending} onClick={() => run(async () => { const r = await remind.mutateAsync({ campId: f.campId!, schoolId: school?.id, missingForm: true }); return `${plural(r.reminded, "student")} reminded to upload the signed parental form${r.skipped ? ` (${r.skipped} skipped: reminded recently or no e-mail)` : ""}.`; })}><Bell className="h-3.5 w-3.5" aria-hidden="true" /> Remind: parental form missing</button>}
         {f.campId && <button type="button" className={btnSecondary} disabled={retry.isPending} onClick={() => run(async () => { const r = await retry.mutateAsync({ campId: f.campId!, schoolId: school?.id }); return `${plural(r.retried, "failed e-mail")} queued again.`; })}><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry failed e-mails</button>}
         {f.campId && <button type="button" className={btnSecondary} onClick={() => setNotifyOf({ count: 0 })}><Megaphone className="h-3.5 w-3.5" aria-hidden="true" /> Notify about this camp</button>}
         <button type="button" className={btnSecondary} disabled={!data?.total} onClick={() => run(async () => { saveFile(await campInvitationsApi.invitationsCsv(filters)); return "The CSV is downloaded."; })}><Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV</button>
@@ -663,6 +667,11 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
                       {i.status === "PUBLISHED" && <div className="mt-1 text-xs text-gray-500">E-mail: {DELIVERY_LABEL[i.emailState]}{i.resendCount ? ` · resent ${i.resendCount}×` : ""}{i.reminderCount ? ` · reminded ${i.reminderCount}×` : ""}</div>}
                       {i.respondedAt && <div className="text-xs text-gray-500">{RESPONSE_LABEL[i.response]} {formatDateTime(i.respondedAt)}</div>}
                       {i.declineReason && <div className="text-xs text-gray-600">“{i.declineReason}”</div>}
+                      {i.status === "PUBLISHED" && i.parentalForm && (i.parentalForm.uploaded ? (
+                        <div className="text-xs text-emerald-700">Parental form uploaded{i.parentalForm.uploadedAt ? ` ${formatDateTime(i.parentalForm.uploadedAt)}` : ""}{" · "}
+                          <button type="button" className="font-semibold text-brand hover:underline" onClick={() => run(async () => { saveFile(await campInvitationsApi.parentalForm(i.id)); return `The signed parental form of ${i.studentName} is downloaded.`; })}>Open</button>
+                        </div>
+                      ) : <div className="text-xs text-amber-700">Parental form not uploaded</div>)}
                     </td>
                     <td className={td}>{i.response === "ATTENDING" ? arrivalOf(i) : "—"}</td>
                     <td className={td}>{i.guardianName || i.guardianPhone ? [i.guardianName, i.guardianPhone].filter(Boolean).join(", ") : "—"}{i.contactPhone && <div className="text-xs text-gray-600">Student: {i.contactPhone}</div>}</td>
