@@ -245,6 +245,8 @@ export interface CampInvitationRow {
   guardianPhone: string | null;
   declineReason: string | null;
   notes: string | null;
+  /** The signed parental release form the student uploaded (owner 2026-12-12); absent on an older backend. */
+  parentalForm?: { uploaded: boolean; uploadedAt: string | null };
 }
 
 export interface InvitationFilters {
@@ -254,6 +256,8 @@ export interface InvitationFilters {
   status?: InvitationStatus;
   response?: CampResponse;
   delivery?: EmailState;
+  /** The signed parental release form: uploaded, or not yet (sent invitations only). */
+  parentalForm?: "UPLOADED" | "MISSING";
   page?: number;
   limit?: number;
 }
@@ -299,6 +303,8 @@ export interface StudentInvitation {
   deadlineText: string;
   open: boolean;
   publishedAt: string | null;
+  /** The Parental Release Form signed by the parent and uploaded by the student (owner 2026-12-12); absent on an older backend. */
+  parentalForm?: { uploaded: boolean; uploadedAt: string | null; fileName: string | null };
   answer: null | {
     response: Exclude<CampResponse, "PENDING">;
     arrivalDate: string | null;
@@ -373,10 +379,12 @@ export const campInvitationsApi = {
   invitations: (f: InvitationFilters) => api<{ page: number; limit: number; total: number; invitations: CampInvitationRow[] }>(`${A}/invitations`, { query: { ...f } }),
   invitationsCsv: (f: InvitationFilters): Promise<DownloadedFile> => apiBlob(`${A}/invitations.csv`, { query: { ...f, page: undefined, limit: undefined } }, "camp-invitations.csv"),
   invitationPdf: (id: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations/${id_(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
+  /** The signed parental release form a student uploaded (owner 2026-12-12). */
+  parentalForm: (id: string): Promise<DownloadedFile> => apiBlob(`${A}/invitations/${id_(id)}/parental-form`, {}, "parental-release-form"),
   emails: (q: { campId?: string; invitationId?: string }) => api<CampEmailRow[]>(`${A}/emails`, { query: { ...q } }),
   retry: (q: { campId?: string; schoolId?: string; invitationId?: string }) => api<{ retried: number }>(`${A}/retry`, { method: "POST", body: q }),
   resend: (id: string, reason: string) => api<{ resent: boolean }>(`${A}/invitations/${id_(id)}/resend`, { method: "POST", body: { reason } }),
-  remindStudents: (q: { campId: string; schoolId?: string; invitationIds?: string[] }) => api<{ reminded: number; skipped: number }>(`${A}/reminders/students`, { method: "POST", body: q }),
+  remindStudents: (q: { campId: string; schoolId?: string; invitationIds?: string[]; missingForm?: boolean }) => api<{ reminded: number; skipped: number }>(`${A}/reminders/students`, { method: "POST", body: q }),
   remindSchools: (q: { campId: string; schoolIds?: string[] }) => api<{ schools: number; skipped: { schoolId: string; reason: string }[] }>(`${A}/reminders/schools`, { method: "POST", body: q }),
   // Notices (owner 2026-12-11).
   recipientUsers: (search: string) => api<NoticeRecipientUser[]>(`${A}/recipient-users`, { query: { search } }),
@@ -393,8 +401,18 @@ export const campInvitationsApi = {
   myInvitation: (id: string) => api<StudentInvitation>(`/me/camp-invitations/${id_(id)}`),
   myLetter: (id: string): Promise<DownloadedFile> => apiBlob(`/me/camp-invitations/${id_(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
   answerMine: (id: string, answer: CampAnswer) => api<StudentInvitation>(`/me/camp-invitations/${id_(id)}/answer`, { method: "POST", body: answer }),
+  /** The Parental Release Form to print and sign (the student's name and the camp filled in). */
+  myParentalFormBlank: (id: string): Promise<DownloadedFile> => apiBlob(`/me/camp-invitations/${id_(id)}/parental-form-blank.pdf`, {}, "Parental_Release_Form.pdf"),
+  /** Upload the signed form (a PDF or a photo, at most 10 MB); replaces an earlier upload. */
+  uploadMyParentalForm: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<StudentInvitation>(`/me/camp-invitations/${id_(id)}/parental-form`, { method: "POST", body: form });
+  },
+  myParentalForm: (id: string): Promise<DownloadedFile> => apiBlob(`/me/camp-invitations/${id_(id)}/parental-form`, {}, "parental-release-form"),
   // The school representatives (Teachers of the school).
   school: (campId?: string) => api<SchoolCampView>("/school/camp-invitations", { query: { campId } }),
   schoolLetter: (id: string): Promise<DownloadedFile> => apiBlob(`/school/camp-invitations/${id_(id)}/letter.pdf`, {}, "camp-invitation.pdf"),
+  schoolParentalForm: (id: string): Promise<DownloadedFile> => apiBlob(`/school/camp-invitations/${id_(id)}/parental-form`, {}, "parental-release-form"),
   schoolRemind: (campId: string) => api<{ reminded: number; skipped: number }>("/school/camp-invitations/remind", { method: "POST", body: { campId } }),
 };

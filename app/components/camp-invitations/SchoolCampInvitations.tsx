@@ -113,6 +113,14 @@ export default function SchoolCampInvitations() {
                         <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${a.cls}`}>{a.text}</span>
                         {i.answer?.respondedAt && <div className="mt-1 text-xs text-slate-500">{formatDateTime(i.answer.respondedAt)}</div>}
                         {i.answer?.declineReason && <div className="mt-1 text-xs text-slate-600">“{i.answer.declineReason}”</div>}
+                        {i.parentalForm && (i.parentalForm.uploaded ? (
+                          <div className="mt-1 text-xs text-emerald-700">Parental form received{" · "}
+                            <button type="button" className="font-semibold text-brand hover:underline" onClick={async () => {
+                              setMsg(null);
+                              try { saveFile(await campInvitationsApi.schoolParentalForm(i.id)); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
+                            }}>Open</button>
+                          </div>
+                        ) : <div className="mt-1 text-xs text-amber-700">Parental form not uploaded yet</div>)}
                       </td>
                       <td className={td}>{i.answer?.response === "ATTENDING" ? arrivalOf(i.answer) : "—"}</td>
                       <td className={`${td} whitespace-nowrap text-right`}>

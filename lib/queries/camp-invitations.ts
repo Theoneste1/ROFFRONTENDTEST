@@ -75,7 +75,7 @@ export const useNotifyCamp = () => useStaffMutation((input: NotifyInput) => camp
 export const useWithdrawCampNotice = () => useStaffMutation((recipientId: string) => campInvitationsApi.withdrawNotice(recipientId));
 export const useRetryCampEmails = () => useStaffMutation((q: { campId?: string; schoolId?: string; invitationId?: string }) => campInvitationsApi.retry(q));
 export const useResendCampInvitation = () => useStaffMutation((r: { id: string; reason: string }) => campInvitationsApi.resend(r.id, r.reason));
-export const useRemindCampStudents = () => useStaffMutation((q: { campId: string; schoolId?: string; invitationIds?: string[] }) => campInvitationsApi.remindStudents(q));
+export const useRemindCampStudents = () => useStaffMutation((q: { campId: string; schoolId?: string; invitationIds?: string[]; missingForm?: boolean }) => campInvitationsApi.remindStudents(q));
 export const useRemindCampSchools = () => useStaffMutation((q: { campId: string; schoolIds?: string[] }) => campInvitationsApi.remindSchools(q));
 export const useCorrectCampResponse = () => useStaffMutation((c: { id: string; answer: CampAnswer & { reason: string } }) => campInvitationsApi.correctResponse(c.id, c.answer));
 
@@ -93,6 +93,18 @@ export function useAnswerMyCampInvitation(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (a: CampAnswer) => campInvitationsApi.answerMine(id, a),
+    onSuccess: (data) => {
+      qc.setQueryData<StudentInvitation>([...MINE, "one", id], data);
+      qc.setQueryData<StudentInvitation[]>(MINE, (old) => old?.map((i) => (i.id === id ? data : i)));
+    },
+  });
+}
+
+/** Upload the signed Parental Release Form (owner 2026-12-12): the invitation comes back with the form marked uploaded. */
+export function useUploadMyParentalForm(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => campInvitationsApi.uploadMyParentalForm(id, file),
     onSuccess: (data) => {
       qc.setQueryData<StudentInvitation>([...MINE, "one", id], data);
       qc.setQueryData<StudentInvitation[]>(MINE, (old) => old?.map((i) => (i.id === id ? data : i)));
