@@ -25,7 +25,7 @@ export const SITE_KEYWORDS = [
 ];
 
 /** The public pages search engines may list. */
-export const PUBLIC_PAGES = ["/", "/login", "/register", "/register/teacher", "/apply", "/support"] as const;
+export const PUBLIC_PAGES = ["/", "/login", "/register", "/register/teacher", "/apply", "/support", "/competitions/faq"] as const;
 
 /** Signed-in areas, never indexed. */
 export const PRIVATE_PREFIXES = ["/admin", "/student", "/mentor", "/teacher", "/assignments", "/courses", "/discussions", "/results", "/api"] as const;

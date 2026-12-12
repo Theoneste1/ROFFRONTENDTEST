@@ -47,7 +47,7 @@ function Heading({ children }: { children?: ReactNode }) {
       <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Register your school</h1>
       <p className="mt-2 text-sm text-slate-600">
         Register your school for the ROF competitions in Mathematics, Physics and Computing. Already registered?{" "}
-        <Link href="/competitions/check" className="font-semibold text-brand underline">Check registration</Link>.
+        <Link href="/competitions/check" className="font-semibold text-brand underline">Check registered schools</Link>.
       </p>
       {children}
     </header>
@@ -77,7 +77,7 @@ function Registration() {
         <Heading />
         <Alert tone="info">{notice.text}</Alert>
         <p className="mt-6 text-sm">
-          <Link href="/competitions/check" className="font-semibold text-brand underline">Check whether a school is registered</Link>
+          <Link href="/competitions/check" className="font-semibold text-brand underline">Check registered schools</Link>
         </p>
       </>
     );
@@ -266,7 +266,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
         keyRef.current = null;
         return setMessage(
           <>
-            Your earlier attempt may already have been received. <Link href="/competitions/check" className="font-semibold underline">Check registration</Link> before submitting again.
+            Your earlier attempt may already have been received. <Link href="/competitions/check" className="font-semibold underline">Check registered schools</Link> before submitting again.
           </>,
         );
       case "SCHOOL_IN_DIRECTORY":
@@ -563,7 +563,7 @@ function AlreadyRegistered({ check }: { check: Pick<RegistrationCheck, "edition"
     <span data-testid="already-registered">
       This school is already registered{check.edition ? ` for ${check.edition.name}` : ""}
       {r ? ` (since ${formatDay(r.submittedAt)}, ${REGISTRATION_STATUS_LABEL[r.status]?.toLowerCase() ?? r.status})` : ""}. It cannot be registered again.{" "}
-      <Link href="/competitions/check" className="font-semibold underline">Check registration</Link>, or contact ROF to change its details.
+      <Link href="/competitions/check" className="font-semibold underline">Check registered schools</Link>, or contact ROF to change its details.
     </span>
   );
 }

@@ -4,19 +4,21 @@
  * The signed-in student's December Camp invitations (owner 2026-12-10/11):
  *  - the list (/student/camp-invitations): each invitation, its camp and whether it is answered;
  *  - one invitation (/student/camp-confirmation/<id>, the link of the e-mail and of the notification): the official
- *    letter (shown and downloadable), the camp details and the answer, changeable until the deadline.
+ *    letter (shown and downloadable), the camp details and the answer, changeable until the deadline; the Parental
+ *    Release Form (owner 2026-12-12): downloaded, signed by the parent, uploaded (also after confirming), until the deadline.
  * Only the student's own invitations: another one is "not found" (the backend checks it).
  */
 import Link from "next/link";
-import { useState } from "react";
-import { ChevronRight, Download } from "lucide-react";
+import { useRef, useState } from "react";
+import { CheckCircle2, ChevronRight, Download, Upload } from "lucide-react";
 import { saveFile } from "@/lib/api/client";
-import { isApiError } from "@/lib/api/errors";
-import type { StudentInvitation } from "@/lib/api/camp-invitations";
+import { errorMessage, isApiError } from "@/lib/api/errors";
+import { campInvitationsApi, type StudentInvitation } from "@/lib/api/camp-invitations";
+import { formatDateTime } from "@/lib/format";
 import { hasFeature } from "@/lib/api/capabilities";
 import { arrivalOf } from "@/lib/camp-invitations/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { useAnswerMyCampInvitation, useMyCampInvitation, useMyCampInvitations, useMyCampLetter } from "@/lib/queries/camp-invitations";
+import { useAnswerMyCampInvitation, useMyCampInvitation, useMyCampInvitations, useMyCampLetter, useUploadMyParentalForm } from "@/lib/queries/camp-invitations";
 import { CampAnswerForm, CampAnswerSummary } from "@/app/components/camp-invitations/CampAnswer";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { PageFrame } from "@/app/components/ui/PageFrame";
@@ -139,6 +141,8 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           )}
         </section>
 
+        {d.parentalForm && <ParentalFormSection inv={d} />}
+
         <section className={`${card} space-y-4`} aria-label="Your answer">
           <h2 className="text-base font-bold text-slate-900">Your answer</h2>
           {thanks && <Alert tone="success">Thank you, your answer has been received. A confirmation e-mail is on its way.{d.open ? " You can change your answer until the deadline." : ""}</Alert>}
@@ -154,5 +158,85 @@ export function StudentCampConfirmation({ id }: { id: string }) {
         <p><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
       </div>
     </PageFrame>
+  );
+}
+
+const MAX_FORM_BYTES = 10 * 1024 * 1024;
+const btnOutline = "inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60";
+
+/**
+ * The Parental Release Form (owner 2026-12-12): the student downloads it (it is also attached to the invitation
+ * e-mail), the parent fills it in and signs it, the student uploads a PDF or a clear photo. Confirming attendance does
+ * not wait for it; a new upload replaces the earlier one, until the deadline.
+ */
+function ParentalFormSection({ inv }: { inv: StudentInvitation }) {
+  const form = inv.parentalForm!;
+  const upload = useUploadMyParentalForm(inv.id);
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState<"blank" | "mine" | null>(null);
+
+  async function get(which: "blank" | "mine") {
+    setProblem(null);
+    setBusy(which);
+    try { saveFile(await (which === "blank" ? campInvitationsApi.myParentalFormBlank(inv.id) : campInvitationsApi.myParentalForm(inv.id))); }
+    catch (e) { setProblem(errorMessage(e)); }
+    finally { setBusy(null); }
+  }
+  function choose(f: File | null) {
+    setDone(false);
+    setProblem(null);
+    if (f && f.size > MAX_FORM_BYTES) { setFile(null); setProblem("This file is larger than 10 MB. Choose a smaller file, or take the photo again at a lower resolution."); return; }
+    setFile(f);
+  }
+  async function send() {
+    if (!file) return;
+    setProblem(null);
+    try {
+      await upload.mutateAsync(file);
+      setFile(null);
+      setDone(true);
+      if (input.current) input.current.value = "";
+    } catch (e) { setProblem(errorMessage(e)); }
+  }
+
+  return (
+    <section className={`${card} space-y-3`} aria-label="Parental Release Form" data-testid="camp-parental-form">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-slate-900">Parental Release Form</h2>
+        <button type="button" onClick={() => get("blank")} disabled={busy === "blank"} className={btnOutline}>
+          <Download className="h-4 w-4" aria-hidden="true" /> Download the form
+        </button>
+      </div>
+      <p className="text-sm text-slate-700">
+        Your parent or guardian must fill in and sign this form. Download it (it was also attached to your invitation e-mail), print it and have it
+        signed, then upload a PDF or a clear photo of the signed form here before {inv.deadlineText}. You can confirm your attendance first and upload the form later.
+      </p>
+      {form.uploaded ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <span>Signed form received{form.uploadedAt ? ` on ${formatDateTime(form.uploadedAt)}` : ""}.</span>
+          <button type="button" onClick={() => get("mine")} disabled={busy === "mine"} className="font-semibold text-brand hover:underline">View what I uploaded</button>
+        </div>
+      ) : (
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Not uploaded yet.</p>
+      )}
+      {done && <Alert tone="success">Thank you, your signed form has been received.</Alert>}
+      {problem && <Alert tone="error">{problem}</Alert>}
+      {inv.open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-sm font-semibold text-slate-700">
+            {form.uploaded ? "Upload a new copy (replaces the earlier one)" : "The signed form (PDF or photo, at most 10 MB)"}
+            <input ref={input} type="file" accept="application/pdf,image/*" onChange={(e) => choose(e.target.files?.[0] ?? null)}
+              className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700" />
+          </label>
+          <button type="button" onClick={send} disabled={!file || upload.isPending} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-60">
+            <Upload className="h-4 w-4" aria-hidden="true" /> {upload.isPending ? "Uploading…" : "Upload the signed form"}
+          </button>
+        </div>
+      ) : !form.uploaded && <Alert tone="info">The deadline has passed. Please give the signed form to the organisers.</Alert>}
+    </section>
   );
 }
