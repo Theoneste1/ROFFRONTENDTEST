@@ -1,47 +1,86 @@
-// Olympiad Camp Invitations (owner 2026-12-06): lib/camp-invitations/rules.ts.
+// December Camp management (owner 2026-12-06/10/11): lib/camp-invitations/rules.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
-import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
+import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS, MENTOR_CAMP_SHARED, STUDENT_CAMP_INVITATIONS, TEACHER_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
 import {
-  MANAGE, SEND, answerProblems, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, toKigaliInput,
+  MANAGE, SEND, answerProblems, arrivalOf, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, parsePeriods, parseRecipients,
+  schoolCampNavVisible, sharedCampNavVisible, studentCampNavVisible, toKigaliInput, EMAIL_KIND_LABEL, MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS,
 } from "../lib/camp-invitations/rules.ts";
+import { newRequestKey } from "../lib/camp-invitations/request-key.ts";
 
-const NEW = { state: "NEW", features: ["campInvitations"], roles: [] };
-const OLD = { state: "NEW", features: [], roles: [] };
+const NEW = { state: "NEW", features: ["campInvitations", "campManagement", "studentCampInvitations"], roles: [] };
+const OLD = { state: "NEW", features: ["campInvitations"], roles: [] };
+const EXACT = { arrivalMode: "EXACT_TIME", arrivalPeriods: [] };
+const PERIODS = { arrivalMode: "PERIODS", arrivalPeriods: ["Morning (8:00–12:00)", "Afternoon (12:00–17:00)"] };
 
-test("the feature is known; the menu items exist in both portals", () => {
-  assert.ok(KNOWN_FEATURES.includes("campInvitations"));
-  assert.equal(ADMIN_CAMP_INVITATIONS.href, "/admin/camp-invitations");
+test("the features are known; the menu items exist in every portal", () => {
+  for (const f of ["campInvitations", "campManagement", "studentCampInvitations"]) assert.ok(KNOWN_FEATURES.includes(f), f);
+  assert.deepEqual([ADMIN_CAMP_INVITATIONS.label, ADMIN_CAMP_INVITATIONS.href], ["Camps", "/admin/camp-invitations"]);
   assert.equal(MENTOR_CAMP_INVITATIONS.href, "/mentor/camp-invitations");
+  assert.equal(STUDENT_CAMP_INVITATIONS.href, "/student/camp-invitations");
+  assert.equal(TEACHER_CAMP_INVITATIONS.href, "/teacher/camp-invitations");
 });
 
-test("tabs follow the two permissions: senders Send and Responses; managers Template, Camp details and Access", () => {
-  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["send", "responses"]);
-  assert.deepEqual(campTabs(NEW, new Set([MANAGE])), ["template", "camps", "access"]);
-  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["send", "responses", "template", "camps", "access"]);
-  // Nothing without a permission, while permissions are unknown, or on an older backend.
+test("tabs follow the two permissions: senders Dashboard, Select, Review & publish, Invitations; managers Camps, Letter text, Access", () => {
+  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["dashboard", "select", "publish", "invitations", "notices"]);
+  assert.deepEqual(campTabs(NEW, new Set([MANAGE])), ["camps", "template", "access"]);
+  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["dashboard", "select", "publish", "invitations", "notices", "camps", "template", "access"]);
+  // Nothing without a permission, while permissions are unknown, or on an older backend (without campManagement).
   assert.deepEqual(campTabs(NEW, new Set(["users.manage"])), []);
   assert.deepEqual(campTabs(NEW, null), []);
   assert.deepEqual(campTabs(OLD, new Set([MANAGE, SEND])), []);
   assert.equal(campInvitationsNavVisible(NEW, new Set([SEND])), true);
-  assert.equal(campInvitationsNavVisible(NEW, new Set()), false);
+  assert.equal(campInvitationsNavVisible(OLD, new Set([SEND])), false);
 });
 
-test("an invitation's state for the sender", () => {
-  assert.deepEqual(invitationState(null), { label: "Not sent", tone: "gray" });
-  assert.equal(invitationState({ studentDelivery: "FAILED", teacherDeliveries: [], response: "PENDING" }).label, "E-mail failed");
-  assert.equal(invitationState({ studentDelivery: "SENT", teacherDeliveries: ["FAILED"], response: "PENDING" }).label, "Coordinator copy failed");
-  assert.equal(invitationState({ studentDelivery: "SENT", teacherDeliveries: ["SENT"], response: "ATTENDING" }).label, "Will attend");
-  assert.equal(invitationState({ studentDelivery: "SENT", teacherDeliveries: [], response: "DECLINED" }).label, "Declined");
-  assert.equal(invitationState({ studentDelivery: "PENDING", teacherDeliveries: [], response: "PENDING" }).label, "Queued");
+test("the students' and the teachers' menu items: the feature AND an invitation, or the page open", () => {
+  assert.equal(studentCampNavVisible(NEW, 1, false), true);
+  assert.equal(studentCampNavVisible(NEW, 0, false), false);
+  assert.equal(studentCampNavVisible(NEW, 0, true), true);
+  assert.equal(studentCampNavVisible(OLD, 3, true), false);
+  assert.equal(schoolCampNavVisible(NEW, 2, false), true);
+  assert.equal(schoolCampNavVisible(NEW, 0, false), false);
+  assert.equal(schoolCampNavVisible(OLD, 2, false), false);
+  // Shared camp invitations (owner 2026-12-11): coaches and staff with students shared in a notice (or on the page).
+  assert.equal(MENTOR_CAMP_SHARED.href, "/mentor/camp-shared");
+  assert.equal(sharedCampNavVisible(NEW, 3, false), true);
+  assert.equal(sharedCampNavVisible(NEW, 0, false), false);
+  assert.equal(sharedCampNavVisible(NEW, 0, true), true);
+  assert.equal(sharedCampNavVisible(OLD, 3, false), false);
+  // The backend's limits and the notice e-mail's label.
+  assert.deepEqual([MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS, EMAIL_KIND_LABEL.NOTICE], [30, 300, "Notice"]);
 });
 
-test("the student's answer: attending needs the arrival date and time and a phone (theirs or a guardian's)", () => {
-  assert.deepEqual(answerProblems({ attending: false }), []);
-  assert.deepEqual(answerProblems({ attending: true }), ["arrivalDate", "arrivalTime", "contactPhone"]);
-  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-07", arrivalTime: "09:05", guardianPhone: "+250788" }), []);
-  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "7/12", arrivalTime: "9am", contactPhone: "0788" }), ["arrivalDate", "arrivalTime"]);
+test("an invitation's state for staff", () => {
+  const s = (status, emailState, response) => invitationState({ status, emailState, response }).label;
+  assert.equal(s("ASSIGNED", "NONE", "PENDING"), "Assigned (not sent)");
+  assert.equal(s("QUEUED", "NONE", "PENDING"), "Being sent");
+  assert.equal(s("PUBLISHED", "SENT", "ATTENDING"), "Will attend");
+  assert.equal(s("PUBLISHED", "FAILED", "DECLINED"), "Declined");
+  assert.equal(s("PUBLISHED", "FAILED", "PENDING"), "E-mail failed");
+  assert.equal(s("PUBLISHED", "NONE", "PENDING"), "No e-mail address");
+  assert.equal(s("PUBLISHED", "SENT", "PENDING"), "Awaiting answer");
+});
+
+test("the student's answer: the arrival as the camp asks for it and the parent's contacts; a reason to decline", () => {
+  const parent = { guardianName: "Marie", guardianPhone: "+250788" };
+  assert.deepEqual(answerProblems({ attending: false }, EXACT), ["declineReason"]);
+  assert.deepEqual(answerProblems({ attending: false, declineReason: "Family event" }, EXACT), []);
+  assert.deepEqual(answerProblems({ attending: true }, EXACT), ["arrivalDate", "arrivalTime", "guardianName", "guardianPhone"]);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-20", arrivalTime: "09:05", ...parent }, EXACT), []);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-20", arrivalTime: "09:05", ...parent }, PERIODS), ["arrivalPeriod"]);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-20", arrivalPeriod: "Evening", ...parent }, PERIODS), ["arrivalPeriod"]);
+  assert.deepEqual(answerProblems({ attending: true, arrivalDate: "2026-12-20", arrivalPeriod: "Morning (8:00–12:00)", ...parent }, PERIODS), []);
+  assert.equal(arrivalOf({ arrivalDate: "2026-12-20", arrivalTime: "10:30", arrivalPeriod: null }), "2026-12-20 at 10:30");
+  assert.equal(arrivalOf({ arrivalDate: "2026-12-20", arrivalTime: null, arrivalPeriod: "Morning (8:00–12:00)" }), "2026-12-20, Morning (8:00–12:00)");
+  assert.equal(arrivalOf({ arrivalDate: null, arrivalTime: null, arrivalPeriod: null }), "—");
+});
+
+test("arrival periods and school recipients typed by staff", () => {
+  assert.deepEqual(parsePeriods("Morning\n\n Afternoon \nMorning"), ["Morning", "Afternoon"]);
+  assert.deepEqual(parseRecipients("Head@School.rw, office@school.rw\nnot-an-email; head@school.rw"), { emails: ["head@school.rw", "office@school.rw"], invalid: ["not-an-email"] });
+  assert.deepEqual(parseRecipients(""), { emails: [], invalid: [] });
 });
 
 test("the deadline is entered and shown in Kigali time (UTC+2)", () => {
@@ -51,45 +90,8 @@ test("the deadline is entered and shown in Kigali time (UTC+2)", () => {
   assert.equal(toKigaliInput(null), "");
 });
 
-test("the private link: the code comes only from the fragment (#token=), well formed", async () => {
-  const { parseLinkToken } = await import("../lib/camp-invitations/rules.ts");
-  const code = "A".repeat(20) + "b_c-" + "9".repeat(19);   // 43 characters
-  assert.equal(parseLinkToken(`#token=${code}`), code);
-  assert.equal(parseLinkToken(`token=${code}`), code);
-  assert.equal(parseLinkToken(""), "");
-  assert.equal(parseLinkToken("#token=short"), "");
-  assert.equal(parseLinkToken(`#token=${code}'--`), "");
-  assert.equal(parseLinkToken("#other=1"), "");
-});
-
-test("the private link: the code is removed from the address at once; a ?token= query is never used and is removed", async () => {
-  const { takeLinkToken } = await import("../lib/camp-invitations/rules.ts");
-  const code = "x".repeat(43);
-  const fake = (search, hash) => {
-    const calls = [];
-    return { calls, win: { location: { pathname: "/camp/confirm", search, hash }, history: { state: { k: 1 }, replaceState: (s, u, url) => calls.push([s, url]) } } };
-  };
-  let f = fake("", `#token=${code}`);
-  assert.equal(takeLinkToken(f.win), code);
-  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm"]]);   // no fragment left; the history state is kept
-  f = fake(`?token=${code}`, "");
-  assert.equal(takeLinkToken(f.win), "");                     // a query code would have reached the server: never used
-  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm"]]);
-  f = fake("?lang=en&token=abc", "");
-  takeLinkToken(f.win);
-  assert.deepEqual(f.calls, [[{ k: 1 }, "/camp/confirm?lang=en"]]);
-  f = fake("", "");
-  assert.equal(takeLinkToken(f.win), "");
-  assert.deepEqual(f.calls, []);                              // nothing to remove: the address is not touched
-});
-
-test("Sidebar Menu Management: the Camp Invitations menu is in both catalogues, can be hidden per role, and hiding removes it", async () => {
-  const { SIDEBAR_CATALOGUE, effectiveHidden, hiddenToSave, protectedMenus, withoutHidden } = await import("../lib/navigation/sidebar-visibility.ts");
-  for (const [portal, nav] of [["/admin", ADMIN_CAMP_INVITATIONS], ["/mentor", MENTOR_CAMP_INVITATIONS]]) {
-    assert.ok(SIDEBAR_CATALOGUE[portal].some((i) => i.href === nav.href), `${nav.href} in the ${portal} catalogue`);
-    assert.ok(!protectedMenus(portal).includes(nav.href), "not a protected menu");
-    assert.deepEqual(hiddenToSave(portal, new Set([nav.href])), [nav.href]);
-    const items = [{ href: `${portal}/dashboard` }, { href: nav.href }];
-    assert.deepEqual(withoutHidden(items, effectiveHidden([nav.href], portal)).map((i) => i.href), [`${portal}/dashboard`]);
-  }
+test("a notice's one-time key: a new UUID v4 each time (the backend never sends twice for one key)", () => {
+  const keys = new Set(Array.from({ length: 50 }, () => newRequestKey()));
+  assert.equal(keys.size, 50);
+  for (const k of keys) assert.match(k, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });

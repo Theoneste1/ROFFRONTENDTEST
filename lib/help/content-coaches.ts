@@ -187,10 +187,19 @@ const markingOverview: HelpTopic = {
 
 /** Olympiad Camp Invitations (owner 2026-12-06): Head Coaches and ROF Staff given sending access. */
 const campInvitations: HelpTopic = {
-  id: "hc-camp-invitations", paths: ["/mentor/camp-invitations"], title: "Camp Invitations",
-  summary: "Official invitations to the December Olympiad Camp for the selected students of a subject (when you have been given sending access).",
-  steps: ["Send: choose the subject, preview a student's e-mail and letter, tick students and click Send. A student is never invited twice.", "Responses: who will attend, their expected arrival and contacts; Download CSV."],
-  tips: ["The school's Olympiad coordinator receives a copy; a school without one gets a warning and only the student is invited.", "Retry re-sends only failed e-mails; Resend needs a reason and gives the student a new link."],
+  id: "hc-camp-invitations", paths: ["/mentor/camp-invitations"], title: "Camps",
+  summary: "The December Camps (when you have been given sending access): select students, publish their letters and follow their confirmations.",
+  steps: ["Select students: choose the camp, filter the students, tick them and click Assign (nothing is sent yet).", "Review & publish: check the students by school, preview the letters, check the school recipients, then Publish.", "Dashboard and Invitations: confirmations, expected arrivals and e-mail delivery; remind, retry, resend, export."],
+  tips: ["Each school receives one e-mail with the school letter listing its selected students; its teachers see the letters and answers in their portal.", "Retry sends only failed e-mails again; Resend needs a reason.",
+    "Notify: tick students under Invitations (or choose a camp) to tell their schools, people in the LMS or any e-mail address, with the letters attached. Notices lists what was sent; Withdraw stops a person seeing the students."],
+};
+
+/** Camp invitations an administrator shared with a coach (owner 2026-12-11). */
+const campShared: HelpTopic = {
+  id: "hc-camp-shared", paths: ["/mentor/camp-shared"], title: "Shared camp invitations",
+  summary: "Students invited to the Olympiad camps that the foundation shared with you: their school, Olympiad, camp, answer and letter.",
+  steps: ["Open Shared camp invitations in the menu, or the link in the e-mail you received.", "Search a student, school or camp.", "Click Letter to read a student's letter, or the download button to keep it."],
+  tips: ["You see only the students shared with you, for as long as the foundation keeps them shared."],
 };
 
 const marksReports: HelpTopic = {
@@ -214,6 +223,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, marksReports, campInvitations, predefinedEmails, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, campInvitations, campShared, predefinedEmails, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };

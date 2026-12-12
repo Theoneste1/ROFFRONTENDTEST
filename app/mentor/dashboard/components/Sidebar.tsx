@@ -16,11 +16,12 @@ import {
     Gauge,
     Send,
     Medal,
-    Mails
+    Mails,
+    Tent
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_COMPETITIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_PREDEFINED_EMAILS, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_CAMP_SHARED, MENTOR_COMPETITIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_PREDEFINED_EMAILS, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -29,7 +30,9 @@ import { markingOverviewNavVisible } from "@/lib/test-management/marking-overvie
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
-import { campInvitationsNavVisible } from "@/lib/camp-invitations/rules";
+import { campInvitationsNavVisible, sharedCampNavVisible } from "@/lib/camp-invitations/rules";
+import { useSharedCampInvitations } from "@/lib/queries/camp-invitations";
+import { hasFeature } from "@/lib/api/capabilities";
 import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 
@@ -50,6 +53,7 @@ const ICONS: Record<string, LucideIcon> = {
     "/mentor/students": Users,
     "/mentor/results": Award,
     "/mentor/camp-invitations": Send,
+    "/mentor/camp-shared": Tent,
     "/mentor/predefined-emails": Mails,
     "/mentor/competitions": Medal,
 };
@@ -67,6 +71,9 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     const hidden = useHiddenMenus();
     // Competitions: the backend feature AND a known permission of a sub-link (Head Coaches and ROF Staff; coaches may browse resources).
     const competitions = visibleCompetitionChildren("/mentor", detection, knownPermissions);
+    // Shared camp invitations (owner 2026-12-11): only when an administrator shared students with this person (or on the page).
+    const shared = useSharedCampInvitations(hasFeature(detection, "campManagement"));
+    const showShared = sharedCampNavVisible(detection, shared.data?.invitations.length ?? 0, pathname.startsWith(MENTOR_CAMP_SHARED.href));
     // Tests: Head Coaches (tests.view) on a backend with `testManagement` (lib/test-management/rules.ts). Marking: coaches
     // (tests.mark) on a backend with `testMarking` (lib/test-management/marking.ts).
     const items = [
@@ -88,6 +95,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         ...(customReportsNavVisible(detection, knownPermissions, false) ? [MENTOR_SHARED_REPORTS] : []),
         // Olympiad Camp Invitations (owner 2026-12-06): ROF Staff and Head Coaches given sending access.
         ...(campInvitationsNavVisible(detection, knownPermissions) ? [MENTOR_CAMP_INVITATIONS] : []),
+        ...(showShared ? [MENTOR_CAMP_SHARED] : []),
         // Predefined e-mails (owner 2026-12-09): Coaches, Head Coaches and ROF Staff given sending access.
         ...(predefinedEmailsNavVisible(detection, knownPermissions, "mentor") ? [MENTOR_PREDEFINED_EMAILS] : []),
         // Competitions (2026-12-08): Registrations and Resources, as a group.

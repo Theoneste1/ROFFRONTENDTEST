@@ -78,6 +78,16 @@ export const STUDENT_GUIDE: RoleGuide = {
       steps: ["Click a test to see your marks per question and the comments.", "Results appear only once they are published."],
     },
     {
+      id: "student-camp-invitations", paths: ["/student/camp-invitations", "/student/camp-confirmation"], title: "Camp invitations",
+      summary: "Your invitations to the Olympiad camps: the official letter and your attendance confirmation.",
+      steps: [
+        "Open Camp invitations in the menu, the link in your invitation e-mail, or the notification you received.",
+        "Read your official letter, or click Download PDF to keep it.",
+        "Choose \"Yes, I confirm my attendance\" with your expected arrival date and time and your parent's or guardian's name and phone, or \"No, I will not be able to attend\" with the reason, then Send my answer.",
+        "You can change your answer until the confirmation deadline. You receive a confirmation e-mail.",
+      ],
+    },
+    {
       id: "student-competitions", paths: ["/student/competitions"], title: "Competition resources",
       summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
       steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],
@@ -91,6 +101,16 @@ export const TEACHER_GUIDE: RoleGuide = {
   audience: "Teachers",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
+    {
+      id: "teacher-camp-invitations", paths: ["/teacher/camp-invitations"], title: "Camp invitations",
+      summary: "Your school's students selected for the Olympiad camps: their letters, their camp and their attendance confirmations.",
+      steps: [
+        "Open Camp invitations in the menu, or the link in the school's camp e-mail.",
+        "Click Letter to read a student's official letter, or the download button to keep it.",
+        "Show \"No answer yet\" to see who has not confirmed, and click Remind to send them a reminder (at most once a day).",
+        "Shared with you (when the foundation shares other students with you): their school, Olympiad, camp, answer and letter.",
+      ],
+    },
     {
       id: "teacher-students", paths: ["/teacher/dashboard"], title: "My students",
       summary: "Every student you are responsible for: the students of your schools and the students assigned to you.",

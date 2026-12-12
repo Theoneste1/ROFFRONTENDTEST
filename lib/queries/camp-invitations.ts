@@ -1,26 +1,53 @@
 "use client";
 
-/** Olympiad Camp Invitations (owner 2026-12-06): staff queries and the student's private link. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { campInvitationsApi, type CampAnswer, type CampInput } from "../api/camp-invitations";
+/** December Camp management (owner 2026-12-06/10/11): staff, student and school-representative queries. */
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  campInvitationsApi, type CampAnswer, type CampInput, type CandidateFilters, type InvitationFilters, type NotifyInput, type StudentInvitation,
+} from "../api/camp-invitations";
 import { queryKeys } from "../query/keys";
 
 const K = queryKeys.admin.campInvitations;
 
 export const useCampTemplate = (enabled: boolean) => useQuery({ queryKey: K.template(), queryFn: campInvitationsApi.template, enabled });
 export const useCampCamps = (enabled: boolean) => useQuery({ queryKey: K.camps(), queryFn: campInvitationsApi.camps, enabled });
-export const useCampSubjects = (enabled: boolean) => useQuery({ queryKey: K.subjects(), queryFn: campInvitationsApi.subjects, enabled });
+/** The camps, subjects and levels a sender chooses from. */
+export const useCampOptions = (enabled: boolean) => useQuery({ queryKey: K.options(), queryFn: campInvitationsApi.options, enabled });
 export const useCampSenders = (enabled: boolean) => useQuery({ queryKey: K.senders(), queryFn: campInvitationsApi.senders, enabled });
-export const useCampCandidates = (disciplineId: string | null) =>
-  useQuery({ queryKey: K.candidates(disciplineId ?? ""), queryFn: () => campInvitationsApi.candidates(disciplineId!), enabled: !!disciplineId });
-/** The invitations of a subject; re-read every 20 s while an e-mail is still queued (the outbox sends in the background). */
-export const useCampInvitations = (disciplineId: string | null) =>
+export const useCampSchools = (search: string) =>
+  useQuery({ queryKey: [...K.all, "schools", search], queryFn: () => campInvitationsApi.schools(search), enabled: search.trim().length >= 2, staleTime: 60_000 });
+/** Every active student, filtered, a page at a time (the previous page stays shown while the next one loads). */
+export const useCampCandidates = (filters: CandidateFilters | null) =>
+  useQuery({ queryKey: K.candidates(filters ?? {}), queryFn: () => campInvitationsApi.candidates(filters!), enabled: !!filters?.campId, placeholderData: keepPreviousData });
+export const useCampReview = (campId: string | null) =>
+  useQuery({ queryKey: [...K.all, "review", campId ?? ""], queryFn: () => campInvitationsApi.review(campId!), enabled: !!campId });
+/** The invitations; re-read every 20 s while an e-mail is still queued (the outbox sends in the background). */
+export const useCampInvitations = (filters: InvitationFilters | null) =>
   useQuery({
-    queryKey: K.invitations(disciplineId ?? ""),
-    queryFn: () => campInvitationsApi.invitations(disciplineId!),
-    enabled: !!disciplineId,
-    refetchInterval: (q) => (q.state.data?.invitations.some((i) => i.studentDelivery === "PENDING" || i.teacherDeliveries.includes("PENDING")) ? 20_000 : false),
+    queryKey: K.invitations(filters ?? {}),
+    queryFn: () => campInvitationsApi.invitations(filters!),
+    enabled: !!filters,
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => (q.state.data?.invitations.some((i) => i.status === "QUEUED" || i.emailState === "PENDING") ? 20_000 : false),
   });
+export const useCampDashboard = (q: { campId?: string; schoolId?: string }, enabled = true) =>
+  useQuery({ queryKey: [...K.all, "dashboard", q], queryFn: () => campInvitationsApi.dashboard(q), enabled });
+/** A publication's progress: re-read every 3 s until finished. */
+export const useCampPublication = (id: string | null) =>
+  useQuery({
+    queryKey: [...K.all, "publication", id ?? ""],
+    queryFn: () => campInvitationsApi.publication(id!),
+    enabled: !!id,
+    refetchInterval: (q) => (q.state.data?.finished ? false : 3_000),
+  });
+export const useCampEmails = (q: { campId?: string; invitationId?: string } | null) =>
+  useQuery({ queryKey: [...K.all, "emails", q ?? {}], queryFn: () => campInvitationsApi.emails(q!), enabled: !!q && !!(q.campId || q.invitationId) });
+export const useCampNotices = (campId?: string) =>
+  useQuery({ queryKey: [...K.all, "notices", campId ?? ""], queryFn: () => campInvitationsApi.notices(campId) });
+export const useNoticeRecipientUsers = (search: string) =>
+  useQuery({ queryKey: [...K.all, "recipient-users", search], queryFn: () => campInvitationsApi.recipientUsers(search), enabled: search.trim().length >= 2, staleTime: 60_000 });
+export const useCampCorrections = (id: string | null) =>
+  useQuery({ queryKey: [...K.all, "corrections", id ?? ""], queryFn: () => campInvitationsApi.corrections(id!), enabled: !!id });
 
 /** After any change: everything of this feature is re-read. */
 function useRefresh() {
@@ -28,55 +55,61 @@ function useRefresh() {
   return () => qc.invalidateQueries({ queryKey: K.all });
 }
 
-export function useSaveCampTemplate() {
+function useStaffMutation<A, R>(fn: (a: A) => Promise<R>) {
   const refresh = useRefresh();
-  return useMutation({ mutationFn: (t: { subject: string; body: string }) => campInvitationsApi.saveTemplate(t.subject, t.body), onSuccess: refresh });
-}
-export function useRestoreCampTemplate() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: campInvitationsApi.restoreTemplate, onSuccess: refresh });
-}
-export function useUploadLetterhead() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (file: File) => campInvitationsApi.uploadLetterhead(file), onSuccess: refresh });
-}
-export function useRestoreLetterhead() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: campInvitationsApi.restoreLetterhead, onSuccess: refresh });
-}
-export function useSaveCamp() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (c: { disciplineId: string; input: CampInput }) => campInvitationsApi.saveCamp(c.disciplineId, c.input), onSuccess: refresh });
-}
-export function useGrantSender() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (g: { userId: string; reason: string; expiresAt?: string }) => campInvitationsApi.grantSender(g.userId, g.reason, g.expiresAt), onSuccess: refresh });
-}
-export function useRevokeSender() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (overrideId: string) => campInvitationsApi.revokeSender(overrideId), onSuccess: refresh });
-}
-export function useSendCampInvitations() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (s: { disciplineId: string; studentIds: string[] }) => campInvitationsApi.send(s.disciplineId, s.studentIds), onSuccess: refresh });
-}
-export function useRetryCampInvitation() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (id: string) => campInvitationsApi.retry(id), onSuccess: refresh });
-}
-export function useResendCampInvitation() {
-  const refresh = useRefresh();
-  return useMutation({ mutationFn: (r: { id: string; reason: string }) => campInvitationsApi.resend(r.id, r.reason), onSuccess: refresh });
+  return useMutation({ mutationFn: fn, onSuccess: refresh });
 }
 
-export const usePublicCampInvitation = (token: string) =>
-  useQuery({ queryKey: ["camp-invitation", "public", token], queryFn: () => campInvitationsApi.publicView(token), retry: false, enabled: token.length > 0 });
-export const usePublicCampLetter = (token: string, enabled: boolean) =>
-  useQuery({ queryKey: ["camp-invitation", "letter", token], queryFn: () => campInvitationsApi.publicLetter(token), retry: false, enabled: enabled && token.length > 0, staleTime: Infinity });
-export function useRespondCampInvitation(token: string) {
+export const useSaveCampTemplate = () => useStaffMutation((t: { subject: string; body: string }) => campInvitationsApi.saveTemplate(t.subject, t.body));
+export const useRestoreCampTemplate = () => useStaffMutation(() => campInvitationsApi.restoreTemplate());
+/** Create a camp (no id) or change one. */
+export const useSaveCamp = () => useStaffMutation((c: { campId?: string; input: CampInput }) => (c.campId ? campInvitationsApi.saveCamp(c.campId, c.input) : campInvitationsApi.createCamp(c.input)));
+export const useDeleteCamp = () => useStaffMutation((campId: string) => campInvitationsApi.deleteCamp(campId));
+export const useGrantSender = () => useStaffMutation((g: { userId: string; reason: string; expiresAt?: string }) => campInvitationsApi.grantSender(g.userId, g.reason, g.expiresAt));
+export const useRevokeSender = () => useStaffMutation((overrideId: string) => campInvitationsApi.revokeSender(overrideId));
+export const useAssignCampers = () => useStaffMutation((a: { campId: string; disciplineId?: string; studentIds: string[] }) => campInvitationsApi.assign(a.campId, a.disciplineId, a.studentIds));
+export const useUnassignCamper = () => useStaffMutation((id: string) => campInvitationsApi.unassign(id));
+export const useUpdateCampInvitation = () => useStaffMutation((u: { id: string; stream?: string; disciplineId?: string }) => campInvitationsApi.updateInvitation(u.id, { stream: u.stream, disciplineId: u.disciplineId }));
+export const usePublishCamp = () => useStaffMutation((p: { campId: string; schoolRecipients?: Record<string, string[]>; notifySchools?: boolean }) => campInvitationsApi.publish(p.campId, p.schoolRecipients, p.notifySchools ?? true));
+export const useNotifyCamp = () => useStaffMutation((input: NotifyInput) => campInvitationsApi.notify(input));
+export const useWithdrawCampNotice = () => useStaffMutation((recipientId: string) => campInvitationsApi.withdrawNotice(recipientId));
+export const useRetryCampEmails = () => useStaffMutation((q: { campId?: string; schoolId?: string; invitationId?: string }) => campInvitationsApi.retry(q));
+export const useResendCampInvitation = () => useStaffMutation((r: { id: string; reason: string }) => campInvitationsApi.resend(r.id, r.reason));
+export const useRemindCampStudents = () => useStaffMutation((q: { campId: string; schoolId?: string; invitationIds?: string[] }) => campInvitationsApi.remindStudents(q));
+export const useRemindCampSchools = () => useStaffMutation((q: { campId: string; schoolIds?: string[] }) => campInvitationsApi.remindSchools(q));
+export const useCorrectCampResponse = () => useStaffMutation((c: { id: string; answer: CampAnswer & { reason: string } }) => campInvitationsApi.correctResponse(c.id, c.answer));
+
+// ── The signed-in student's own invitations ───────────────────────────────────────────────────────────────────────
+const MINE = ["camp-invitation", "mine"] as const;
+
+/** The student's invitations (also decides the sidebar item: re-read at most every 10 minutes). */
+export const useMyCampInvitations = (enabled: boolean) =>
+  useQuery({ queryKey: MINE, queryFn: campInvitationsApi.mine, enabled, staleTime: 10 * 60_000 });
+export const useMyCampInvitation = (id: string) =>
+  useQuery({ queryKey: [...MINE, "one", id], queryFn: () => campInvitationsApi.myInvitation(id), retry: false });
+export const useMyCampLetter = (id: string, enabled = true) =>
+  useQuery({ queryKey: [...MINE, "letter", id], queryFn: () => campInvitationsApi.myLetter(id), retry: false, enabled, staleTime: Infinity });
+export function useAnswerMyCampInvitation(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (a: CampAnswer) => campInvitationsApi.respond(token, a),
-    onSuccess: (data) => qc.setQueryData(["camp-invitation", "public", token], data),
+    mutationFn: (a: CampAnswer) => campInvitationsApi.answerMine(id, a),
+    onSuccess: (data) => {
+      qc.setQueryData<StudentInvitation>([...MINE, "one", id], data);
+      qc.setQueryData<StudentInvitation[]>(MINE, (old) => old?.map((i) => (i.id === id ? data : i)));
+    },
   });
+}
+
+// ── What a notice shared with me (Teachers, Coaches, Head Coaches, ROF Staff, Administrators) ─────────────────
+export const useSharedCampInvitations = (enabled = true) =>
+  useQuery({ queryKey: ["camp-invitation", "shared"], queryFn: campInvitationsApi.shared, enabled, staleTime: 5 * 60_000 });
+
+// ── The school representatives (Teachers of the school) ───────────────────────────────────────────────────────
+const SCHOOL = ["camp-invitation", "school"] as const;
+
+export const useSchoolCampInvitations = (enabled: boolean, campId?: string) =>
+  useQuery({ queryKey: [...SCHOOL, campId ?? ""], queryFn: () => campInvitationsApi.school(campId), enabled, staleTime: 10 * 60_000 });
+export function useSchoolCampRemind() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (campId: string) => campInvitationsApi.schoolRemind(campId), onSuccess: () => qc.invalidateQueries({ queryKey: SCHOOL }) });
 }

@@ -82,7 +82,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
   const welcome = WELCOME[path] ?? DEFAULT_WELCOME;
   const panelPhoto = PANEL_PHOTO[path] ?? DEFAULT_PANEL_PHOTO;
   // The camp invitation page (owner 2026-12-06) shows the official letter: the wider card too.
-  const wide = WIDE.has(path) || path === "/camp/confirm";
+  const wide = WIDE.has(path);
   return (
     <div className="min-h-dvh w-full bg-white font-sans lg:grid lg:grid-cols-[minmax(380px,5fr)_7fr] lg:bg-[#f5f6fb]" data-auth-frame={wide ? "signup" : "login"}>
       {/* Brand panel (large screens): stays in view while the form scrolls. */}

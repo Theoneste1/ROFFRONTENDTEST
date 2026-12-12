@@ -11,16 +11,20 @@ import {
   Award,
   Users,
   UserCircle,
-  Medal
+  Medal,
+  Tent
 } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { STUDENT_ASSIGNMENTS, STUDENT_COMPETITIONS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
+import { STUDENT_ASSIGNMENTS, STUDENT_CAMP_INVITATIONS, STUDENT_COMPETITIONS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { answerNavVisible } from "@/lib/test-management/submissions";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
+import { hasFeature } from "@/lib/api/capabilities";
+import { studentCampNavVisible } from "@/lib/camp-invitations/rules";
+import { useMyCampInvitations } from "@/lib/queries/camp-invitations";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 
 interface SidebarProps {
@@ -41,6 +45,9 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   const hidden = useHiddenMenus();
   // Competitions: Primary School, Juniors, Seniors (the feature AND competitions.resources.view).
   const competitions = visibleCompetitionChildren("/student", detection, knownPermissions);
+  // Camp invitations (owner 2026-12-10): only for a student who has one (or while the page is open).
+  const campInvitations = useMyCampInvitations(hasFeature(detection, "studentCampInvitations"));
+  const showCamp = studentCampNavVisible(detection, campInvitations.data?.length ?? 0, pathname.startsWith(STUDENT_CAMP_INVITATIONS.href));
 
   // Function to check if link is active
   const isActive = (path: string) => {
@@ -82,6 +89,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             // Student public profiles (owner 2026-11-29): find other participants; manage what they see of me.
             { href: STUDENT_FIND_STUDENTS.href, label: STUDENT_FIND_STUDENTS.label, icon: Users, active: isActive(STUDENT_FIND_STUDENTS.href) },
             { href: STUDENT_PUBLIC_PROFILE.href, label: STUDENT_PUBLIC_PROFILE.label, icon: UserCircle, active: isActive(STUDENT_PUBLIC_PROFILE.href) },
+            ...(showCamp ? [{ href: STUDENT_CAMP_INVITATIONS.href, label: STUDENT_CAMP_INVITATIONS.label, icon: Tent, active: isActive(STUDENT_CAMP_INVITATIONS.href) }] : []),
             ...(competitions.length
               ? [{
                   href: STUDENT_COMPETITIONS.href, label: STUDENT_COMPETITIONS.label, icon: Medal, active: isActive(STUDENT_COMPETITIONS.href),

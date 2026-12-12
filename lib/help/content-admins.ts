@@ -142,9 +142,9 @@ const ADMIN_TOPICS: HelpTopic[] = [
     ["Click Change availability: Open now, Scheduled (Kigali time) or Closed.", "Require e-mail activation per form if needed.", "Edit messages sets the closed message people see."]),
   t("countries", ["/admin/countries"], "Countries", "Correct a country's name or calling code."),
   t("subscribers", ["/admin/subscribers"], "Subscribers", "The news mailing list and the mailings sent to it."),
-  t("camp-invitations", ["/admin/camp-invitations"], "Camp Invitations",
-    "Official invitations to the December Olympiad Camp for the selected students of each subject.",
-    ["Send: choose a subject, preview a student's e-mail and letter, tick students and click Send (a student is never invited twice).", "Responses: who will attend, their arrival and contacts; Download CSV.", "Template, Camp details and Access: for those who manage the template."]),
+  t("camp-invitations", ["/admin/camp-invitations"], "Camps",
+    "December Camps: select students for the Mathematics, Physics and Computing camps, publish their personal letters to them and their schools, and follow their confirmations.",
+    ["Camps: create each camp (subject, dates, venue, expected arrival, arrival time or periods, instructions, deadline, signatory).", "Select students: choose the camp, filter (school, district, level, grade, gender, selected on a paper), tick students one by one, a page or all matching, and click Assign. Nothing is sent yet.", "Review & publish: check the students by school, preview their letters, check each school's e-mail recipients, choose whether to e-mail the schools now, then Publish. Sending happens in the background; each student's letter is attached to their e-mail.", "Dashboard and Invitations: who confirmed, declined or has not answered, expected arrivals, e-mail delivery; remind students and schools, retry failed e-mails, resend, correct an answer, export CSV.", "Notify: tick students under Invitations (or choose a camp and click Notify about this camp), then choose their schools (each gets only its own students: the school letter and every student's letter, over several numbered e-mails above 30), people in the LMS and any e-mail addresses. Pressing Send twice never sends twice; the same notice again within minutes asks for a confirmation. Download letters (ZIP) saves the ticked letters.", "Notices: every notice sent, its recipients and their e-mails; Withdraw stops a person in the LMS seeing the students."]),
   t("predefined-emails", ["/admin/predefined-emails"], "Predefined e-mails",
     "E-mails written in advance (for example the Competition Q&A), with their documents, sent by the people you choose.",
     [
@@ -216,9 +216,19 @@ const banks: HelpTopic = t("banks", ["/admin/banks"], "Banks",
   ],
   ["Umwalimu SACCO always stays, with exactly 12 digits.", "A bank people use cannot be removed, only switched off.", "Nobody is locked out by a change: people are asked only when they next change their account number."]);
 
+const newsletters: HelpTopic = t("newsletters", ["/admin/newsletters"], "Newsletters",
+  "Newsletters written section by section, with a live preview, saved as drafts until they are ready.",
+  [
+    "Click New newsletter, give it a name and choose what it starts from (the 2026 year-end letter, or an empty one).",
+    "Open a section on the left and change its texts, numbers and photos; the preview on the right shows the newsletter as it will look.",
+    "Anything in [square brackets] is highlighted in yellow in the preview: it is still to be filled in.",
+    "Add, move or remove sections and their items; click Save draft (or press Ctrl+S).",
+  ],
+  ["Uploaded photos are resized and tinted in ROF blue (untick 'Tint in ROF blue' to keep the original colours).", "Write **text** for bold. A blank line starts a new paragraph.", "Nothing is sent: newsletters are drafts for now."]);
+
 export const SUPER_ADMIN_GUIDE: RoleGuide = {
   role: "SUPER_ADMIN",
   audience: "Super Administrators",
   gettingStarted: ADMIN_GUIDE.gettingStarted,
-  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
+  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, newsletters, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
 };

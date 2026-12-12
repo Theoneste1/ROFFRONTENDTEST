@@ -89,6 +89,9 @@ export const ADMIN_REGISTRATION_DATA: NavItem = { href: "/admin/registration-dat
 /** The bank list (owner 2026-11-27): Super Administrators only, with a backend advertising managedBanks (lib/admin/banks.ts). */
 export const ADMIN_BANKS: NavItem = { href: "/admin/banks", label: "Banks" };
 
+/** Newsletters (owner 2026-12-10): Super Administrators only, with a backend advertising newsletters (lib/admin/newsletters.ts). */
+export const ADMIN_NEWSLETTERS: NavItem = { href: "/admin/newsletters", label: "Newsletters" };
+
 /** Google Workspace (2027-01): Super Administrators only, with a backend advertising googleWorkspace (lib/admin/google-workspace.ts). */
 export const ADMIN_GOOGLE_WORKSPACE: NavItem = { href: "/admin/google-workspace", label: "Google Workspace" };
 
@@ -182,8 +185,10 @@ export const ADMIN_SUBSCRIBERS: NavItem = { href: "/admin/subscribers", label: "
  * (campInvitations.send) — Administrators in their portal; ROF Staff and Head Coaches given sending access in theirs.
  * Separately gated (lib/camp-invitations/rules.ts → campInvitationsNavVisible): the backend feature AND either permission.
  */
-export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camp Invitations" };
-export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camp Invitations" };
+export const ADMIN_CAMP_INVITATIONS: NavItem = { href: "/admin/camp-invitations", label: "Camps" };
+export const MENTOR_CAMP_INVITATIONS: NavItem = { href: "/mentor/camp-invitations", label: "Camps" };
+/** The camp students an administrator shared with a coach, Head Coach or ROF Staff in a notice (owner 2026-12-11). */
+export const MENTOR_CAMP_SHARED: NavItem = { href: "/mentor/camp-shared", label: "Shared camp invitations" };
 
 /**
  * Predefined e-mails (owner 2026-12-09): Administrators write them (email.bulkSend) and send them; people an Administrator
@@ -203,7 +208,11 @@ export const TEACHER_PREDEFINED_EMAILS: NavItem = { href: "/teacher/predefined-e
 export const ADMIN_COMPETITIONS: NavItem = { href: "/admin/competitions", label: "Competitions" };
 export const MENTOR_COMPETITIONS: NavItem = { href: "/mentor/competitions", label: "Competitions" };
 export const STUDENT_COMPETITIONS: NavItem = { href: "/student/competitions", label: "Competitions" };
+/** The student's Olympiad camp invitations (owner 2026-12-10): the letter and the attendance confirmation. */
+export const STUDENT_CAMP_INVITATIONS: NavItem = { href: "/student/camp-invitations", label: "Camp invitations" };
 export const TEACHER_COMPETITIONS: NavItem = { href: "/teacher/competitions", label: "Competitions" };
+/** The school's selected students for the Olympiad camps (owner 2026-12-11): letters and attendance confirmations. */
+export const TEACHER_CAMP_INVITATIONS: NavItem = { href: "/teacher/camp-invitations", label: "Camp invitations" };
 
 /** The administrators' "Settings" link (platform settings). */
 export const ADMIN_SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", permission: "settings.manage" };
