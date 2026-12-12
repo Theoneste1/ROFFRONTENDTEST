@@ -35,6 +35,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: STATIC_SECURITY_HEADERS }];
   },
+  // The short address printed in the camp invitation letters (owner 2026-12-12): lms.rwandaolympiadfoundation.org/camp
+  // opens the student's camp invitations (sign-in first when needed).
+  async redirects() {
+    return [{ source: "/camp", destination: "/student/camp-invitations", permanent: false }];
+  },
   async rewrites() {
     return [
       {
