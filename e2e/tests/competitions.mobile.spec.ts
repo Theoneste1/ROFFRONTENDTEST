@@ -49,7 +49,7 @@ test("home: the Competitions menu opens in the phone menu with its five links", 
   await page.goto("/");
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("button", { name: "Competitions" }).click();
-  for (const name of ["Register your school", "Check registration", "Primary School", "Juniors", "Seniors"]) await expect(page.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Register your school", "Check registered schools", "Primary School", "Juniors", "Seniors"]) await expect(page.getByRole("link", { name })).toBeVisible();
   await expectFits(page);
 });
 

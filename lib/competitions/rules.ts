@@ -165,7 +165,7 @@ export function homeCompetitionLinks(detection: BackendDetection | null | undefi
   if (!competitionsSupported(detection)) return [];
   return [
     { href: "/competitions/register", label: "Register your school" },
-    { href: "/competitions/check", label: "Check registration" },
+    { href: "/competitions/check", label: "Check registered schools" },
     ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: publicResourcesSupported(detection) ? "Resources" : "Resources (sign in required)" })),
   ];
 }

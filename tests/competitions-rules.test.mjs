@@ -72,7 +72,7 @@ test("home menu: Register, Check, then the three resources, in that order (sign 
   assert.equal(publicResourcesSupported(PUBLIC), true);
   assert.deepEqual(homeCompetitionLinks(PUBLIC), [
     { href: "/competitions/register", label: "Register your school" },
-    { href: "/competitions/check", label: "Check registration" },
+    { href: "/competitions/check", label: "Check registered schools" },
     { href: "/competitions/resources?category=primary", label: "Primary School", group: "Resources" },
     { href: "/competitions/resources?category=juniors", label: "Juniors", group: "Resources" },
     { href: "/competitions/resources?category=seniors", label: "Seniors", group: "Resources" },
