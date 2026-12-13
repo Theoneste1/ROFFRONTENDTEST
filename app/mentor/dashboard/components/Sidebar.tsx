@@ -17,11 +17,12 @@ import {
     Send,
     Medal,
     Mails,
-    Tent
+    Tent,
+    MessagesSquare
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_CAMP_SHARED, MENTOR_COMPETITIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_PREDEFINED_EMAILS, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { MENTOR_ARCHIVE_TESTS, MENTOR_ARCHIVED_MARKS, MENTOR_CAMP_INVITATIONS, MENTOR_COMMUNICATION_GROUPS, MENTOR_CAMP_SHARED, MENTOR_COMPETITIONS, MENTOR_MARKING, MENTOR_MARKING_OVERVIEW, MENTOR_MARKS_REPORTS, canSeeNavItem, MENTOR_NAV, MENTOR_PREDEFINED_EMAILS, MENTOR_RESULTS, MENTOR_SHARED_REPORTS, MENTOR_STUDENTS, MENTOR_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { coachNavVisible } from "@/lib/coaches/coach-access";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { testsNavVisible } from "@/lib/test-management/rules";
@@ -34,6 +35,7 @@ import { campInvitationsNavVisible, sharedCampNavVisible } from "@/lib/camp-invi
 import { useSharedCampInvitations } from "@/lib/queries/camp-invitations";
 import { hasFeature } from "@/lib/api/capabilities";
 import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
+import { groupsNavVisible } from "@/lib/communication-groups/rules";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 
 interface SidebarProps {
@@ -55,6 +57,7 @@ const ICONS: Record<string, LucideIcon> = {
     "/mentor/camp-invitations": Send,
     "/mentor/camp-shared": Tent,
     "/mentor/predefined-emails": Mails,
+    "/mentor/communication-groups": MessagesSquare,
     "/mentor/competitions": Medal,
 };
 
@@ -98,6 +101,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         ...(showShared ? [MENTOR_CAMP_SHARED] : []),
         // Predefined e-mails (owner 2026-12-09): Coaches, Head Coaches and ROF Staff given sending access.
         ...(predefinedEmailsNavVisible(detection, knownPermissions, "mentor") ? [MENTOR_PREDEFINED_EMAILS] : []),
+        // Communication Groups (owner 2026-12-13): the groups they belong to.
+        ...(groupsNavVisible(detection) ? [MENTOR_COMMUNICATION_GROUPS] : []),
         // Competitions (2026-12-08): Registrations and Resources, as a group.
         ...(competitions.length ? [MENTOR_COMPETITIONS] : []),
     ];

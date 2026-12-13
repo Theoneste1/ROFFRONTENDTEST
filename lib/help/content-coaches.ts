@@ -1,6 +1,6 @@
 /** Help for Coaches and Head Coaches (Coach and Head Coach user guides, 2026-11-25, and the marking redesign of 2026-11-26). */
 import type { HelpTopic, RoleGuide } from "./types";
-import { discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
+import { communicationGroups, discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
 
 const coachDashboard: HelpTopic = {
   id: "coach-dashboard", paths: ["/mentor/dashboard"], title: "Dashboard",
@@ -149,7 +149,7 @@ export const COACH_GUIDE: RoleGuide = {
   role: "COACH",
   audience: "Coaches",
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
-  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, competitions, predefinedEmails, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
+  topics: [coachDashboard, courses, assignments, reviews, marking, questionMarking, archiveTests, coachMarksReports, coachStudents, coachResults, sharedReports, competitions, predefinedEmails, communicationGroups, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide],
 };
 
 const programme: HelpTopic = {
@@ -223,6 +223,6 @@ export const HEAD_COACH_GUIDE: RoleGuide = {
   gettingStarted: [openWebsite, signIn, forgotPassword, phoneMenu],
   topics: [
     { ...coachDashboard, summary: "What is happening in your programmes: tests, papers awaiting approval and your coaches' work." },
-    programme, tests, markingOverview, marksReports, campInvitations, campShared, predefinedEmails, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    programme, tests, markingOverview, marksReports, campInvitations, campShared, predefinedEmails, competitions, archiveTests, archivedMarks, testReports, courses, assignments, reviews, sharedReports, communicationGroups, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
