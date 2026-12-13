@@ -1,10 +1,10 @@
 'use client';
 
 import { usePathname } from "next/navigation";
-import { Award, FileQuestion, Mails, Medal, Table2, Tent, Users } from "lucide-react";
+import { Award, FileQuestion, Mails, Medal, MessagesSquare, Table2, Tent, Users } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { TEACHER_CAMP_INVITATIONS, TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_PREDEFINED_EMAILS, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
+import { TEACHER_CAMP_INVITATIONS, TEACHER_COMMUNICATION_GROUPS, TEACHER_COMPETITIONS, TEACHER_NAV, TEACHER_PREDEFINED_EMAILS, TEACHER_RESULTS, TEACHER_SHARED_REPORTS, TEACHER_TESTS, visibleNav } from "@/lib/auth/navigation";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
 import { resultsNavVisible } from "@/lib/test-management/results";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
@@ -13,6 +13,7 @@ import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { visibleCompetitionChildren } from "@/lib/competitions/rules";
 import { predefinedEmailsNavVisible } from "@/lib/predefined-emails/rules";
+import { groupsNavVisible } from "@/lib/communication-groups/rules";
 import { hasFeature } from "@/lib/api/capabilities";
 import { schoolCampNavVisible } from "@/lib/camp-invitations/rules";
 import { useSchoolCampInvitations, useSharedCampInvitations } from "@/lib/queries/camp-invitations";
@@ -42,9 +43,11 @@ export default function Sidebar({ isOpen }: { isOpen: boolean }) {
     // Predefined e-mails (owner 2026-12-09): Teachers given sending access.
     ...(predefinedEmailsNavVisible(detection, knownPermissions, "teacher") ? [TEACHER_PREDEFINED_EMAILS] : []),
     ...(showCamp ? [TEACHER_CAMP_INVITATIONS] : []),
+    // Communication Groups (owner 2026-12-13): the groups they belong to.
+    ...(groupsNavVisible(detection) ? [TEACHER_COMMUNICATION_GROUPS] : []),
     ...(competitions.length ? [TEACHER_COMPETITIONS] : []),
   ];
-  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : href === TEACHER_PREDEFINED_EMAILS.href ? Mails : href === TEACHER_CAMP_INVITATIONS.href ? Tent : Users);
+  const iconOf = (href: string) => (href === TEACHER_TESTS.href ? FileQuestion : href === TEACHER_RESULTS.href ? Award : href === TEACHER_SHARED_REPORTS.href ? Table2 : href === TEACHER_COMPETITIONS.href ? Medal : href === TEACHER_PREDEFINED_EMAILS.href ? Mails : href === TEACHER_CAMP_INVITATIONS.href ? Tent : href === TEACHER_COMMUNICATION_GROUPS.href ? MessagesSquare : Users);
 
   return (
     <aside

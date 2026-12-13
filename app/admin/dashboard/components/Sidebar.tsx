@@ -29,12 +29,14 @@ import {
   Settings,
   Medal,
   Mails,
-  Newspaper
+  Newspaper,
+  MessagesSquare
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COMMUNICATION_GROUPS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
+import { groupsNavVisible } from "@/lib/communication-groups/rules";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { newslettersNavVisible } from "@/lib/admin/newsletters";
 import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
@@ -79,6 +81,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/registration-data": Database,
   "/admin/camp-invitations": Send,
   "/admin/predefined-emails": Mails,
+  "/admin/communication-groups": MessagesSquare,
   "/admin/newsletters": Newspaper,
   "/admin/competitions": Medal,
   "/admin/settings": Settings,
@@ -128,6 +131,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(campInvitationsNavVisible(detection, knownPermissions) ? [ADMIN_CAMP_INVITATIONS] : []),
     // Predefined e-mails (owner 2026-12-09): the backend feature AND email.bulkSend (manage) or emails.sendPredefined (send).
     ...(predefinedEmailsNavVisible(detection, knownPermissions, "admin") ? [ADMIN_PREDEFINED_EMAILS] : []),
+    // Communication Groups (owner 2026-12-13): every administrator (all groups with communicationGroups.manage).
+    ...(groupsNavVisible(detection) ? [ADMIN_COMMUNICATION_GROUPS] : []),
     // Newsletters (owner 2026-12-10): Super Administrators only, with a backend advertising newsletters.
     ...(newslettersNavVisible(detection, role) ? [ADMIN_NEWSLETTERS] : []),
     // Competitions (2026-12-08): Registrations and Resources, as a group.

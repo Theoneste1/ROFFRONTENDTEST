@@ -211,6 +211,14 @@ export const STUDENT_COMPETITIONS: NavItem = { href: "/student/competitions", la
 /** The student's Olympiad camp invitations (owner 2026-12-10): the letter and the attendance confirmation. */
 export const STUDENT_CAMP_INVITATIONS: NavItem = { href: "/student/camp-invitations", label: "Camp invitations" };
 export const TEACHER_COMPETITIONS: NavItem = { href: "/teacher/competitions", label: "Competitions" };
+/**
+ * Communication Groups (owner 2026-12-13): every portal, on a backend advertising `communicationGroups`
+ * (lib/communication-groups/rules.ts → groupsNavVisible). Membership decides what each person sees on the page.
+ */
+export const ADMIN_COMMUNICATION_GROUPS: NavItem = { href: "/admin/communication-groups", label: "Communication Groups" };
+export const MENTOR_COMMUNICATION_GROUPS: NavItem = { href: "/mentor/communication-groups", label: "Communication Groups" };
+export const TEACHER_COMMUNICATION_GROUPS: NavItem = { href: "/teacher/communication-groups", label: "Communication Groups" };
+export const STUDENT_COMMUNICATION_GROUPS: NavItem = { href: "/student/communication-groups", label: "Communication Groups" };
 /** The school's selected students for the Olympiad camps (owner 2026-12-11): letters and attendance confirmations. */
 export const TEACHER_CAMP_INVITATIONS: NavItem = { href: "/teacher/camp-invitations", label: "Camp invitations" };
 

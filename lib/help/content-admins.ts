@@ -1,6 +1,6 @@
 /** Help for Administrators and Super Administrators (Administrator and Super Administrator user guides, 2026-11-25). */
 import type { HelpTopic, RoleGuide } from "./types";
-import { discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
+import { communicationGroups, discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
 
 const t = (id: string, paths: string[], title: string, summary: string, steps?: string[], tips?: string[]): HelpTopic =>
   ({ id: `admin-${id}`, paths, title, summary, steps, tips });
@@ -168,7 +168,7 @@ const ADMIN_TOPICS: HelpTopic[] = [
   t("settings-sidebar", ["/admin/settings/sidebar"], "Sidebar Menu Management",
     "Choose which menus appear in the left sidebar for each role. Permissions and page access don't change.",
     ["Pick a role.", "Switch menus off to hide them, or on to show them.", "Click Save. Restore defaults shows every menu again.", "The home page and Platform settings always stay."]),
-  discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+  communicationGroups, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   t("student-requests", ["/admin/student-requests"], "Student Requests",
     "Corrections of students' details and new students proposed in Google spreadsheets. Nothing changes until you approve.",
     [
