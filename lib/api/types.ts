@@ -34,6 +34,8 @@ export type Permission =
   | "divisions.manage" | "courses.manage" | "mentorAssignments.manage"
   | "mentorRequests.decide" | "settings.manage" | "email.bulkSend"
   | "audit.view" | "activity.view"
+  // Communication Groups (owner 2026-12-13): create, archive and manage every group.
+  | "communicationGroups.manage"
   // Competitions (capability competitions, 2026-12-08): school registrations and competition resources.
   | "competitions.registrations.view" | "competitions.registrations.manage"
   | "competitions.resources.view" | "competitions.resources.manage"

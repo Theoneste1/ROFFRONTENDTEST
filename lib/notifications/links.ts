@@ -22,6 +22,8 @@ const RE = {
   result: new RegExp(`^/results/${ID}/?$`),
   resource: new RegExp(`^/courses/${ID}/resources/${ID}/?$`),
   discussion: new RegExp(`^/discussions/${ID}/?$`),
+  /** Communication Groups (owner 2026-12-13): every portal has the group pages. */
+  group: new RegExp(`^/communication-groups/${ID}/?$`),
 };
 
 /** Portal-prefixed paths the backend links to, per portal (all exist in this app). */
@@ -58,6 +60,12 @@ export function discussionHref(role: string | null | undefined, threadId: string
 export function resolveLink(link: string, role: string | null | undefined, data?: Record<string, string | undefined> | null): string | null {
   const prefix = portalPrefix(role);
   if (!prefix) return null;
+  // A group link opens the group page of every portal (with its ?tab=…).
+  const group = !link.startsWith("//") ? link.split("?", 1)[0].match(RE.group) : null;
+  if (group) {
+    const tab = new URLSearchParams(link.split("?", 2)[1] ?? "").get("tab");
+    return `${prefix}/communication-groups/${group[1]}${tab && /^[a-z]{3,20}$/.test(tab) ? `?tab=${tab}` : ""}`;
+  }
   if (WITHOUT_COURSE_PAGES.includes(prefix)) {
     const path = link.split("?", 1)[0];
     return !link.startsWith("//") && PORTAL_PATHS[prefix].some((re) => re.test(path)) ? link : null;

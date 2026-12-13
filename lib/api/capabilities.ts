@@ -362,6 +362,11 @@ export const KNOWN_FEATURES = [
    */
   "predefinedEmails",
   /**
+   * Communication Groups (owner 2026-12-13): groups of LMS users with a member directory, discussions, announcements
+   * and group e-mail — /{portal}/communication-groups in every portal. Without it: no menu or page content.
+   */
+  "communicationGroups",
+  /**
    * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live
    * preview and ROF-blue photos (/admin/newsletters). Drafts only. Without it: no menu or page content.
    */

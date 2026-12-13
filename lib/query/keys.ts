@@ -263,6 +263,17 @@ export const queryKeys = {
     replies: (commentId: string) => [...queryKeys.discussions.all, "replies", commentId] as const,
   },
 
+  /** Communication Groups (owner 2026-12-13): lists, one group and its members, messages and replies. */
+  communicationGroups: {
+    all: ["communication-groups"] as const,
+    list: (q: object) => [...queryKeys.communicationGroups.all, "list", q] as const,
+    group: (id: string) => [...queryKeys.communicationGroups.all, "group", id] as const,
+    members: (id: string, q: object) => [...queryKeys.communicationGroups.group(id), "members", q] as const,
+    candidates: (id: string, q: object) => [...queryKeys.communicationGroups.group(id), "candidates", q] as const,
+    messages: (id: string, q: object) => [...queryKeys.communicationGroups.group(id), "messages", q] as const,
+    replies: (id: string, messageId: string) => [...queryKeys.communicationGroups.group(id), "replies", messageId] as const,
+  },
+
   /** The caller's inbox. Read-state mutations invalidate `notifications.all` (lists and the badge). */
   notifications: {
     all: ["notifications"] as const,

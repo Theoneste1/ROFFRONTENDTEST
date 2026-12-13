@@ -117,6 +117,25 @@ export const discussion: HelpTopic = {
   tips: ["Be kind and stay on the subject. A comment can be reported to the moderators."],
 };
 
+/** Communication Groups (owner 2026-12-13): every role. */
+export const communicationGroups: HelpTopic = {
+  id: "communication-groups",
+  paths: ["/student/communication-groups", "/teacher/communication-groups", "/mentor/communication-groups", "/admin/communication-groups"],
+  title: "Communication Groups",
+  summary: "Groups of people who work together (a camp, a competition, a team): see the members, talk together, read the announcements.",
+  steps: [
+    "Open Communication Groups in the menu. My groups lists the groups you belong to; Groups I manage, the ones you run.",
+    "Open a group. Overview shows its administrators and the latest messages; Members shows everyone with their picture and username.",
+    "In Discussions, write a message (you can attach a file) or reply to someone. Announcements are the important messages from the group's administrators.",
+    "Edit or delete your own messages. Report a message that is not appropriate: the group's moderators will look at it.",
+    "Group administrators also add and remove members, e-mail everyone in the group (Emails), and change the group in Settings.",
+  ],
+  tips: [
+    "Only the members of a group see it. If you are removed from a group, it disappears from your list.",
+    "You receive a notification when you are added to a group, for each announcement, when someone replies to you, and at most once an hour when there are new messages.",
+  ],
+};
+
 export const userGuide: HelpTopic = {
   id: "user-guide",
   paths: ["/student/guide", "/teacher/guide", "/mentor/guide", "/admin/guide"],

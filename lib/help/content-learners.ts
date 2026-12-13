@@ -1,6 +1,6 @@
 /** Help for Students and Teachers (from the Student and Teacher user guides, checked against production 2026-11-25). */
 import type { RoleGuide } from "./types";
-import { discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
+import { communicationGroups, discussion, forgotPassword, notifications, openWebsite, otherProfile, phoneMenu, profile, settings, signIn, userGuide, markingGuide } from "./content-shared";
 
 export const STUDENT_GUIDE: RoleGuide = {
   role: "STUDENT",
@@ -92,7 +92,7 @@ export const STUDENT_GUIDE: RoleGuide = {
       summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
       steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],
     },
-    discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
+    communicationGroups, discussion, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
 
@@ -166,6 +166,6 @@ export const TEACHER_GUIDE: RoleGuide = {
       summary: "Model questions, past papers and other competition resources for Primary School, Juniors and Seniors.",
       steps: ["Open Competitions in the menu and choose Primary School, Juniors or Seniors.", "Filter by subject, year or type, or search.", "Click Question paper or Marking guide to download it."],
     },
-        notifications, profile, otherProfile, settings, userGuide, markingGuide,
+        communicationGroups, notifications, profile, otherProfile, settings, userGuide, markingGuide,
   ],
 };
