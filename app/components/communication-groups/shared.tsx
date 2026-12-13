@@ -10,7 +10,14 @@ import { GROUP_ROLE_LABEL, avatarUserOf, fileSize, lmsRoleLabel } from "@/lib/co
 import { AvatarBadge, useAvatarSrc } from "@/app/components/account/UserAvatar";
 
 export const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5";
-export const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+const fieldBase = "rounded-lg border border-slate-300 bg-white text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+export const field = `mt-1 block w-full px-3 py-2 text-sm ${fieldBase}`;
+/** A field as wide as its content (filters beside a search box); `field` is always full width. */
+export const fieldAuto = `w-auto px-3 py-2 text-sm ${fieldBase}`;
+/** A small field as wide as its content (a member's role in a row). */
+export const fieldSmall = `w-auto px-2 py-1 text-xs ${fieldBase}`;
+/** A list showing the previous page while the next one loads is dimmed (with aria-busy), never mistaken for the new page. */
+export const dim = (loading: boolean) => (loading ? "opacity-50 transition-opacity" : "transition-opacity");
 export const label = "block text-sm font-semibold text-slate-700";
 export type Msg = { tone: "success" | "error" | "info"; text: string } | null;
 
