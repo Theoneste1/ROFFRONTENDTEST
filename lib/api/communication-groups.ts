@@ -36,6 +36,14 @@ export interface GroupSummary {
 export interface GroupAccess {
   view: boolean; manage: boolean; moderate: boolean; post: boolean; reply: boolean; announce: boolean;
   email: boolean; emailHistory: boolean; assignAdmins: boolean; archive: boolean;
+  /** May search LMS accounts and add people (LMS administrators only, review 2026-12-13). */
+  add: boolean;
+}
+
+/** One person's delivery of a group e-mail. `email` is null for a group administrator who is not an LMS administrator. */
+export interface GroupDelivery {
+  id: string; email: string | null; name: string | null; username: string | null; status: "PENDING" | "SENT" | "FAILED";
+  attempts: number; error: string | null; attemptedAt: string | null;
 }
 
 export interface GroupOverview extends Omit<GroupSummary, "myRole"> {
@@ -118,7 +126,7 @@ export interface GroupEmailSummary {
 export interface GroupEmailDetail extends Omit<GroupEmailSummary, "preview" | "attachments"> {
   body: string;
   attachments: { name: string; size: number }[];
-  deliveries: Page<{ id: string; email: string; name: string | null; username: string | null; status: "PENDING" | "SENT" | "FAILED"; attempts: number; error: string | null; attemptedAt: string | null }>;
+  deliveries: Page<GroupDelivery>;
   alreadyExisted?: boolean;
 }
 

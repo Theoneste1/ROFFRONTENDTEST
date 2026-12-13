@@ -8,7 +8,6 @@ import { resolveLink, isDeepLinkPath } from "../lib/notifications/links.ts";
 import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
 import { ADMIN_COMMUNICATION_GROUPS, MENTOR_COMMUNICATION_GROUPS, STUDENT_COMMUNICATION_GROUPS, TEACHER_COMMUNICATION_GROUPS } from "../lib/auth/navigation.ts";
 
-const detection = (features) => ({ kind: "new", schemaVersion: 1, features: new Set(features) });
 
 test("the feature is known; the menu item exists in every portal and shows only with the feature", () => {
   assert.ok(KNOWN_FEATURES.includes("communicationGroups"));

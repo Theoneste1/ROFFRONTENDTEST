@@ -11,7 +11,7 @@ import { UserMinus, UserPlus } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import type { GroupMember, GroupOverview, GroupRole } from "@/lib/api/communication-groups";
 import { useSession } from "@/lib/auth/session";
-import { GROUP_ROLE_LABEL, lmsRoleLabel } from "@/lib/communication-groups/rules";
+import { GROUP_ROLE_LABEL, canAddMembers, lmsRoleLabel } from "@/lib/communication-groups/rules";
 import { formatDate } from "@/lib/format";
 import { useAddMembers, useGroupCandidates, useGroupMembers, useGroupSources, useImportMembers, useRemoveMember, useSetMemberRole } from "@/lib/queries/communication-groups";
 import { ConfirmDialog, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
@@ -32,6 +32,7 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
   const setMemberRole = useSetMemberRole(group.id);
   const remove = useRemoveMember(group.id);
   const manage = group.can.manage;
+  const mayAdd = canAddMembers(group.can);
   const mayChange = (m: GroupMember) => manage && m.id !== user?.id && (m.groupRole !== "ADMIN" || group.can.assignAdmins);
 
   return (
@@ -46,10 +47,11 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
           {(["ADMIN", "MODERATOR", "MEMBER"] as const).map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}s</option>)}
         </select>
         <span className="flex-1" />
-        {manage && <button type="button" className={btnPrimary} onClick={() => setAdding((a) => !a)}><UserPlus className="h-4 w-4" aria-hidden="true" /> Add members</button>}
+        {mayAdd && <button type="button" className={btnPrimary} onClick={() => setAdding((a) => !a)}><UserPlus className="h-4 w-4" aria-hidden="true" /> Add members</button>}
         {group.myRole && <button type="button" className={btnSecondary} onClick={() => setRemoving({ id: user?.id ?? "", username: user?.username ?? "", displayName: "you", role: null, avatarUrl: null, groupRole: group.myRole!, addedAt: "", source: "" })}><UserMinus className="h-4 w-4" aria-hidden="true" /> Leave the group</button>}
       </div>
-      {adding && manage && <AddMembers group={group} onMessage={setMsg} />}
+      {manage && !mayAdd && !group.archived && <Alert tone="info">To add people to this group, ask an LMS administrator. You can change the members&apos; roles and remove members.</Alert>}
+      {adding && mayAdd && <AddMembers group={group} onMessage={setMsg} />}
       {members.isPending ? <LoadingBlock /> : members.isError ? <ErrorState error={members.error} onRetry={() => members.refetch()} /> : (
         <>
           <p className="text-sm text-slate-600">{members.data.meta.total} member{members.data.meta.total === 1 ? "" : "s"}</p>
@@ -142,9 +144,10 @@ function AddMembers({ group, onMessage }: { group: GroupOverview; onMessage: (m:
         <div className="grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
           <div className="space-y-2">
             <span className={label}>Everyone invited to a camp</span>
+            <p className="text-xs text-slate-500">Only students whose invitation was already sent. Students selected but not yet told are never added.</p>
             <select className={`${field} mt-0`} value={campId} onChange={(e) => setCampId(e.target.value)} aria-label="Camp">
               <option value="">Choose a camp…</option>
-              {sources.data?.camps.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject ? ` (${c.subject})` : ""} · {c.year} · {c.invitations} invited</option>)}
+              {sources.data?.camps.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject ? ` (${c.subject})` : ""} · {c.year} · {c.invitations} invitation{c.invitations === 1 ? "" : "s"} sent</option>)}
             </select>
             <select className={`${field} mt-0`} value={response} onChange={(e) => setResponse(e.target.value as typeof response)} aria-label="Their answer">
               <option value="">Whatever their answer</option>

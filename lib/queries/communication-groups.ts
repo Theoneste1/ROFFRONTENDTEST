@@ -21,30 +21,29 @@ export const useGroupMessages = (id: string, q: { view?: "all" | "announcements"
   useQuery({ queryKey: K.messages(id, q), queryFn: () => api.messages(id, { ...q, limit: 20 }), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useGroupReplies = (id: string, messageId: string, enabled: boolean) =>
   useQuery({ queryKey: K.replies(id, messageId), queryFn: () => api.replies(id, messageId, { limit: 100 }), enabled });
-export const useGroupReports = (id: string, status: "OPEN" | "RESOLVED" | undefined, enabled: boolean) =>
-  useQuery({ queryKey: [...K.group(id), "reports", status ?? "all"], queryFn: () => api.reports(id, { status }), enabled });
+export const useGroupReports = (id: string, status: "OPEN" | "RESOLVED" | undefined, page: number, enabled: boolean) =>
+  useQuery({ queryKey: [...K.group(id), "reports", status ?? "all", page], queryFn: () => api.reports(id, { status, page }), enabled, placeholderData: keepPreviousData });
 export const useGroupEmails = (id: string, page: number, enabled: boolean) =>
   useQuery({
     queryKey: [...K.group(id), "emails", page], queryFn: () => api.emails(id, { page }), enabled, placeholderData: keepPreviousData,
     refetchInterval: (q) => (q.state.data?.data.some((e) => e.waiting > 0) ? 15_000 : false),
   });
-export const useGroupEmail = (id: string, emailId: string | null, status?: "PENDING" | "SENT" | "FAILED") =>
-  useQuery({ queryKey: [...K.group(id), "email", emailId ?? "", status ?? "all"], queryFn: () => api.email(id, emailId!, { status }), enabled: !!emailId });
+export const useGroupEmail = (id: string, emailId: string | null, status: "PENDING" | "SENT" | "FAILED" | undefined, page: number) =>
+  useQuery({ queryKey: [...K.group(id), "email", emailId ?? "", status ?? "all", page], queryFn: () => api.email(id, emailId!, { status, page }), enabled: !!emailId, placeholderData: keepPreviousData });
 
 /** After a change in a group: everything of that group is re-read (and the lists). */
-function useGroupMutation<A, R>(id: string, fn: (a: A) => Promise<R>) {
+function useGroupMutation<A, R>(id: string, fn: (a: A) => Promise<R>, opts: { refreshOnError?: boolean } = {}) {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: K.group(id) }), qc.invalidateQueries({ queryKey: [...K.all, "list"] })]),
-  });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: K.group(id) }), qc.invalidateQueries({ queryKey: [...K.all, "list"] })]);
+  return useMutation({ mutationFn: fn, onSuccess: refresh, ...(opts.refreshOnError && { onError: () => { void refresh(); } }) });
 }
 
 export function useCreateGroup() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (input: CreateGroupInput) => api.create(input), onSuccess: () => qc.invalidateQueries({ queryKey: K.all }) });
 }
-export const useUpdateGroup = (id: string) => useGroupMutation(id, (input: { name?: string; description?: string | null; postingPolicy?: PostingPolicy; adminsCanEmail?: boolean; expectedVersion?: number }) => api.update(id, input));
+// A refused save (someone else changed the group) re-reads the group, so "load the latest" shows their change.
+export const useUpdateGroup = (id: string) => useGroupMutation(id, (input: { name?: string; description?: string | null; postingPolicy?: PostingPolicy; adminsCanEmail?: boolean; expectedVersion?: number }) => api.update(id, input), { refreshOnError: true });
 export const useArchiveGroup = (id: string) => useGroupMutation(id, (archived: boolean) => (archived ? api.archive(id) : api.restore(id)));
 export const useGroupPicture = (id: string) => useGroupMutation(id, (file: File | null) => (file ? api.setPicture(id, file) : api.removePicture(id)));
 export const useAddMembers = (id: string) => useGroupMutation(id, (a: { userIds: string[]; role?: GroupRole }) => api.addMembers(id, a.userIds, a.role));

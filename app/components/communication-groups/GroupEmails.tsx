@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { Mail, Paperclip, RefreshCw, Send, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { communicationGroupsApi, type GroupAttachment, type GroupOverview } from "@/lib/api/communication-groups";
-import { FILE_ACCEPT, MAX_EMAIL_FILES, emailProblem, fileProblem, fileSize, newSendKey } from "@/lib/communication-groups/rules";
+import { EMAIL_FILE_ACCEPT, MAX_EMAIL_FILES, deliveryLabel, emailFileProblem, emailProblem, fileSize, newSendKey } from "@/lib/communication-groups/rules";
 import { formatDateTime } from "@/lib/format";
 import { useGroupEmail, useGroupEmails, useGroupMembers, useRetryGroupEmail, useSendGroupEmail } from "@/lib/queries/communication-groups";
 import { ConfirmDialog, Modal, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
@@ -74,9 +74,10 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [search, setSearch] = useState("");
+  const [memberPage, setMemberPage] = useState(1);
   // One key per e-mail written: a second click or a retry after a lost answer never sends twice.
   const key = useRef(newSendKey());
-  const members = useGroupMembers(group.id, { search: search.trim() || undefined, page: 1 });
+  const members = useGroupMembers(group.id, { search: search.trim() || undefined, page: memberPage });
   const input = useRef<HTMLInputElement>(null);
   const recipients = toAll ? group.memberCount : chosen.size;
   const problem = useMemo(() => emailProblem(subject, body, recipients), [subject, body, recipients]);
@@ -85,7 +86,7 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
     setError(null);
     for (const f of Array.from(list ?? [])) {
       if (files.length >= MAX_EMAIL_FILES) { setError(`Attach at most ${MAX_EMAIL_FILES} documents.`); break; }
-      const p = fileProblem(f);
+      const p = emailFileProblem(f);
       if (p) { setError(p); continue; }
       setUploading(true);
       try { const up = await communicationGroupsApi.uploadEmailFile(group.id, f); setFiles((x) => [...x, up]); } catch (e) { setError(errorMessage(e)); }
@@ -102,8 +103,8 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
       ]} />
       {!toAll && (
         <div className="space-y-2">
-          <input className={`${field} mt-0`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find members by name or username" aria-label="Find members" />
-          <ul className="max-h-48 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">
+          <input className={`${field} mt-0`} value={search} onChange={(e) => { setSearch(e.target.value); setMemberPage(1); }} placeholder="Find members by name or username" aria-label="Find members" />
+          <ul className="max-h-48 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200" data-testid="email-recipients">
             {members.data?.data.map((m) => (
               <li key={m.id ?? m.displayName} className="px-3 py-2">
                 <label className="flex items-center gap-3">
@@ -113,6 +114,7 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
               </li>
             ))}
           </ul>
+          {members.data && <Pagination page={memberPage} totalPages={members.data.meta.totalPages} total={members.data.meta.total} pageSize={members.data.meta.limit} onPage={setMemberPage} />}
         </div>
       )}
       <label className={label}>Subject<input className={field} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} /></label>
@@ -130,7 +132,7 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
       )}
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={input} type="file" multiple accept={FILE_ACCEPT} className="hidden" onChange={(e) => addFiles(e.target.files)} />
+        <input ref={input} type="file" multiple accept={EMAIL_FILE_ACCEPT} className="hidden" onChange={(e) => addFiles(e.target.files)} />
         <button type="button" className={btnSecondary} disabled={uploading || files.length >= MAX_EMAIL_FILES} onClick={() => input.current?.click()}><Paperclip className="h-4 w-4" aria-hidden="true" /> {uploading ? "Uploading…" : "Attach a document"}</button>
         <span className="flex-1 text-xs text-slate-500">{problem ?? ""}</span>
         <button type="button" className={btnPrimary} disabled={!!problem || uploading || send.isPending} onClick={() => setConfirming(true)}><Send className="h-4 w-4" aria-hidden="true" /> Send</button>
@@ -155,7 +157,8 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
 
 function EmailDetail({ group, emailId, onClose }: { group: GroupOverview; emailId: string; onClose: () => void }) {
   const [status, setStatus] = useState<"" | "SENT" | "FAILED" | "PENDING">("");
-  const detail = useGroupEmail(group.id, emailId, status || undefined);
+  const [page, setPage] = useState(1);
+  const detail = useGroupEmail(group.id, emailId, status || undefined, page);
   const retry = useRetryGroupEmail(group.id);
   const [msg, setMsg] = useState<Msg>(null);
   const d = detail.data;
@@ -168,7 +171,7 @@ function EmailDetail({ group, emailId, onClose }: { group: GroupOverview; emailI
           {d.attachments.length > 0 && <p className="text-xs text-slate-600">Documents: {d.attachments.map((a) => `${a.name} (${fileSize(a.size)})`).join(", ")}</p>}
           {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
           <div className="flex flex-wrap items-center gap-2">
-            <FilterPills label="Delivery" value={status} onChange={setStatus} options={[{ value: "", label: "All" }, { value: "SENT", label: "Sent" }, { value: "FAILED", label: "Failed" }, { value: "PENDING", label: "Waiting" }]} />
+            <FilterPills label="Delivery" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "", label: "All" }, { value: "SENT", label: "Sent" }, { value: "FAILED", label: "Failed" }, { value: "PENDING", label: "Waiting" }]} />
             <span className="flex-1" />
             {d.failed > 0 && group.can.email && (
               <button type="button" className={btnSecondary} disabled={retry.isPending} onClick={async () => {
@@ -177,14 +180,18 @@ function EmailDetail({ group, emailId, onClose }: { group: GroupOverview; emailI
               }}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Send the failed ones again</button>
             )}
           </div>
-          <ul className="max-h-80 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">
-            {d.deliveries.data.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                <span className="min-w-0"><span className="font-medium">{x.name ?? x.email}</span>{x.name && <span className="text-slate-500"> · {x.email}</span>}{x.error && <span className="block text-xs text-rose-700">{x.error}</span>}</span>
-                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[x.status]?.cls}`}>{STATUS[x.status]?.text}</span>
-              </li>
-            ))}
+          <ul className="max-h-80 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200" data-testid="email-deliveries">
+            {d.deliveries.data.map((x) => {
+              const who = deliveryLabel(x);
+              return (
+                <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                  <span className="min-w-0"><span className="font-medium">{who.primary}</span>{who.secondary && <span className="text-slate-500"> · {who.secondary}</span>}{x.error && <span className="block text-xs text-rose-700">{x.error}</span>}</span>
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[x.status]?.cls}`}>{STATUS[x.status]?.text}</span>
+                </li>
+              );
+            })}
           </ul>
+          <Pagination page={page} totalPages={d.deliveries.meta.totalPages} total={d.deliveries.meta.total} pageSize={d.deliveries.meta.limit} onPage={setPage} />
         </div>
       )}
     </Modal>
