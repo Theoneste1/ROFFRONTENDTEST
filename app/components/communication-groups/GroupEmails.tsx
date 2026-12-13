@@ -16,7 +16,7 @@ import { ConfirmDialog, Modal, btnPrimary, btnSecondary } from "@/app/admin/comp
 import { FilterPills } from "@/app/components/ui/PageFrame";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { Person, card, field, label, type Msg } from "./shared";
+import { Person, card, dim, field, label, type Msg } from "./shared";
 
 const STATUS: Record<string, { text: string; cls: string }> = {
   PENDING: { text: "Waiting", cls: "bg-slate-100 text-slate-700" }, IN_PROGRESS: { text: "Sending", cls: "bg-blue-50 text-blue-800" },
@@ -39,7 +39,7 @@ export function GroupEmails({ group }: { group: GroupOverview }) {
         <h2 className="text-base font-bold text-slate-900">E-mails sent to the group</h2>
         {history.isPending ? <LoadingBlock /> : history.isError ? <ErrorState error={history.error} onRetry={() => history.refetch()} /> : !history.data.data.length ? <EmptyState title="No e-mail sent yet" /> : (
           <>
-            <ul className="divide-y divide-slate-100">
+            <ul className={`divide-y divide-slate-100 ${dim(history.isPlaceholderData)}`} aria-busy={history.isPlaceholderData}>
               {history.data.data.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ function Composer({ group, onSent }: { group: GroupOverview; onSent: (text: stri
       {!toAll && (
         <div className="space-y-2">
           <input className={`${field} mt-0`} value={search} onChange={(e) => { setSearch(e.target.value); setMemberPage(1); }} placeholder="Find members by name or username" aria-label="Find members" />
-          <ul className="max-h-48 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200" data-testid="email-recipients">
+          <ul className={`max-h-48 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200 ${dim(members.isPlaceholderData)}`} aria-busy={members.isPlaceholderData} data-testid="email-recipients">
             {members.data?.data.map((m) => (
               <li key={m.id ?? m.displayName} className="px-3 py-2">
                 <label className="flex items-center gap-3">
@@ -180,7 +180,7 @@ function EmailDetail({ group, emailId, onClose }: { group: GroupOverview; emailI
               }}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Send the failed ones again</button>
             )}
           </div>
-          <ul className="max-h-80 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200" data-testid="email-deliveries">
+          <ul className={`max-h-80 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200 ${dim(detail.isPlaceholderData)}`} aria-busy={detail.isPlaceholderData} data-testid="email-deliveries">
             {d.deliveries.data.map((x) => {
               const who = deliveryLabel(x);
               return (

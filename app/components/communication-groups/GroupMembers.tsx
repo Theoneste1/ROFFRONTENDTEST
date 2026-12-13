@@ -17,7 +17,7 @@ import { useAddMembers, useGroupCandidates, useGroupMembers, useGroupSources, us
 import { ConfirmDialog, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { Person, card, field, label, type Msg } from "./shared";
+import { Person, card, dim, field, fieldAuto, fieldSmall, label, type Msg } from "./shared";
 
 export function GroupMembers({ group, portal }: { group: GroupOverview; portal: string }) {
   const { user } = useSession();
@@ -42,7 +42,7 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
         <label className="block sm:w-72"><span className="sr-only">Search members</span>
           <input className={`${field} mt-0`} placeholder="Search members by name or username…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </label>
-        <select className={`${field} mt-0 w-auto`} value={role} onChange={(e) => { setRole(e.target.value as GroupRole | ""); setPage(1); }} aria-label="Group role">
+        <select className={fieldAuto} value={role} onChange={(e) => { setRole(e.target.value as GroupRole | ""); setPage(1); }} aria-label="Group role">
           <option value="">Everyone</option>
           {(["ADMIN", "MODERATOR", "MEMBER"] as const).map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}s</option>)}
         </select>
@@ -55,13 +55,13 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
       {members.isPending ? <LoadingBlock /> : members.isError ? <ErrorState error={members.error} onRetry={() => members.refetch()} /> : (
         <>
           <p className="text-sm text-slate-600">{members.data.meta.total} member{members.data.meta.total === 1 ? "" : "s"}</p>
-          <ul className="grid gap-2 md:grid-cols-2" data-testid="group-members">
+          <ul className={`grid gap-2 md:grid-cols-2 ${dim(members.isPlaceholderData)}`} aria-busy={members.isPlaceholderData} data-testid="group-members">
             {members.data.data.map((m) => (
               <li key={m.id ?? m.displayName} className={`${card} flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3`}>
                 <Person person={m} groupRole={m.groupRole} extra={<span className="block text-xs text-slate-400">Member since {formatDate(m.addedAt)}</span>} />
                 {mayChange(m) && (
                   <div className="flex items-center gap-2">
-                    <select className={`${field} mt-0 w-auto py-1 text-xs`} value={m.groupRole} aria-label={`Role of ${m.displayName}`} onChange={async (e) => {
+                    <select className={fieldSmall} value={m.groupRole} aria-label={`Role of ${m.displayName}`} onChange={async (e) => {
                       setMsg(null);
                       try { await setMemberRole.mutateAsync({ userId: m.id!, role: e.target.value as GroupRole }); setMsg({ tone: "success", text: `${m.displayName} is now ${GROUP_ROLE_LABEL[e.target.value as GroupRole].toLowerCase()}.` }); }
                       catch (err) { setMsg({ tone: "error", text: errorMessage(err) }); }
@@ -116,7 +116,7 @@ function AddMembers({ group, onMessage }: { group: GroupOverview; onMessage: (m:
         <span className={label}>From LMS users</span>
         <div className="flex flex-wrap gap-2">
           <input className={`${field} mt-0 flex-1`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or username (2 letters or more)" aria-label="Search people to add" />
-          <select className={`${field} mt-0 w-auto`} value={lmsRole} onChange={(e) => setLmsRole(e.target.value)} aria-label="LMS role">
+          <select className={fieldAuto} value={lmsRole} onChange={(e) => setLmsRole(e.target.value)} aria-label="LMS role">
             <option value="">Any role</option>
             {["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"].map((r) => <option key={r} value={r}>{lmsRoleLabel(r)}</option>)}
           </select>

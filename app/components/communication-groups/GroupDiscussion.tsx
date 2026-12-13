@@ -15,7 +15,7 @@ import { useEditMessage, useGroupMessages, useGroupReplies, useMessageAction, us
 import { ConfirmDialog, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { AttachmentLink, Person, card, field } from "./shared";
+import { AttachmentLink, Person, card, dim, field } from "./shared";
 
 export function GroupDiscussion({ group, view }: { group: GroupOverview; view: "all" | "announcements" }) {
   const [search, setSearch] = useState("");
@@ -45,7 +45,7 @@ export function GroupDiscussion({ group, view }: { group: GroupOverview; view: "
         <EmptyState title={search ? "Nothing found" : announcements ? "No announcement yet" : "No discussion yet"} description={!search && mayWrite ? (announcements ? "Publish the first announcement above." : "Start the first discussion above.") : undefined} />
       ) : (
         <>
-          <ul className="space-y-3" data-testid="group-messages">
+          <ul className={`space-y-3 ${dim(list.isPlaceholderData)}`} aria-busy={list.isPlaceholderData} data-testid="group-messages">
             {list.data.data.map((m) => <li key={m.id}><MessageCard group={group} m={m} topLevel={!search} onError={setMsg} /></li>)}
           </ul>
           <Pagination page={page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} pageSize={list.data.meta.limit} onPage={setPage} />

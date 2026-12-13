@@ -18,7 +18,7 @@ import { Modal, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi"
 import { PageFrame, FilterPills } from "@/app/components/ui/PageFrame";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { GroupPicture, GroupRoleBadge, card, field, label } from "./shared";
+import { GroupPicture, GroupRoleBadge, card, dim, field, fieldAuto, label } from "./shared";
 
 export default function GroupsHome({ portal }: { portal: "/admin" | "/mentor" | "/teacher" | "/student" }) {
   const { can } = useSession();
@@ -58,7 +58,7 @@ export default function GroupsHome({ portal }: { portal: "/admin" | "/mentor" | 
           />
         ) : (
           <>
-            <ul className="grid gap-3 md:grid-cols-2" data-testid="communication-groups">
+            <ul className={`grid gap-3 md:grid-cols-2 ${dim(list.isPlaceholderData)}`} aria-busy={list.isPlaceholderData} data-testid="communication-groups">
               {list.data.data.map((g) => (
                 <li key={g.id}>
                   <Link href={groupHref(portal, g.id)} className={`${card} flex h-full items-start gap-3 transition hover:ring-brand/40`}>
@@ -151,7 +151,7 @@ function PeoplePicker({ chosen, setChosen }: { chosen: Map<string, GroupCandidat
       <span className={label}>Members (optional)</span>
       <div className="flex flex-wrap gap-2">
         <input className={`${field} mt-0 flex-1`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or username (2 letters or more)" aria-label="Search people" />
-        <select className={`${field} mt-0 w-auto`} value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
+        <select className={fieldAuto} value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
           <option value="">Any role</option>
           {["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"].map((r) => <option key={r} value={r}>{lmsRoleLabel(r)}</option>)}
         </select>

@@ -16,7 +16,7 @@ import { ConfirmDialog, btnPrimary, btnSecondary } from "@/app/admin/components/
 import { FilterPills } from "@/app/components/ui/PageFrame";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { GroupPicture, Person, card, field, label, type Msg } from "./shared";
+import { GroupPicture, Person, card, dim, field, label, type Msg } from "./shared";
 
 export function GroupSettings({ group }: { group: GroupOverview; portal: string }) {
   const update = useUpdateGroup(group.id);
@@ -121,7 +121,7 @@ export function GroupReports({ group }: { group: GroupOverview }) {
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       {reports.isPending ? <LoadingBlock /> : reports.isError ? <ErrorState error={reports.error} onRetry={() => reports.refetch()} /> : !reports.data.data.length ? <EmptyState title={status === "OPEN" ? "No open report" : "No resolved report"} /> : (
         <>
-        <ul className="space-y-3" data-testid="group-reports">
+        <ul className={`space-y-3 ${dim(reports.isPlaceholderData)}`} aria-busy={reports.isPlaceholderData} data-testid="group-reports">
           {reports.data.data.map((r) => (
             <li key={r.id} className={`${card} space-y-3`}>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
