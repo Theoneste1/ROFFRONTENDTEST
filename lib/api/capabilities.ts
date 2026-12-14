@@ -367,6 +367,12 @@ export const KNOWN_FEATURES = [
    */
   "communicationGroups",
   /**
+   * Google Contacts sync (owner 2026-12-14): the Super Administrator connects the owner's Google Workspace account and runs
+   * a dry run of saving every school's head teacher and teachers as phone contacts — /admin/google-contacts.
+   * Without it (GOOGLE_CONTACTS_ENABLED off): no menu item, the page says the feature is off.
+   */
+  "googleContacts",
+  /**
    * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live
    * preview and ROF-blue photos (/admin/newsletters). Drafts only. Without it: no menu or page content.
    */
