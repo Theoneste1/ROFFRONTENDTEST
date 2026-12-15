@@ -7,7 +7,8 @@
  * paging is done by the server; the fields come from the server, so new registration fields appear here on their own.
  */
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Filter, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Filter, Save, Share2 } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile } from "@/lib/api/client";
 import {
@@ -87,6 +88,7 @@ function Workspace({ catalogue, initialColumns }: { catalogue: FieldCatalogue; i
   const saved = useSavedFilters(category);
   const saveFilter = useSaveFilter();
   const deleteFilter = useDeleteFilter();
+  const router = useRouter();
   // Whatever changes the rows starts again at the first page.
   const fromFirstPage = <T,>(set: (v: T) => void) => (v: T) => {
     setPage(1);
@@ -178,6 +180,24 @@ function Workspace({ catalogue, initialColumns }: { catalogue: FieldCatalogue; i
             </button>
             {current?.mine && (
               <button type="button" className={btnSecondary} onClick={() => setSaving("new")}>Save as new</button>
+            )}
+            {current?.mine && (
+              <button
+                type="button"
+                className={btnSecondary}
+                data-testid="share-filter"
+                title="Share this saved filter with people: they see its rows and columns, read only, and it follows your changes."
+                onClick={async () => {
+                  try {
+                    const { reportId } = await registrationDataApi.shareFilter(current.id);
+                    router.push(`/admin/custom-reports/${reportId}?share=1`);
+                  } catch (err) {
+                    setNotice({ tone: "error", text: errorMessage(err) });
+                  }
+                }}
+              >
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share with people
+              </button>
             )}
             {current?.mine && (
               <button

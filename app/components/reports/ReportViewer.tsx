@@ -19,13 +19,16 @@ import { ConfirmDialog, btnDanger, btnPrimary, btnSecondary } from "@/app/admin/
 import ReportTable from "./ReportTable";
 import ShareDialog from "./ShareDialog";
 
-export default function ReportViewer({ id, base }: { id: string; base: string }) {
+export default function ReportViewer({ id, base, openShare = false }: { id: string; base: string; openShare?: boolean }) {
   const router = useRouter();
   const report = useReport(id);
   const [page, setPage] = useState(1);
   const run = useReportRun(id, page);
   const remove = useDeleteReport();
   const [sharing, setSharing] = useState(false);
+  // Arriving from Registration data's "Share with people" (?share=1): the sharing opens once the report is loaded.
+  const [shareOpened, setShareOpened] = useState(false);
+  if (openShare && !shareOpened && report.data?.myAccess.manage) { setShareOpened(true); setSharing(true); }
   const [deleting, setDeleting] = useState(false);
   const summary = useReportSummary(id, report.isSuccess);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -68,6 +71,9 @@ export default function ReportViewer({ id, base }: { id: string; base: string })
               <button type="button" className={btnSecondary} disabled={!!exporting} onClick={() => void exportAs("xlsx")} data-testid="export-xlsx"><Download className="h-3.5 w-3.5" aria-hidden="true" /> {exporting === "xlsx" ? "Exporting…" : "Excel"}</button>
               <button type="button" className={btnSecondary} disabled={!!exporting} onClick={() => void exportAs("pdf")} data-testid="export-pdf"><Download className="h-3.5 w-3.5" aria-hidden="true" /> {exporting === "pdf" ? "Exporting…" : "PDF"}</button>
             </>
+          )}
+          {r.source === "REGISTRATION_VIEW" && r.myAccess.manage && (
+            <Link href="/admin/registration-data" className={btnSecondary} data-testid="edit-in-registration-data"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Change it in Registration data</Link>
           )}
           {r.myAccess.edit && <Link href={`${base}/${id}/edit`} className={btnSecondary} data-testid="edit-report"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit</Link>}
           {r.myAccess.manage && <button type="button" className={btnPrimary} onClick={() => setSharing(true)} data-testid="share-report"><Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share</button>}

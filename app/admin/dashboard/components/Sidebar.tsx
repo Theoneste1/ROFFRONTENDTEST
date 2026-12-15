@@ -34,12 +34,13 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COMMUNICATION_GROUPS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COMMUNICATION_GROUPS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_CONTACTS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { groupsNavVisible } from "@/lib/communication-groups/rules";
 import { banksNavVisible } from "@/lib/admin/banks";
 import { newslettersNavVisible } from "@/lib/admin/newsletters";
 import { googleWorkspaceNavVisible, studentRequestsNavVisible } from "@/lib/admin/google-workspace";
+import { googleContactsNavVisible } from "@/lib/google-contacts/rules";
 import { testsNavVisible } from "@/lib/test-management/rules";
 import { markingOverviewNavVisible } from "@/lib/test-management/marking-overview";
 import { countriesNavVisible } from "@/lib/countries/reference";
@@ -126,6 +127,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     // Banks: Super Administrators only, with a backend advertising managedBanks (lib/admin/banks.ts).
     ...(banksNavVisible(detection, role) ? [ADMIN_BANKS] : []),
     ...(googleWorkspaceNavVisible(detection, role) ? [ADMIN_GOOGLE_WORKSPACE] : []),
+    ...(googleContactsNavVisible(detection, role) ? [ADMIN_GOOGLE_CONTACTS] : []),
     ...(studentRequestsNavVisible(detection, role) ? [ADMIN_STUDENT_REQUESTS] : []),
     // Olympiad Camp Invitations (owner 2026-12-06): those who manage the template or send invitations.
     ...(campInvitationsNavVisible(detection, knownPermissions) ? [ADMIN_CAMP_INVITATIONS] : []),
