@@ -29,7 +29,7 @@ import { AccountStatusBadge, UserForm } from "./userUi";
 import ImportUsersDialog from "./ImportUsersDialog";
 import BulkActionDialog from "./BulkActionDialog";
 import ColumnChooser from "./ColumnChooser";
-import { USER_SORT_OF, defaultOrder, nextSort, userTableFor, visibleColumns, type SortOrder } from "@/lib/admin/table-layouts";
+import { USER_SORT_OF, ageFrom, defaultOrder, formatBirthDate, nextSort, userTableFor, visibleColumns, type SortOrder } from "@/lib/admin/table-layouts";
 import { useTableLayout } from "@/lib/queries/table-layouts";
 import { AvatarBadge } from "@/app/components/account/UserAvatar";
 import { interestsWithOtherText } from "@/lib/accounts/olympiad-interests";
@@ -90,6 +90,13 @@ function cell(key: string, u: AdminUser, roleColumnShown = false): ReactNode {
       return <AccountStatusBadge user={u} />;
     case "registeredAt":
       return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{formatDate(u.createdAt)}</span>;
+    // Date of birth and age (owner 2026-12-15): adults registered as students stand out.
+    case "dateOfBirth":
+      return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{formatBirthDate(u.dateOfBirth)}</span>;
+    case "age": {
+      const age = ageFrom(u.dateOfBirth);
+      return <span className="text-gray-600 tabular-nums">{age === null ? "—" : age}</span>;
+    }
     case "lastLoginAt":
       return <span className="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">{u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}</span>;
     // Users Directory (owner design 2026-12-06): a teacher's Primary / Secondary role, and the school's district.

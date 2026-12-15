@@ -34,17 +34,19 @@ export const tableLayoutsApi = {
 };
 
 const col = (key: string, label: string, defaultVisible: boolean): ColumnDef => ({ key, label, defaultVisible });
+/** Date of birth and age (owner 2026-12-15): every user table; shown by default for students. */
+const BIRTH = (visible: boolean) => [col("dateOfBirth", "Date of birth", visible), col("age", "Age", false)];
 const COMMON_END = [col("accountStatus", "Account status", true), col("registeredAt", "Registration date", true), col("lastLoginAt", "Last login", true), col("username", "Username", false), col("country", "Country", false)];
 
 /** The same catalogue as the backend (src/table-layouts/table-columns.ts), used before it answers or when it is older. */
 export const BUILT_IN_TABLES: Readonly<Record<string, readonly ColumnDef[]>> = {
   // Users Directory (owner design 2026-12-06): Division (a teacher's Primary / Secondary role) and District (the school's), hidden by default.
-  "users.all": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), ...COMMON_END],
-  "users.students": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("district", "District", false), col("grade", "Grade", true), col("olympiadLevel", "Olympiad level", true), col("subjects", "Olympiad subjects", false), ...COMMON_END],
-  "users.coaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...COMMON_END],
-  "users.headCoaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...COMMON_END],
-  "users.teachers": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), col("testSubmission", "Test submission", true), col("banking", "Banking information", true), ...COMMON_END],
-  "users.admins": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), ...COMMON_END],
+  "users.all": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), ...BIRTH(false), ...COMMON_END],
+  "users.students": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("district", "District", false), col("grade", "Grade", true), col("olympiadLevel", "Olympiad level", true), col("subjects", "Olympiad subjects", false), ...BIRTH(true), ...COMMON_END],
+  "users.coaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...BIRTH(false), ...COMMON_END],
+  "users.headCoaches": [col("name", "Full name", true), col("email", "Email", true), col("subjects", "Olympiad subjects", true), col("banking", "Banking information", true), ...BIRTH(false), ...COMMON_END],
+  "users.teachers": [col("name", "Full name", true), col("email", "Email", true), col("school", "School", true), col("schoolRole", "Division", false), col("district", "District", false), col("testSubmission", "Test submission", true), col("banking", "Banking information", true), ...BIRTH(false), ...COMMON_END],
+  "users.admins": [col("name", "Full name", true), col("email", "Email", true), col("role", "Role", true), ...BIRTH(false), ...COMMON_END],
 };
 
 /** The table of the Users list for its role filter. */
@@ -107,6 +109,8 @@ export const USER_SORT_OF: Readonly<Record<string, string>> = {
   grade: "grade",
   registeredAt: "registeredAt",
   lastLoginAt: "lastLoginAt",
+  // Date of birth (owner 2026-12-15): oldest first on the first click.
+  dateOfBirth: "dateOfBirth",
 };
 
 export type SortOrder = "asc" | "desc";
@@ -118,4 +122,19 @@ export function defaultOrder(sort: string): SortOrder {
 export function nextSort(current: { sort?: string; order?: SortOrder }, clicked: string): { sort: string; order: SortOrder } {
   if (current.sort === clicked) return { sort: clicked, order: (current.order ?? defaultOrder(clicked)) === "asc" ? "desc" : "asc" };
   return { sort: clicked, order: defaultOrder(clicked) };
+}
+
+const birthFmt = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+/** A date of birth as a calendar day (stored at midnight UTC: never shifted by the viewer's time zone). */
+export function formatBirthDate(iso: string | null | undefined): string {
+  return iso ? birthFmt.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)) : "—";
+}
+
+/** Age in whole years on a given day (default: today in Kigali); null without a date of birth. */
+export function ageFrom(iso: string | null | undefined, today: string = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" })): number | null {
+  if (!iso) return null;
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const [ty, tm, td] = today.slice(0, 10).split("-").map(Number);
+  if (!y || !ty) return null;
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 }
