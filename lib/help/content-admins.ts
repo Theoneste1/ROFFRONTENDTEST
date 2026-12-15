@@ -190,6 +190,15 @@ const googleWorkspace: HelpTopic = t("google-workspace", ["/admin/google-workspa
   ],
   ["Mark changes from a spreadsheet wait for a Head Coach or Administrator in the marks report; student details in Student Requests.", "Disconnecting deletes nothing in Drive."]);
 
+const googleContacts: HelpTopic = t("google-contacts", ["/admin/google-contacts"], "Google Contacts",
+  "Every registered school's head teacher and teachers as phone contacts in your Google account, named “School HT Name” or “School T Name”.",
+  [
+    "Connect Google account: sign in with the account shown on the page and allow access to your contacts.",
+    "Run a dry run: it reads each school's latest registration and your contacts, and lists what would be created, renamed or left for you to review.",
+    "Filter the list (New contact, Rename existing, To review…), search a name, a school or a number, or download it as a spreadsheet.",
+  ],
+  ["The dry run changes nothing in your contacts.", "Disconnect revokes the LMS's access at Google; your contacts are not changed."]);
+
 export const ADMIN_GUIDE: RoleGuide = {
   role: "ADMIN",
   audience: "Administrators",
@@ -230,5 +239,5 @@ export const SUPER_ADMIN_GUIDE: RoleGuide = {
   role: "SUPER_ADMIN",
   audience: "Super Administrators",
   gettingStarted: ADMIN_GUIDE.gettingStarted,
-  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, newsletters, googleWorkspace, ...ADMIN_TOPICS.slice(1)],
+  topics: [...ADMIN_TOPICS.slice(0, 1), registrationData, banks, newsletters, googleWorkspace, googleContacts, ...ADMIN_TOPICS.slice(1)],
 };
