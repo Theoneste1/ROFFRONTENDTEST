@@ -129,6 +129,8 @@ export const registrationDataApi = {
   savedFilters: (category?: CategoryKey) => api<SavedFilter[]>(`${B}/saved-filters`, { query: category ? { category } : {} }),
   createFilter: (input: SaveFilterInput) => api<SavedFilter>(`${B}/saved-filters`, { method: "POST", body: input }),
   updateFilter: (id: string, input: SaveFilterInput) => api<SavedFilter>(`${B}/saved-filters/${enc(id)}`, { method: "PUT", body: input }),
+  /** Share a saved filter with people (owner 2026-12-15): the report that follows it; access is set in Reports. */
+  shareFilter: (id: string) => api<{ reportId: string; created: boolean }>(`${B}/saved-filters/${enc(id)}/report`, { method: "POST" }),
   removeFilter: (id: string) => api<{ id: string; deleted: true }>(`${B}/saved-filters/${enc(id)}`, { method: "DELETE" }),
   layout: (category: CategoryKey) => api<ColumnLayout>(`${B}/layouts/${enc(category)}`),
   saveLayout: (category: CategoryKey, columns: string[]) => api<ColumnLayout>(`${B}/layouts/${enc(category)}`, { method: "PUT", body: { columns } }),
