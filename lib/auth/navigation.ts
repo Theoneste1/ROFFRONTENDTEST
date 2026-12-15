@@ -94,6 +94,8 @@ export const ADMIN_NEWSLETTERS: NavItem = { href: "/admin/newsletters", label: "
 
 /** Google Workspace (2027-01): Super Administrators only, with a backend advertising googleWorkspace (lib/admin/google-workspace.ts). */
 export const ADMIN_GOOGLE_WORKSPACE: NavItem = { href: "/admin/google-workspace", label: "Google Workspace" };
+/** Google Contacts sync (owner 2026-12-14): Super Administrators, with the feature (lib/google-contacts/rules.ts). */
+export const ADMIN_GOOGLE_CONTACTS: NavItem = { href: "/admin/google-contacts", label: "Google Contacts" };
 
 /** Student change requests from spreadsheets (2027-01): Administrators (users.manage), with a backend advertising googleWorkspace. */
 export const ADMIN_STUDENT_REQUESTS: NavItem = { href: "/admin/student-requests", label: "Student Requests", permission: "users.manage" };

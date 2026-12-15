@@ -264,6 +264,14 @@ export const queryKeys = {
   },
 
   /** Communication Groups (owner 2026-12-13): lists, one group and its members, messages and replies. */
+  /** Google Contacts sync (owner 2026-12-14): status, runs and proposals. */
+  googleContacts: {
+    all: ["google-contacts"] as const,
+    status: () => ["google-contacts", "status"] as const,
+    run: (id: string) => ["google-contacts", "run", id] as const,
+    runs: () => ["google-contacts", "runs"] as const,
+    proposals: (id: string, q: object) => ["google-contacts", "run", id, "proposals", q] as const,
+  },
   communicationGroups: {
     all: ["communication-groups"] as const,
     list: (q: object) => [...queryKeys.communicationGroups.all, "list", q] as const,
