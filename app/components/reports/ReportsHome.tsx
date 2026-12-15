@@ -17,6 +17,7 @@ import ReportBuilder from "./ReportBuilder";
 import ReportViewer from "./ReportViewer";
 
 const SOURCE_TEXT: Record<string, string> = {
+  REGISTRATION_VIEW: "Registration data",
   STUDENTS: "Students", COACHES: "Coaches", TEACHERS: "Teachers", USERS: "All users", SCHOOLS: "Schools", SCHOOL_TEACHERS: "School teachers", COMPETITION_REGISTRATIONS: "Competition registrations",
   TEST_RESULTS: "Test results", ASSIGNMENT_GRADES: "Assignment grades", ENROLMENTS: "Course enrolments", TEACHER_APPLICATIONS: "Teacher applications",
   COACH_APPLICATIONS: "Coach applications", BANKING: "Banking information", PROGRAMME_MEMBERS: "Programmes and members", SUBSCRIBERS: "News subscribers", ACTIVITY: "Activity log",
@@ -71,7 +72,7 @@ export function ReportsList({ base }: { base: string }) {
                   {r.isTemplate && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900" data-testid="report-template-badge">Template</span>}
                 </p>
                 {r.description && <p className="mt-1 line-clamp-2 text-xs text-gray-600">{r.description}</p>}
-                <p className="mt-3 text-[11px] text-gray-500">{SOURCE_TEXT[r.source] ?? r.source} · {r.columns.length} column{r.columns.length === 1 ? "" : "s"} · {r.myAccess.manage ? "Owner" : levelsText({ canView: r.myAccess.view, canDownload: r.myAccess.download, canEdit: r.myAccess.edit })}</p>
+                <p className="mt-3 text-[11px] text-gray-500">{SOURCE_TEXT[r.source] ?? r.source}{r.source === "REGISTRATION_VIEW" ? "" : ` · ${r.columns.length} column${r.columns.length === 1 ? "" : "s"}`} · {r.myAccess.manage ? "Owner" : levelsText({ canView: r.myAccess.view, canDownload: r.myAccess.download, canEdit: r.myAccess.edit })}</p>
               </Link>
             </li>
           ))}
@@ -103,10 +104,10 @@ export function EditReport({ id, base }: { id: string; base: string }) {
   );
 }
 
-export function ViewReport({ id, base }: { id: string; base: string }) {
+export function ViewReport({ id, base, openShare = false }: { id: string; base: string; openShare?: boolean }) {
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800">
-      <ReportViewer id={id} base={base} />
+      <ReportViewer id={id} base={base} openShare={openShare} />
     </div>
   );
 }
