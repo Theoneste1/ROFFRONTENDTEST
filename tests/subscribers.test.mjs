@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import {
   SUBSCRIBERS_PERMISSION, audienceSummary, cleanAudience, filtersFromParams, filtersToQuery, interestsLabel, kindLabel,
-  mailingCancellable, mailingProblems, newMailingKey, subscribeBody, subscribeProblems, subscribersNavVisible,
+  mailingCancellable, mailingProblems, newMailingKey, newsletterProblem, subscribeBody, subscribeProblems, subscribersNavVisible,
   subscribersPageMode, subscribersSupported, unsubscribeParams,
 } from "../lib/subscribers/rules.ts";
 import { ADMIN_SUBSCRIBERS, canSeeNavItem } from "../lib/auth/navigation.ts";
@@ -96,4 +96,24 @@ test("the composer: subject 3–150, message 10–20,000; a fresh key each time;
   assert.deepEqual(keys, ["mailing-k1", "mailing-k2"]);
   assert.match(newMailingKey(), /^mailing-[0-9a-f-]{36}$/);
   assert.deepEqual(["QUEUED", "SENDING", "SENT", "FAILED", "CANCELLED"].map(mailingCancellable), [true, true, false, false, false]);
+});
+
+test("footer newsletter band (owner 2026-12-17): a valid address first, then the ticked agreement", () => {
+  assert.equal(newsletterProblem("", true), "Enter your e-mail address.");
+  assert.equal(newsletterProblem("not-an-address", true), "Enter a valid e-mail address, for example name@example.com.");
+  assert.equal(newsletterProblem("ada@example.org", false), "Tick the box to agree to receive ROF news by e-mail.");
+  assert.equal(newsletterProblem(" ada@example.org ", true), null);
+});
+
+test("footer newsletter band: in the footer, red Subscribe button, every subject; the old footer link and dialog are gone", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const band = src("app/components/home/Subscribe.tsx");
+  assert.match(band, /id="news"/);
+  assert.match(band, /bg-red-600/);
+  assert.match(band, /I agree to receive ROF news by e-mail\. I can unsubscribe at any time\./);
+  assert.match(band, /subscribeBody\(\{ name: "", email, interests: \[\] \}, honeypot\)/);
+  const footer = src("app/components/home/HomeFooter.tsx");
+  assert.match(footer, /\{news && \(\s*<div[^>]*>\s*<FooterNewsletter \/>/);
+  assert.doesNotMatch(footer, /footer-news-link|SubscribeDialog/);
 });
