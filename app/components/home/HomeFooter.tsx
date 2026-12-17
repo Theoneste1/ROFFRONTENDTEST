@@ -7,9 +7,9 @@ import { SITE } from "@/lib/site/content";
 import SocialLinks from "./SocialLinks";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { subscribersSupported } from "@/lib/subscribers/rules";
-import { useEffect, useState } from "react";
-import { SubscribeDialog } from "./Subscribe";
-import { Building2, Clock, Mail, MailPlus, Phone, Send } from "lucide-react";
+import { useEffect } from "react";
+import { FooterNewsletter, NEWSLETTER_EMAIL_ID } from "./Subscribe";
+import { Building2, Clock, Mail, Phone, Send } from "lucide-react";
 
 /** The contact column: one row per detail, an amber icon before it. */
 const CONTACT_ROW = "flex items-start gap-2.5";
@@ -35,23 +35,30 @@ const RESOURCES = [
 export default function HomeFooter() {
   const info = useSupportInfo().data;
   const news = subscribersSupported(useBackendCapabilities().detection);
-  // "Get ROF news" opens in a dialog (owner 2026-11-24); an address ending in #news opens it on arrival.
-  const [newsOpen, setNewsOpen] = useState(false);
+  // The newsletter band (owner 2026-12-17); an address ending in #news (the unsubscribe page's "Subscribe again")
+  // brings people to it once it is shown.
   useEffect(() => {
     if (!news) return;
-    const openFromHash = () => {
-      if (window.location.hash === "#news") setNewsOpen(true);
+    const goToNews = () => {
+      if (window.location.hash !== "#news") return;
+      document.getElementById("news")?.scrollIntoView({ block: "center" });
+      document.getElementById(NEWSLETTER_EMAIL_ID)?.focus({ preventScroll: true });
     };
-    const first = window.setTimeout(openFromHash, 0);
-    window.addEventListener("hashchange", openFromHash);
+    const first = window.setTimeout(goToNews, 0);
+    window.addEventListener("hashchange", goToNews);
     return () => {
       window.clearTimeout(first);
-      window.removeEventListener("hashchange", openFromHash);
+      window.removeEventListener("hashchange", goToNews);
     };
   }, [news]);
   return (
     <footer className="bg-brand-950 text-blue-100" aria-labelledby="footer-title">
       <h2 id="footer-title" className="sr-only">Footer</h2>
+      {news && (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <FooterNewsletter />
+        </div>
+      )}
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <div className="flex items-center gap-3">
@@ -96,14 +103,6 @@ export default function HomeFooter() {
             {info?.phone && <li className={CONTACT_ROW}><Phone className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><a href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="hover:text-amber-300">{info.phone}</a></li>}
             {info?.hours && <li className={CONTACT_ROW}><Clock className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><span>{info.hours}</span></li>}
             <li className={CONTACT_ROW}><Send className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><a href="#contact" className="hover:text-amber-300">Send us a message</a></li>
-            {news && (
-              <li className={CONTACT_ROW}>
-                <MailPlus className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" />
-                <a href="#news" onClick={(e) => { e.preventDefault(); setNewsOpen(true); }} className="hover:text-amber-300" data-testid="footer-news-link">
-                  Get ROF news by e-mail
-                </a>
-              </li>
-            )}
           </ul>
         </div>
       </div>
@@ -117,7 +116,6 @@ export default function HomeFooter() {
           </p>
         </div>
       </div>
-      {newsOpen && <SubscribeDialog onClose={() => { setNewsOpen(false); if (window.location.hash === "#news") history.replaceState(null, "", window.location.pathname + window.location.search); }} />}
     </footer>
   );
 }

@@ -83,6 +83,13 @@ export function subscribeBody(f: SubscribeForm, honeypot = ""): Record<string, u
   };
 }
 
+/** The footer band (owner 2026-12-17): a valid address and the ticked agreement, in that order; null = ready. */
+export function newsletterProblem(email: string, agreed: boolean): string | null {
+  const bad = subscribeProblems({ name: "", email, interests: [] }).email;
+  if (bad) return bad;
+  return agreed ? null : "Tick the box to agree to receive ROF news by e-mail.";
+}
+
 // ─── The /unsubscribe page ───────────────────────────────────────────────────
 
 /** `s` and `t` from the link in the e-mail, or null when the link is incomplete. */
