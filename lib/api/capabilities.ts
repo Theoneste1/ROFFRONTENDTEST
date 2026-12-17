@@ -241,7 +241,7 @@ export const KNOWN_FEATURES = [
    */
   "coachProgrammeAccess",
   /**
-   * News subscribers (owner 2026-11-23): the public "Get ROF news" box (POST /public/subscribe), the /unsubscribe page
+   * News subscribers (owner 2026-11-23): the public "Subscribe to ROF news" footer band (POST /public/subscribe), the /unsubscribe page
    * (POST /public/unsubscribe) and the administrators' Subscribers screen (/admin/subscribers, subscribers.manage: list,
    * export, add, import, edit, mailings). Without it: none of these.
    */

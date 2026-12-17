@@ -1,146 +1,92 @@
 "use client";
 
 /**
- * "Get ROF news" (`POST /public/subscribe`, capability `subscribers`): anyone — parents, schools, the public — leaves an
- * e-mail address (name and subjects optional) to receive Rwanda Olympiad Foundation news and Olympiad announcements.
- * Shown only when the backend advertises the feature. The answer is the same whether the address is new or already on
- * the list, so the page never says which. A hidden honeypot field catches bots.
- *
- * Owner 2026-11-24: no section on the home page; the footer's "Get ROF news by e-mail" link opens this form in a
- * dialog (<SubscribeDialog>), and so does an address ending in #news (the unsubscribe page's "Subscribe again").
+ * "Subscribe to ROF news" (`POST /public/subscribe`, capability `subscribers`): the band at the top of the home page's
+ * footer (owner 2026-12-17, replacing the footer link's dialog of 2026-11-24). Anyone — parents, schools, the public —
+ * leaves an e-mail address and agrees to receive Rwanda Olympiad Foundation news; no subject chosen = every subject.
+ * The answer is the same whether the address is new or already on the list, so the page never says which. A hidden
+ * honeypot field catches bots. An address ending in #news (the unsubscribe page's "Subscribe again") lands here.
  */
 import { useState, type FormEvent } from "react";
-import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { ArrowRight } from "lucide-react";
 import { useSubscribe } from "@/lib/queries/subscribers";
-import { SUBJECTS, subscribeBody, subscribeProblems, subscribersSupported, type OlympiadSubject } from "@/lib/subscribers/rules";
+import { newsletterProblem, subscribeBody } from "@/lib/subscribers/rules";
 import { errorMessage, isApiError } from "@/lib/api/errors";
-import { Alert } from "@/app/components/ui/feedback";
-import { Modal } from "@/app/admin/components/adminUi";
 
-/** The footer link's dialog: the subscription form, then the thank-you message. */
-export function SubscribeDialog({ onClose }: { onClose: () => void }) {
-  return (
-    <Modal title="Get ROF news" onClose={onClose} wide>
-      <div className="px-6 pb-6 pt-2">
-        <SubscribeForm onClose={onClose} />
-      </div>
-    </Modal>
-  );
-}
+export const NEWSLETTER_EMAIL_ID = "newsletter-email";
 
-/** The subscription form (inside the dialog). */
-export function SubscribeForm({ onClose }: { onClose?: () => void }) {
-  const { detection } = useBackendCapabilities();
+export function FooterNewsletter() {
   const subscribe = useSubscribe();
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [interests, setInterests] = useState<OlympiadSubject[]>([]);
+  const [agreed, setAgreed] = useState(false);
   const [honeypot, setHoneypot] = useState("");
-  const [problems, setProblems] = useState<Partial<Record<"name" | "email", string>>>({});
+  const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-
-  if (!subscribersSupported(detection)) return null;
-
-  function toggle(s: OlympiadSubject) {
-    setInterests((xs) => (xs.includes(s) ? xs.filter((x) => x !== s) : [...xs, s]));
-  }
 
   function onSubmit(ev: FormEvent) {
     ev.preventDefault();
     if (subscribe.isPending) return;
-    const form = { name, email, interests };
-    const found = subscribeProblems(form);
-    setProblems(found);
+    const found = newsletterProblem(email, agreed);
+    setProblem(found);
     setDone(null);
-    if (Object.keys(found).length) return;
-    subscribe.mutate(subscribeBody(form, honeypot), {
+    if (found) return;
+    subscribe.mutate(subscribeBody({ name: "", email, interests: [] }, honeypot), {
       onSuccess: () => {
         setDone(email.trim());
-        setName("");
         setEmail("");
-        setInterests([]);
+        setAgreed(false);
       },
     });
   }
 
   const err = subscribe.error;
-  const errorText = !err
-    ? null
-    : isApiError(err) && err.status === 429
-      ? "You were not subscribed: too many requests came from your network. Please try again in an hour."
-      : `You were not subscribed. ${errorMessage(err)}`;
-
-  const input = (bad?: string) =>
-    `w-full rounded-xl border bg-white px-4 py-3 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 ${bad ? "border-red-400 focus:ring-red-200" : "border-slate-300 focus:border-brand focus:ring-brand-200"}`;
+  const errorText = problem
+    ? problem
+    : !err
+      ? null
+      : isApiError(err) && err.status === 429
+        ? "You were not subscribed: too many requests came from your network. Please try again in an hour."
+        : `You were not subscribed. ${errorMessage(err)}`;
+  const emailBad = !!problem && !problem.startsWith("Tick");
 
   return (
-    <div data-testid="subscribe-dialog">
-          <p className="text-slate-600">
-            News from the Rwanda Olympiad Foundation and Olympiad announcements, by e-mail. For parents, schools, students and
-            anyone interested. Every e-mail has a link to unsubscribe.
-          </p>
-          <form onSubmit={onSubmit} noValidate className="relative mt-6" aria-label="Subscribe to ROF news" data-testid="subscribe-form">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="news-name" className="mb-2 block text-sm font-semibold text-slate-700">
-                  Name <span className="font-normal text-slate-500">(optional)</span>
-                </label>
-                <input id="news-name" name="name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)}
-                  aria-invalid={problems.name ? true : undefined} aria-describedby={problems.name ? "news-name-error" : undefined} className={input(problems.name)} />
-                {problems.name && <p id="news-name-error" className="mt-1.5 text-sm text-red-600">{problems.name}</p>}
-              </div>
-              <div>
-                <label htmlFor="news-email" className="mb-2 block text-sm font-semibold text-slate-700">
-                  E-mail address <span className="text-red-500">*</span>
-                </label>
-                <input id="news-email" name="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
-                  aria-invalid={problems.email ? true : undefined} aria-describedby={problems.email ? "news-email-error" : undefined} className={input(problems.email)} />
-                {problems.email && <p id="news-email-error" className="mt-1.5 text-sm text-red-600">{problems.email}</p>}
-              </div>
-            </div>
-            <fieldset className="mt-5">
-              <legend className="mb-2 text-sm font-semibold text-slate-700">
-                Subjects you are interested in <span className="font-normal text-slate-500">(none chosen = all)</span>
-              </legend>
-              <div className="flex flex-wrap gap-3">
-                {SUBJECTS.map((s) => (
-                  <label key={s.value} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 has-[:checked]:ring-2 has-[:checked]:ring-brand">
-                    <input type="checkbox" className="h-4 w-4 accent-brand" checked={interests.includes(s.value)} onChange={() => toggle(s.value)} />
-                    {s.label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+    <section id="news" aria-labelledby="news-title" data-testid="footer-newsletter"
+      className="grid scroll-mt-24 gap-6 border-b border-white/10 py-10 md:grid-cols-[1fr_1.15fr] md:items-center md:gap-10">
+      <div>
+        <h3 id="news-title" className="font-serif text-[1.75rem] font-medium leading-tight text-white sm:text-[2.125rem]">Subscribe to ROF news</h3>
+        <p className="mt-2 max-w-md text-[0.9375rem] leading-6 text-blue-100/80">
+          Olympiad announcements, camps and results from the Rwanda Olympiad Foundation, by e-mail.
+        </p>
+      </div>
+      <form onSubmit={onSubmit} noValidate className="relative" aria-label="Subscribe to ROF news" data-testid="subscribe-form">
+        <div className={`flex overflow-hidden rounded-xl bg-white ring-2 focus-within:ring-amber-300 ${emailBad ? "ring-red-300" : "ring-transparent"}`}>
+          <label htmlFor={NEWSLETTER_EMAIL_ID} className="sr-only">E-mail address</label>
+          <input id={NEWSLETTER_EMAIL_ID} name="email" type="email" autoComplete="email" required maxLength={254} value={email}
+            onChange={(e) => setEmail(e.target.value)} placeholder="Enter your e-mail address"
+            aria-invalid={emailBad ? true : undefined} aria-describedby="newsletter-message"
+            className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none" />
+          <button type="submit" disabled={subscribe.isPending} aria-label="Subscribe"
+            className="inline-flex items-center gap-2 bg-red-600 px-5 font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60">
+            <span className="hidden sm:inline">{subscribe.isPending ? "Subscribing…" : "Subscribe"}</span>
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[0.875rem] text-blue-100">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} data-testid="newsletter-agree"
+            className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 accent-amber-400" />
+          <span>I agree to receive ROF news by e-mail. I can unsubscribe at any time.</span>
+        </label>
 
-            {/* Honeypot: invisible to people and assistive technology; bots tend to fill it. */}
-            <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
-              <label htmlFor="news-website">Website</label>
-              <input id="news-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-            </div>
+        {/* Honeypot: invisible to people and assistive technology; bots tend to fill it. */}
+        <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+          <label htmlFor="newsletter-website">Website</label>
+          <input id="newsletter-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+        </div>
 
-            <div className="mt-6 space-y-4" aria-live="polite">
-              {done && (
-                <Alert tone="success">
-                  Thank you. You will receive Rwanda Olympiad Foundation news at {done}. Every e-mail has a link to unsubscribe.
-                </Alert>
-              )}
-              {errorText && <Alert tone="error">{errorText}</Alert>}
-            </div>
-
-            <div className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-600">We use your address only to send ROF news. You can unsubscribe at any time.</p>
-              {done && onClose ? (
-                <button type="button" onClick={onClose} className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-950 px-6 py-3 font-semibold text-white transition-colors hover:bg-brand">
-                  Close
-                </button>
-              ) : (
-              <button type="submit" disabled={subscribe.isPending}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-950 px-6 py-3 font-semibold text-white transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50">
-                {subscribe.isPending ? "Subscribing…" : "Subscribe"}
-              </button>
-              )}
-            </div>
-          </form>
-    </div>
+        <p id="newsletter-message" aria-live="polite" className={`mt-2 min-h-[1.25rem] text-[0.875rem] ${errorText ? "text-red-300" : "text-emerald-300"}`}>
+          {errorText ?? (done && `Thank you. You will receive Rwanda Olympiad Foundation news at ${done}. Every e-mail has a link to unsubscribe.`)}
+        </p>
+      </form>
+    </section>
   );
 }
