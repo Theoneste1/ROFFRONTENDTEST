@@ -65,7 +65,7 @@ async function fillPassword(page: Page) {
 }
 
 async function studentForm(page: Page, username: string, withPicture: boolean) {
-  await page.goto("/register");
+  await page.goto("/register?as=student");
   await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
   await page.locator('input[name="firstName"]').fill("Aline");
   await page.locator('input[name="lastName"]').fill(`Signup${RUN}`);
@@ -206,13 +206,13 @@ test.describe("public sign-up forms", () => {
   test("a closed form shows the closed message instead of the form (and opens again)", async ({ page }) => {
     await setForm("STUDENT_REGISTRATION", "CLOSED");
     try {
-      await page.goto("/register");
+      await page.goto("/register?as=student");
       await expect(page.getByTestId("register-closed")).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('input[name="firstName"]')).toHaveCount(0);
     } finally {
       await setForm("STUDENT_REGISTRATION", "OPEN");
     }
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await expect(page.locator('input[name="firstName"]')).toBeVisible({ timeout: 30_000 });
   });
 });

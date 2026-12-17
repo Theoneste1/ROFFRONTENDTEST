@@ -42,7 +42,7 @@ test.describe.serial("home location", () => {
   test("student form: default from the school country, manual choice kept, Rwanda's place asked and reset, international registration", async ({ page }) => {
     test.setTimeout(180_000);
     const username = `home.intl.${RUN}`;
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
 
     // 3. Default: a Rwandan school (the form starts there) → home country Rwanda, with the three required fields.
@@ -114,7 +114,7 @@ test.describe.serial("home location", () => {
   test("1. a Rwandan student registers with country → province → district → sector", async ({ page }) => {
     test.setTimeout(150_000);
     const username = `home.rw.${RUN}`;
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await page.locator('input[name="firstName"]').fill("Aline");
     await page.locator('input[name="lastName"]').fill(`Home${RUN}`);

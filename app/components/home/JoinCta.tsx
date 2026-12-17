@@ -4,15 +4,15 @@ import { GraduationCap, Presentation, Trophy } from "lucide-react";
 import Reveal from "./Reveal";
 
 const OPTIONS = [
-  { href: "/register", label: "Join as a Student", text: "Create your account and start learning", icon: GraduationCap },
-  { href: "/register/teacher", label: "Join as a Teacher", text: "Connect your school's students with ROF", icon: Presentation },
-  { href: "/apply", label: "Join as a Coach", text: "Apply to mentor and train our students", icon: Trophy },
+  { href: "/register?as=student", label: "Join as a Student", text: "Create your account and start learning", icon: GraduationCap },
+  { href: "/register?as=teacher", label: "Join as a Teacher", text: "Connect your school's students with ROF", icon: Presentation },
+  { href: "/register?as=coach", label: "Join as a Coach", text: "Apply to mentor and train our students", icon: Trophy },
 ];
 
 /**
- * Final call to action. Students register (POST /auth/register/student); teachers
- * register (/register/teacher, which offers the contact form while registration is
- * closed); coaches apply (POST /mentor-requests).
+ * Final call to action: each card opens its role's form on the one registration page (/register?as=…): students
+ * register (POST /auth/register/student), teachers register (POST /auth/register/teacher, or the contact form while
+ * registration is closed), coaches apply (POST /mentor-requests).
  */
 export default function JoinCta() {
   return (

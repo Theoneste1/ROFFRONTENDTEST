@@ -18,5 +18,5 @@ test("the Teachers card shows the number of active teachers; Join as a Teacher o
 
   const joins = page.getByRole("link", { name: "Join as a Teacher" });
   expect(await joins.count()).toBeGreaterThan(0);
-  for (const href of await joins.evaluateAll((ls) => ls.map((l) => l.getAttribute("href")))) expect(href).toBe("/register/teacher");
+  for (const href of await joins.evaluateAll((ls) => ls.map((l) => l.getAttribute("href")))) expect(href).toBe("/register?as=teacher");
 });

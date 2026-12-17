@@ -53,7 +53,7 @@ async function expectOneForm(page: Page, submit: string) {
 
 test.describe("registration forms, one continuous form", () => {
   test("student: every field at once; sending with missing answers shows each message on its field, focus on the first; nothing is lost", async ({ page }) => {
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await expectOneForm(page, "Create my account");
     for (const name of ["firstName", "lastName", "dateOfBirth", "guardianPhone", "username", "email", "new-password", "confirm-password"])
@@ -180,28 +180,37 @@ test.describe("registration forms, one continuous form", () => {
     await expect(other).toHaveValue("Olympiad problem solving");
   });
 
-  test("the Student / Teacher / Coach switch shows each form afresh, with nothing carried over", async ({ page }) => {
-    await page.goto("/register");
+  test("changing the role shows each form afresh, with nothing carried over (after confirming when something was typed)", async ({ page }) => {
+    const choose = async (label: "Student" | "Teacher" | "Coach") => {
+      await page.getByTestId("role-select").click();
+      await page.getByTestId(`role-option-${label.toLowerCase()}`).click();
+    };
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await page.locator('input[name="firstName"]').fill("Aline");
     await page.locator('input[name="dateOfBirth"]').fill("2011-06-15");
 
-    await page.getByTestId("join-switch").getByRole("link", { name: "Coach" }).click();
-    await expect(page).toHaveURL(/\/apply$/);
+    await choose("Coach");
+    await expect(page.getByTestId("role-switch-confirm")).toBeVisible();
+    await page.getByTestId("role-switch-yes").click();
+    await expect(page).toHaveURL(/\/register\?as=coach$/);
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
-    await expect(page.getByTestId("join-switch").getByRole("link", { name: "Coach" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("role-select")).toContainText("Coach");
     await expect(page.locator('input[name="firstName"]')).toHaveValue("");
     await page.locator('input[name="firstName"]').fill("Zed");
 
-    await page.getByTestId("join-switch").getByRole("link", { name: "Teacher" }).click();
+    await choose("Teacher");
+    await page.getByTestId("role-switch-yes").click();
     await page.getByTestId("teacher-register-form").waitFor({ timeout: 60_000 });
     await expect(page.locator('input[name="firstName"]')).toHaveValue("");
 
-    await page.getByTestId("join-switch").getByRole("link", { name: "Coach" }).click();
+    // Nothing typed: no question.
+    await choose("Coach");
+    await expect(page.getByTestId("role-switch-confirm")).toHaveCount(0);
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await expect(page.locator('input[name="firstName"]')).toHaveValue("");
 
-    await page.getByTestId("join-switch").getByRole("link", { name: "Student" }).click();
+    await choose("Student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await expect(page.locator('input[name="firstName"]')).toHaveValue("");
     await expect(page.locator('input[name="dateOfBirth"]')).toHaveValue("");
@@ -216,7 +225,7 @@ test.describe("registration forms, one continuous form", () => {
             .filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.tagName !== "TEXTAREA" && el.tagName !== "SELECT" && el.scrollHeight > el.clientHeight + 1)
             .map((el) => el.dataset.testid ?? el.tagName),
         );
-      for (const [path, submit] of [["/register", "Create my account"], ["/register/teacher", "Apply as a teacher"], ["/apply", "Apply as a coach"]] as const) {
+      for (const [path, submit] of [["/register?as=student", "Create my account"], ["/register?as=teacher", "Apply as a teacher"], ["/register?as=coach", "Apply as a coach"]] as const) {
         await page.goto(path);
         await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
         expect(await cardScrolls(), `${path}: nothing in the card scrolls`).toEqual([]);

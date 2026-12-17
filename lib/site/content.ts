@@ -69,7 +69,7 @@ export const AUDIENCES: Audience[] = [
       "Track your results, points and leaderboard ranking",
       "Ask questions and learn together in course discussions",
     ],
-    cta: { label: "Join as a Student", href: "/register" },
+    cta: { label: "Join as a Student", href: "/register?as=student" },
   },
   {
     id: "teachers",
@@ -82,7 +82,7 @@ export const AUDIENCES: Audience[] = [
       "Hear about Olympiad programmes, competitions and training for teachers",
       "Register with your school to follow your students' tests and published results",
     ],
-    cta: { label: "Join as a Teacher", href: "/register/teacher" },
+    cta: { label: "Join as a Teacher", href: "/register?as=teacher" },
   },
   {
     id: "coaches",
@@ -95,7 +95,7 @@ export const AUDIENCES: Audience[] = [
       "Follow your students' progress through course analytics",
       "Guide discussions and be part of Rwanda's Olympiad training community",
     ],
-    cta: { label: "Join as a Coach", href: "/apply" },
+    cta: { label: "Join as a Coach", href: "/register?as=coach" },
   },
   {
     id: "schools",

@@ -40,10 +40,10 @@ async function dropFile(page: Page, file: { name: string; type: string; base64: 
 }
 
 const FORMS = [
-  { key: "student", path: "/register", submit: "Create my account", done: "register-done" },
+  { key: "student", path: "/register?as=student", submit: "Create my account", done: "register-done" },
   // A listed school's teacher: the account at once, signed in, on the teacher portal (owner 2026-11-21).
-  { key: "teacher", path: "/register/teacher", submit: "Apply as a teacher", done: "teacher-portal" },
-  { key: "coach", path: "/apply", submit: "Apply as a coach", done: "apply-done" },
+  { key: "teacher", path: "/register?as=teacher", submit: "Apply as a teacher", done: "teacher-portal" },
+  { key: "coach", path: "/register?as=coach", submit: "Apply as a coach", done: "apply-done" },
 ] as const;
 
 async function expectFits(page: Page, what: string) {
@@ -149,7 +149,7 @@ test.describe("the registration forms: one continuous form that fits every windo
 
   test("crossing 640px keeps every answer, every error and the focus", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     await page.locator('input[name="firstName"]').fill("Aline");
     await page.locator('input[name="lastName"]').fill(`Turn${RUN}`);
@@ -197,7 +197,7 @@ test.describe("the registration forms: one continuous form that fits every windo
     await page.setViewportSize({ width: 1366, height: 768 });
     const username = `fit.drop.${RUN}`;
     const who = { username, lastName: `Drop${RUN}`, password: PASSWORD };
-    await page.goto("/register");
+    await page.goto("/register?as=student");
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     const zone = page.locator('[data-testid="signup-fields"] [data-testid="avatar-drop-zone"]');
     await expect(zone).toContainText("Click to upload or drag and drop");
