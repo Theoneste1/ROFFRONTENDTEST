@@ -37,7 +37,7 @@
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { AuthHeading, JoinSwitch, SignInInstead } from "@/app/components/auth/AuthUi";
+import { AuthHeading, JoinSwitch, RoleInstructions, SignInInstead } from "@/app/components/auth/AuthUi";
 import SignupForm, { SIGNUP_FORM_CLASS, useSignupFocus } from "@/app/components/forms/SignupForm";
 import { errorKeys } from "@/lib/forms/wizard";
 import { STUDENT_PARTS, visibleParts } from "@/lib/forms/registration-fields";
@@ -325,7 +325,6 @@ export default function RegisterForm() {
     return (
       <div className="space-y-5" data-testid="register-gate">
         <JoinSwitch active="student" />
-        <AuthHeading title="Join as a student" subtitle="Create your free ROF account and start preparing for the Olympiads." />
         {gate.state === "failed" ? (
           <div className="space-y-4" data-testid="register-detection-failed">
             <Alert tone="error">We couldn&apos;t reach the ROF LMS server to prepare the registration form.</Alert>
@@ -355,7 +354,6 @@ export default function RegisterForm() {
     return (
       <div className="space-y-5" data-testid="register-form-check">
         <JoinSwitch active="student" />
-        <AuthHeading title="Join as a student" subtitle="Create your free ROF account and start preparing for the Olympiads." />
         {studentGate === "failed" ? (
           <div className="space-y-4" data-testid="register-form-check-failed">
             <Alert tone="error">We couldn&apos;t check whether student registration is open.</Alert>
@@ -380,7 +378,6 @@ export default function RegisterForm() {
     return (
       <div className="space-y-5" data-testid="register-closed">
         <JoinSwitch active="student" />
-        <AuthHeading title="Join as a student" />
         <ClosedFormNotice notice={closedNow} />
         <SignInInstead />
       </div>
@@ -611,7 +608,7 @@ export default function RegisterForm() {
         header={
           <>
             <JoinSwitch active="student" />
-            <AuthHeading title="Join as a student" subtitle="Create your free ROF account and start preparing for the Olympiads." />
+            <RoleInstructions role="student" />
           </>
         }
         notices={

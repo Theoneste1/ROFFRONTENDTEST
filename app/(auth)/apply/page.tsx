@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
-import ApplyForm from "./ApplyForm";
-
-export const metadata: Metadata = { title: "Join as a coach" };
+import { redirect } from "next/navigation";
+import { joinHref } from "@/lib/accounts/join-role";
 
 /**
- * Coach application (existing backend flow: POST /mentor-requests); `?as=teacher` shows how teachers join.
- * The query is read here on the server and passed down (no client useSearchParams and Suspense boundary), so the form is
- * server-rendered once and hydrated — never rendered a second time on the client next to the streamed copy.
+ * The former coach application address (links shared with coaches keep working): /apply → the coach form,
+ * /apply?as=teacher → the teacher form, on the one registration page (/register, owner 2026-12-17). The form itself is
+ * ./ApplyForm, shown there.
  */
 export default async function ApplyPage({ searchParams }: PageProps<"/apply">) {
   const { as } = await searchParams;
-  return <ApplyForm teacher={as === "teacher"} />;
+  redirect(joinHref(as === "teacher" ? "teacher" : "coach"));
 }

@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
-import RegisterForm from "./RegisterForm";
+import RegisterHub from "./RegisterHub";
+import { joinRoleOf } from "@/lib/accounts/join-role";
 
-export const metadata: Metadata = { title: "Join as a student" };
+export const metadata: Metadata = { title: "Create your account" };
 
-/** Student self-registration (existing backend flow: POST /auth/register/student). */
-export default function RegisterPage() {
-  return <RegisterForm />;
+/**
+ * The one public registration page (owner 2026-12-17): choose Student, Teacher or Coach, then that role's form.
+ * `?as=student|teacher|coach` opens a role's form directly (read here on the server, so the page is rendered once and
+ * hydrated). /register/teacher and /apply lead here.
+ */
+export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
+  const { as } = await searchParams;
+  return <RegisterHub initialRole={joinRoleOf(as)} />;
 }

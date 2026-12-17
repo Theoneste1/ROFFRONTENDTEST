@@ -77,7 +77,7 @@ import ClosedFormNotice from "@/app/components/forms/ClosedFormNotice";
 import { TextField } from "@/app/components/ui/form";
 import NewPasswordFields from "@/app/components/auth/NewPasswordFields";
 import { PlaceSelect } from "@/app/components/account/SchoolPlaceFields";
-import { AuthHeading, JoinSwitch, SignInInstead } from "@/app/components/auth/AuthUi";
+import { AuthHeading, JoinSwitch, RoleInstructions, SignInInstead } from "@/app/components/auth/AuthUi";
 import { CascadeSelect, PlaceSelects, SectorSchoolSelect } from "@/app/components/schools/SchoolCascade";
 import { countryName, RWANDA } from "@/lib/schools/countries";
 import type { Place } from "@/lib/schools/school-cascade";
@@ -86,13 +86,10 @@ import { isNewSchoolCodeError } from "@/lib/schools/school-code";
 import { USERNAME_HINT } from "@/lib/accounts/username";
 const primaryLink = "inline-flex w-full items-center justify-center rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark";
 
-const SUBTITLE = "Apply for a teacher account. An administrator reviews every application before the account is created.";
-
 function Heading() {
   return (
     <>
       <JoinSwitch active="teacher" />
-      <AuthHeading title="Join as a teacher" subtitle={SUBTITLE} />
     </>
   );
 }
@@ -592,7 +589,7 @@ function OpenForm() {
         header={
           <>
             <JoinSwitch active="teacher" />
-            <AuthHeading title="Apply as a teacher" subtitle={SUBTITLE} />
+            <RoleInstructions role="teacher" />
           </>
         }
         notices={

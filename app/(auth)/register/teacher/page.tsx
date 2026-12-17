@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
-import TeacherRegisterForm from "./TeacherRegisterForm";
-
-export const metadata: Metadata = { title: "Join as a teacher" };
+import { redirect } from "next/navigation";
+import { joinHref } from "@/lib/accounts/join-role";
 
 /**
- * Teacher self-registration (POST /auth/register/teacher): an application an Administrator
- * reviews. Shown only on a backend advertising `teacherSelfRegistration` while registration is open.
+ * The former teacher registration address (links shared with schools keep working): the teacher form on the one
+ * registration page (/register, owner 2026-12-17). The form itself is ./TeacherRegisterForm, shown there.
  */
 export default function TeacherRegisterPage() {
-  return <TeacherRegisterForm />;
+  redirect(joinHref("teacher"));
 }

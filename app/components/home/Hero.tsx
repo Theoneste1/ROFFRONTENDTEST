@@ -90,11 +90,11 @@ export default function Hero() {
           </figure>
 
           <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href="/register" className="group inline-flex items-center justify-center gap-2 rounded-md bg-amber-400 px-6 py-3 font-semibold text-brand-950 transition-colors hover:bg-amber-300">
+            <Link href="/register?as=student" className="group inline-flex items-center justify-center gap-2 rounded-md bg-amber-400 px-6 py-3 font-semibold text-brand-950 transition-colors hover:bg-amber-300">
               <GraduationCap className="h-5 w-5" /> Join as a Student
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <Link href="/register/teacher" className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-brand-950 transition-colors hover:bg-blue-50">
+            <Link href="/register?as=teacher" className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-brand-950 transition-colors hover:bg-blue-50">
               <Users className="h-5 w-5" /> Join as a Teacher
             </Link>
             <Link href="/login?next=%2Fstudent%2Fcourses" className="inline-flex items-center justify-center gap-2 rounded-md px-6 py-3 font-semibold text-white ring-1 ring-white/50 transition-colors hover:bg-white/10">

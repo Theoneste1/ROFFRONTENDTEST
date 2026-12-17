@@ -4,21 +4,18 @@
  * Coach application (`POST /mentor-requests`). Coaches are the people who
  * mentor ROF students (the platform's MENTOR accounts). An administrator reviews
  * the request (Coaches → Applications) and the applicant is e-mailed the decision.
- * `?as=teacher`: on a backend advertising `teacherSelfRegistration` it links to
- * the teacher application (/register/teacher, which checks whether it is open).
- * Otherwise teachers cannot register themselves: with `teacherAccounts`, only ROF
- * administrators create Teacher accounts, so the page says so and links to the
- * contact form either way.
+ * Shown on the one registration page (/register?as=coach, app/(auth)/register/RegisterHub). `teacher`: how teachers
+ * join, shown for Teacher there when the backend does not advertise `teacherSelfRegistration`: with `teacherAccounts`,
+ * only ROF administrators create Teacher accounts, so the page says so and links to the contact form either way.
  *
  * One continuous form (app/components/forms/SignupForm, lib/forms/registration-fields → coachParts): the fields in order,
  * two per row on wider windows, one column on phones, then "Apply as a coach". A failed check or a refused field: focus
- * goes to the first highlighted field. The teacher page (`?as=teacher`) is its own component, so switching between
- * Coach and Teacher always starts the coach form afresh.
+ * goes to the first highlighted field.
  */
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useCountryOptions } from "@/lib/queries/countries";
 import Link from "next/link";
-import { AuthHeading, JoinSwitch, SignInInstead } from "@/app/components/auth/AuthUi";
+import { AuthHeading, JoinSwitch, RoleInstructions, SignInInstead } from "@/app/components/auth/AuthUi";
 import { publicApi } from "@/lib/api/auth";
 import { errorMessage, fieldErrors, isApiError } from "@/lib/api/errors";
 import { Alert } from "@/app/components/ui/feedback";
@@ -74,13 +71,12 @@ function TeacherJoin() {
   return (
     <div className="space-y-5" data-testid="apply-teacher">
       <JoinSwitch active="teacher" />
-      <AuthHeading title="Join as a teacher" />
       {teacherSelfRegistration ? (
         <>
           <p className="text-sm text-slate-700">
             Teachers apply for an account with their school and contact details. An administrator reviews every application and links the account to your school.
           </p>
-          <Link href="/register/teacher" className="inline-flex w-full items-center justify-center rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark" data-testid="apply-teacher-register">
+          <Link href="/register?as=teacher" className="inline-flex w-full items-center justify-center rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark" data-testid="apply-teacher-register">
             Apply as a teacher
           </Link>
         </>
@@ -110,7 +106,7 @@ function TeacherJoin() {
         </Link>
       )}
       <p className="text-center text-sm text-slate-600">
-        Want to mentor ROF students? <Link href="/apply" className="font-medium text-brand hover:underline">Apply as a coach</Link>
+        Want to mentor ROF students? <Link href="/register?as=coach" className="font-medium text-brand hover:underline">Apply as a coach</Link>
       </p>
     </div>
   );
@@ -119,8 +115,6 @@ function TeacherJoin() {
 /** The coach application itself. */
 function CoachApplication() {
   const detection = useBackendCapabilities().detection;
-  // The backend implements the teacher application (whether it is open is checked on that page).
-  const teacherSelfRegistration = hasFeature(detection, "teacherSelfRegistration");
   const role = "Coach";
   // Country, occupation, education and interests: only when the backend accepts them.
   const detailsOn = coachDetailsSupported(detection);
@@ -260,7 +254,6 @@ function CoachApplication() {
 
   const taken = isApiError(error) && error.code === "IDENTITY_TAKEN";
   const fieldErr = Object.keys(fieldErrors(error, detailsOn ? [...FIELDS, ...DETAIL_FIELDS] : FIELDS)).length > 0;
-  const teacherHref = teacherSelfRegistration ? "/register/teacher" : "/apply?as=teacher";
 
   const extraField = (only: keyof CoachExtraDraft) =>
     extraOn && (
@@ -394,18 +387,7 @@ function CoachApplication() {
         header={
           <>
             <JoinSwitch active="coach" />
-            <AuthHeading
-              title={`Apply as a ${role.toLowerCase()}`}
-              subtitle={
-                <>
-                  Coaches mentor ROF students. An administrator reviews every application. A school teacher?{" "}
-                  <Link href={teacherHref} className="font-medium text-brand hover:underline">
-                    Join as a teacher
-                  </Link>{" "}
-                  instead.
-                </>
-              }
-            />
+            <RoleInstructions role="coach" />
           </>
         }
         notices={
