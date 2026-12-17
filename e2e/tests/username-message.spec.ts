@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 
 test("student sign-up: an e-mail address typed as the username is explained, with a suggestion; the hint says what a username is", async ({ page }) => {
-  await page.goto("/register");
+  await page.goto("/register?as=student");
   const username = page.locator('input[name="username"]');
   await username.waitFor({ timeout: 60_000 });
   await expect(page.getByText("The name you will sign in with — not your e-mail address.", { exact: false })).toBeVisible();

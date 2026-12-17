@@ -40,7 +40,7 @@ test.beforeAll(async () => {
 
 test("a school without a code asks for it; wrong codes are explained; with a valid code the account is created and the school has the code", async ({ page }) => {
   const username = `signup.code.${RUN}`;
-  await page.goto("/register");
+  await page.goto("/register?as=student");
   await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
   await page.locator('input[name="firstName"]').fill("Clarisse");
   await page.locator('input[name="lastName"]').fill(`Code${RUN}`);

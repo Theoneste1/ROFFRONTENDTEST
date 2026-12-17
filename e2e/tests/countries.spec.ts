@@ -44,7 +44,7 @@ async function submitAndExpect(page: Page) {
  * their account.
  */
 async function studentBasics(page: Page, username: string, grade: string, place: () => Promise<void>, school: () => Promise<void>) {
-  await page.goto("/register");
+  await page.goto("/register?as=student");
   await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
   await page.locator('input[name="firstName"]').fill("Grace");
   await page.locator('input[name="lastName"]').fill(`Country${RUN}`);

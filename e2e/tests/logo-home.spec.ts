@@ -45,7 +45,7 @@ test("the browser tab shows the ROF logo and a clear title; search engines find 
   for (const p of ["/admin/", "/student/", "/mentor/", "/teacher/"]) expect(robots).toContain(`Disallow: ${p}`);
   expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  for (const p of ["/login", "/register", "/apply", "/support"]) expect(sitemap).toContain(`${p}</loc>`);
+  for (const p of ["/login", "/register", "/support"]) expect(sitemap).toContain(`${p}</loc>`);
   expect(sitemap).not.toContain("/admin");
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest).toMatchObject({ short_name: "ROF LMS", theme_color: "#00428C" });

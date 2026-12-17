@@ -27,9 +27,8 @@ interface Welcome {
 
 const WELCOME: Record<string, Welcome> = {
   "/login": { title: "Welcome back", text: "Your Olympiad journey continues here. Sign in to learn, practise and challenge yourself." },
+  // The one registration page (owner 2026-12-17): students, teachers and coaches.
   "/register": { title: "Join our learning community", text: "Create your free account to access lessons, resources and Olympiad practice." },
-  "/register/teacher": { title: "Teach with ROF", text: "Help your students prepare for the Olympiads with ROF lessons, resources and coaches." },
-  "/apply": { title: "Grow the next Olympians", text: "Mentor ROF students as a coach, or connect your school as a teacher." },
   "/competitions/register": { title: "ROF Competitions", text: "Register your school for the Mathematics, Physics and Computing competitions." },
   "/competitions/check": { title: "ROF Competitions", text: "Check whether your school is already registered for the competitions." },
   "/competitions/faq": { title: "ROC 2027 Q&A", text: "Answers to the questions schools, teachers, students and parents ask most about the Rwanda Olympiad Competition 2027." },
@@ -53,7 +52,7 @@ const BRAND_CONTROLS = [
 ].join(" ");
 
 /** The registration forms: long, two columns on wider windows (a wider card). */
-const WIDE = new Set(["/register", "/register/teacher", "/apply", "/competitions/register", "/competitions/check", "/competitions/faq"]);
+const WIDE = new Set(["/register", "/competitions/register", "/competitions/check", "/competitions/faq"]);
 
 const HIGHLIGHTS = [
   { icon: BookOpenCheck, text: "Lessons, resources and assignments from ROF coaches" },
