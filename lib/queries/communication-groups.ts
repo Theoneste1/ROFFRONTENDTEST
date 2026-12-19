@@ -2,7 +2,10 @@
 
 /** Communication Groups (owner 2026-12-13): queries and changes. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { communicationGroupsApi as api, type CreateGroupInput, type GroupRole, type GroupScope, type PostingPolicy } from "../api/communication-groups";
+import {
+  communicationGroupsApi as api, type CreateGroupInput, type GroupMessagesView, type GroupPollInput, type GroupReactionType, type GroupRole, type GroupScope,
+  type PostingPolicy,
+} from "../api/communication-groups";
 import { queryKeys } from "../query/keys";
 
 const K = queryKeys.communicationGroups;
@@ -10,14 +13,14 @@ const K = queryKeys.communicationGroups;
 export const useGroups = (q: { scope: GroupScope; search?: string; archived?: boolean; page?: number }, enabled = true) =>
   useQuery({ queryKey: K.list(q), queryFn: () => api.list({ ...q, limit: 20 }), enabled, placeholderData: keepPreviousData });
 export const useGroup = (id: string) => useQuery({ queryKey: K.group(id), queryFn: () => api.overview(id), retry: false });
-export const useGroupMembers = (id: string, q: { search?: string; role?: GroupRole; page?: number }) =>
-  useQuery({ queryKey: K.members(id, q), queryFn: () => api.members(id, { ...q, limit: 30 }), placeholderData: keepPreviousData });
+export const useGroupMembers = (id: string, q: { search?: string; role?: GroupRole; page?: number }, enabled = true) =>
+  useQuery({ queryKey: K.members(id, q), queryFn: () => api.members(id, { ...q, limit: 30 }), placeholderData: keepPreviousData, enabled });
 export const useGroupCandidates = (id: string, q: { search: string; role?: string }) =>
   useQuery({ queryKey: K.candidates(id, q), queryFn: () => api.candidates(id, { ...q, limit: 20 }), enabled: q.search.trim().length >= 2 || !!q.role, placeholderData: keepPreviousData });
 export const useGroupPeople = (q: { search: string; role?: string }) =>
   useQuery({ queryKey: [...K.all, "people", q], queryFn: () => api.people({ ...q, limit: 20 }), enabled: q.search.trim().length >= 2 || !!q.role, placeholderData: keepPreviousData });
 export const useGroupSources = (enabled: boolean) => useQuery({ queryKey: [...K.all, "sources"], queryFn: api.sources, enabled, staleTime: 60_000 });
-export const useGroupMessages = (id: string, q: { view?: "all" | "announcements" | "pinned"; search?: string; page?: number }) =>
+export const useGroupMessages = (id: string, q: { view?: GroupMessagesView; search?: string; page?: number }) =>
   useQuery({ queryKey: K.messages(id, q), queryFn: () => api.messages(id, { ...q, limit: 20 }), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useGroupReplies = (id: string, messageId: string, enabled: boolean) =>
   useQuery({ queryKey: K.replies(id, messageId), queryFn: () => api.replies(id, messageId, { limit: 100 }), enabled });
@@ -50,7 +53,22 @@ export const useAddMembers = (id: string) => useGroupMutation(id, (a: { userIds:
 export const useImportMembers = (id: string) => useGroupMutation(id, (a: Parameters<typeof api.importMembers>[1]) => api.importMembers(id, a));
 export const useSetMemberRole = (id: string) => useGroupMutation(id, (a: { userId: string; role: GroupRole }) => api.setRole(id, a.userId, a.role));
 export const useRemoveMember = (id: string) => useGroupMutation(id, (userId: string) => api.removeMember(id, userId));
-export const usePostMessage = (id: string) => useGroupMutation(id, (a: { body: string; parentId?: string; isAnnouncement?: boolean; attachmentIds?: string[] }) => api.post(id, a));
+export const usePostMessage = (id: string) =>
+  useGroupMutation(id, (a: { body: string; parentId?: string; isAnnouncement?: boolean; isQuestion?: boolean; attachmentIds?: string[]; poll?: GroupPollInput }) => api.post(id, a));
+// Group chat (owner 2026-12-19)
+export const useReact = (id: string) => useGroupMutation(id, (a: { messageId: string; type: GroupReactionType; on: boolean }) => api.react(id, a.messageId, a.type, a.on));
+export const usePollAction = (id: string) => useGroupMutation(id, (a: { messageId: string; action: "vote" | "unvote" | "close" | "edit"; optionIds?: string[]; edit?: Partial<GroupPollInput> }): Promise<unknown> => {
+  switch (a.action) {
+    case "vote": return api.vote(id, a.messageId, a.optionIds ?? []);
+    case "unvote": return api.unvote(id, a.messageId);
+    case "close": return api.closePoll(id, a.messageId);
+    default: return api.editPoll(id, a.messageId, a.edit ?? {});
+  }
+});
+export const usePollVoters = (id: string, messageId: string | null) =>
+  useQuery({ queryKey: [...K.group(id), "poll-voters", messageId ?? ""], queryFn: () => api.pollVoters(id, messageId!), enabled: !!messageId });
+export const useMemberCard = (id: string, userId: string | null) =>
+  useQuery({ queryKey: [...K.group(id), "member-card", userId ?? ""], queryFn: () => api.memberCard(id, userId!), enabled: !!userId, staleTime: 60_000 });
 export const useEditMessage = (id: string) => useGroupMutation(id, (a: { messageId: string; body: string }) => api.edit(id, a.messageId, a.body));
 export const useMessageAction = (id: string) => useGroupMutation(id, (a: { messageId: string; action: "delete" | "pin" | "unpin" | "hide" | "unhide" | "report"; reason?: string }): Promise<unknown> => {
   switch (a.action) {
