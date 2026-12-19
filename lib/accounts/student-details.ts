@@ -10,8 +10,8 @@ import { isCountryCode, RWANDA } from "../schools/countries";
 import { emptyPlace, placeComplete, setPlaceLevel, type Place, type PlaceLevel } from "../schools/school-cascade";
 import { normalisePhone, PHONE_HINT } from "./phone";
 
-/** Allowed age in full years on the day of registration (backend contract). */
-export const STUDENT_AGE = { min: 5, max: 30 } as const;
+/** Allowed age in full years on the day of registration (backend contract). Minimum 9 (owner 2026-12-19; was 5). */
+export const STUDENT_AGE = { min: 9, max: 30 } as const;
 
 export interface StudentDetailsDraft {
   dateOfBirth: string;

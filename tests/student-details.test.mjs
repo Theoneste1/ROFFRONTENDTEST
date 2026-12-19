@@ -42,8 +42,8 @@ test("age in full years; invalid and future dates refused", () => {
   assert.equal(ageOn("2012-02-30", TODAY), null, "not a date");
   assert.equal(ageOn("15/11/2012", TODAY), null, "format");
   const b = birthDateBounds(TODAY);
-  assert.equal(b.max, "2021-11-15");
-  assert.equal(ageOn(b.max, TODAY), 5);
+  assert.equal(b.max, "2017-11-15");
+  assert.equal(ageOn(b.max, TODAY), 9);
   assert.equal(ageOn(b.min, TODAY), 30);
 });
 

@@ -23,7 +23,7 @@ test("the date of birth follows the registration rules (real past date, age 5–
   assert.equal(dateOfBirthProblem("2012-05-01", TODAY), null);
   assert.equal(dateOfBirthProblem("", TODAY), "Enter your date of birth.");
   for (const bad of ["2012-02-30", "01/05/2012", "2099-01-01"]) assert.equal(dateOfBirthProblem(bad, TODAY), "Enter a valid date of birth.", bad);
-  for (const outOfRange of ["2023-01-01", "1990-01-01"]) assert.match(dateOfBirthProblem(outOfRange, TODAY), /5 to 30 years old/, outOfRange);
+  for (const outOfRange of ["2023-01-01", "1990-01-01"]) assert.match(dateOfBirthProblem(outOfRange, TODAY), /9 to 30 years old/, outOfRange);
 });
 
 test("the sign-up form uses the same rule", () => {
