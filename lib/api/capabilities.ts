@@ -367,6 +367,12 @@ export const KNOWN_FEATURES = [
    */
   "communicationGroups",
   /**
+   * Group chat (owner 2026-12-19): in a Communication Group's discussion — reactions, @username tags (and @all for the
+   * group's administrators and moderators), topics marked as questions, choice questions with live counts, and a
+   * member's card when a username is clicked. Without it: the discussion as before (no reactions, tags, questions or cards).
+   */
+  "groupChat",
+  /**
    * Google Contacts sync (owner 2026-12-14): the Super Administrator connects the owner's Google Workspace account and runs
    * a dry run of saving every school's head teacher and teachers as phone contacts — /admin/google-contacts.
    * Without it (GOOGLE_CONTACTS_ENABLED off): no menu item, the page says the feature is off.
