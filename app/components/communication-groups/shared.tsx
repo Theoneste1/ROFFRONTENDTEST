@@ -29,18 +29,22 @@ export function GroupRoleBadge({ role }: { role: GroupRole }) {
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${ROLE_TONE[role]}`}>{GROUP_ROLE_LABEL[role]}</span>;
 }
 
-/** A person: picture, display name, @username, LMS role (and the group role when given). */
-export function Person({ person, groupRole, size = "sm", extra }: { person: GroupPerson; groupRole?: GroupRole; size?: "xs" | "sm" | "md"; extra?: ReactNode }) {
+/** A person: picture, display name, @username, LMS role (and the group role when given). `onOpen`: the name and @username open the member's card. */
+export function Person({ person, groupRole, size = "sm", extra, onOpen }: { person: GroupPerson; groupRole?: GroupRole; size?: "xs" | "sm" | "md"; extra?: ReactNode; onOpen?: (userId: string) => void }) {
+  const open = onOpen && person.id ? () => onOpen(person.id!) : undefined;
   return (
     <span className="flex min-w-0 items-center gap-3">
       <AvatarBadge user={avatarUserOf(person)} size={size} />
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="truncate font-semibold text-slate-900">{person.displayName}</span>
+          {open
+            ? <button type="button" className="truncate text-left font-semibold text-slate-900 hover:text-brand hover:underline" onClick={open} data-testid="member-name">{person.displayName}</button>
+            : <span className="truncate font-semibold text-slate-900">{person.displayName}</span>}
           {groupRole && groupRole !== "MEMBER" && <GroupRoleBadge role={groupRole} />}
         </span>
         <span className="block truncate text-xs text-slate-500">
-          {person.username ? `@${person.username}` : ""}{person.role ? `${person.username ? " · " : ""}${lmsRoleLabel(person.role)}` : ""}
+          {person.username ? (open ? <button type="button" className="hover:text-brand hover:underline" onClick={open}>@{person.username}</button> : `@${person.username}`) : ""}
+          {person.role ? `${person.username ? " · " : ""}${lmsRoleLabel(person.role)}` : ""}
         </span>
         {extra}
       </span>

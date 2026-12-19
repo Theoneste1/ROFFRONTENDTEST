@@ -120,7 +120,7 @@ export default function TeacherStudents() {
                   return (
                   <tr key={s.id} className="hover:bg-gray-50/50" data-testid="teacher-student-row">
                     <td className={td}>
-                      <StudentCell {...s} name={personName(s)}>
+                      <StudentCell {...s} name={personName(s)} href={canOpen && opens ? `/teacher/students/${s.id}` : undefined}>
                       {(accessBadges(s.access).length > 0 || (may && may.length > 0)) && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {accessBadges(s.access).map((b) => (
@@ -133,7 +133,7 @@ export default function TeacherStudents() {
                       )}
                       </StudentCell>
                     </td>
-                    <td className={td}><StudentUsernameCell username={s.username} /></td>
+                    <td className={td}><StudentUsernameCell username={s.username} href={canOpen && opens ? `/teacher/students/${s.id}` : undefined} /></td>
                     <td className={`${td} text-gray-600`}>{s.gradeLevel ?? "—"}</td>
                     <td className={`${td} text-gray-600`}>{s.division?.name ?? "—"}</td>
                     <td className={`${td} text-gray-600`}>{s.school?.name ?? "—"}</td>

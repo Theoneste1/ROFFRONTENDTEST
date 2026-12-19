@@ -66,7 +66,7 @@ function StudentsList() {
             {list.data.data.length === 0 ? <TableMessage colSpan={6}>No student matches.</TableMessage> : list.data.data.map((s) => (
               <tr key={s.id} className="text-sm" data-testid={`coach-student-${s.username}`}>
                 <td className={td}><StudentCell {...s} name={personName(s)} href={`/mentor/profiles/${s.id}`} /></td>
-                <td className={td}><StudentUsernameCell username={s.username} /></td>
+                <td className={td}><StudentUsernameCell username={s.username} href={`/mentor/profiles/${s.id}`} /></td>
                 <td className={`${td} text-gray-700`}>{s.division?.name ?? "—"}</td>
                 <td className={`${td} text-gray-700`}>{s.gradeLevel ?? "—"}</td>
                 <td className={`${td} text-gray-700`}>{s.school?.name ?? "—"}</td>
