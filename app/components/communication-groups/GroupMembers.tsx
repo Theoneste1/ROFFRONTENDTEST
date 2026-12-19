@@ -18,6 +18,9 @@ import { ConfirmDialog, btnPrimary, btnSecondary } from "@/app/admin/components/
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { Person, card, dim, field, fieldAuto, fieldSmall, label, type Msg } from "./shared";
+import { MemberCardDialog } from "./ChatParts";
+import { hasFeature } from "@/lib/api/capabilities";
+import { useBackendCapabilities } from "@/lib/queries/capabilities";
 
 export function GroupMembers({ group, portal }: { group: GroupOverview; portal: string }) {
   const { user } = useSession();
@@ -28,6 +31,9 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [removing, setRemoving] = useState<GroupMember | null>(null);
+  // Owner 2026-12-19: a member's name and @username open their card (the backend's groupChat).
+  const [cardUser, setCardUser] = useState<string | null>(null);
+  const cards = hasFeature(useBackendCapabilities().detection, "groupChat");
   const members = useGroupMembers(group.id, { search: search.trim() || undefined, role: role || undefined, page });
   const setMemberRole = useSetMemberRole(group.id);
   const remove = useRemoveMember(group.id);
@@ -37,6 +43,7 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
 
   return (
     <div className="space-y-4">
+      {cardUser && <MemberCardDialog groupId={group.id} userId={cardUser} onClose={() => setCardUser(null)} />}
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       <div className="flex flex-wrap items-end gap-3">
         <label className="block sm:w-72"><span className="sr-only">Search members</span>
@@ -58,7 +65,7 @@ export function GroupMembers({ group, portal }: { group: GroupOverview; portal: 
           <ul className={`grid gap-2 md:grid-cols-2 ${dim(members.isPlaceholderData)}`} aria-busy={members.isPlaceholderData} data-testid="group-members">
             {members.data.data.map((m) => (
               <li key={m.id ?? m.displayName} className={`${card} flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3`}>
-                <Person person={m} groupRole={m.groupRole} extra={<span className="block text-xs text-slate-400">Member since {formatDate(m.addedAt)}</span>} />
+                <Person person={m} groupRole={m.groupRole} onOpen={cards ? setCardUser : undefined} extra={<span className="block text-xs text-slate-400">Member since {formatDate(m.addedAt)}</span>} />
                 {mayChange(m) && (
                   <div className="flex items-center gap-2">
                     <select className={fieldSmall} value={m.groupRole} aria-label={`Role of ${m.displayName}`} onChange={async (e) => {

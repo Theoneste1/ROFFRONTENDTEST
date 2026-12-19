@@ -37,7 +37,8 @@ export function StudentCell({ id, firstName, lastName, avatarUrl, name, href, ch
   );
 }
 
-/** The username, in its own column. */
-export function StudentUsernameCell({ username }: { username: string }) {
+/** The username, in its own column; a link to the same place as the name when `href` is given (owner 2026-12-19). */
+export function StudentUsernameCell({ username, href }: { username: string; href?: string }) {
+  if (href) return <Link href={href} className="whitespace-nowrap text-indigo-700 hover:underline" data-testid="student-username">{username}</Link>;
   return <span className="whitespace-nowrap text-gray-600" data-testid="student-username">{username}</span>;
 }
