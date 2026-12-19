@@ -8,7 +8,7 @@ import {
 } from "../lib/navigation/sidebar-visibility.ts";
 
 /** NavItems that are not sidebar menus (linked from pages instead), so not managed here. */
-const NOT_SIDEBAR_MENUS = new Set([NAV.ADMIN_TEST_REPORTS.href, NAV.MENTOR_TEST_REPORTS.href, NAV.ADMIN_SUBSCRIBERS.href]);
+const NOT_SIDEBAR_MENUS = new Set([NAV.ADMIN_TEST_REPORTS.href, NAV.MENTOR_TEST_REPORTS.href, NAV.ADMIN_SUBSCRIBERS.href, NAV.STUDENT_PUBLIC_PROFILE.href /* in the profile menu (owner 2026-12-19) */]);
 
 test("every role has its portal, as on the backend; the seven roles are managed", () => {
   assert.deepEqual({ ...PORTAL_OF }, {
@@ -40,7 +40,7 @@ test("the catalogue reuses the menu definitions: every sidebar menu once, in its
   // The labels are the sidebar's ("Platform settings" for the administrators' settings link).
   assert.equal(SIDEBAR_CATALOGUE["/admin"].find((i) => i.href === "/admin/settings").label, "Platform settings");
   assert.deepEqual(SIDEBAR_CATALOGUE["/student"].map((i) => i.label), [
-    "Dashboard", "Leaderboard", "Courses", "Resources", "Assignments", "My tests", "My results", "Find students", "My public profile", "Camp invitations", "Communication Groups", "Competitions",
+    "Dashboard", "Camp invitations", "Leaderboard", "Courses", "Resources", "Assignments", "My tests", "My results", "Find students", "Communication Groups", "Competitions",
   ]);
 });
 

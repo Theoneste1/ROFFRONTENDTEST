@@ -10,14 +10,13 @@ import {
   FileQuestion,
   Award,
   Users,
-  UserCircle,
   Medal,
   Tent,
   MessagesSquare,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { STUDENT_ASSIGNMENTS, STUDENT_CAMP_INVITATIONS, STUDENT_COMMUNICATION_GROUPS, STUDENT_COMPETITIONS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_PUBLIC_PROFILE, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
+import { STUDENT_ASSIGNMENTS, STUDENT_CAMP_INVITATIONS, STUDENT_COMMUNICATION_GROUPS, STUDENT_COMPETITIONS, STUDENT_COURSES, STUDENT_DASHBOARD, STUDENT_FIND_STUDENTS, STUDENT_LEADERBOARD, STUDENT_RESOURCES, STUDENT_RESULTS, STUDENT_TESTS } from "@/lib/auth/navigation";
 import { useHiddenMenus } from "@/lib/queries/sidebar-visibility";
 import { withoutHidden } from "@/lib/navigation/sidebar-visibility";
 import { resultsNavVisible } from "@/lib/test-management/results";
@@ -76,6 +75,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
           label="Student portal"
           items={withoutHidden([
             { href: STUDENT_DASHBOARD.href, label: STUDENT_DASHBOARD.label, icon: LayoutGrid, active: isActive(STUDENT_DASHBOARD.href) },
+            // Camp invitations (owner 2026-12-19): high in the menu, so a student sees them as soon as they sign in — never under "More".
+            ...(showCamp ? [{ href: STUDENT_CAMP_INVITATIONS.href, label: STUDENT_CAMP_INVITATIONS.label, icon: Tent, active: isActive(STUDENT_CAMP_INVITATIONS.href) }] : []),
             { href: STUDENT_LEADERBOARD.href, label: STUDENT_LEADERBOARD.label, icon: Trophy, active: isActive(STUDENT_LEADERBOARD.href) },
             { href: STUDENT_COURSES.href, label: STUDENT_COURSES.label, icon: BookOpen, active: isActive(STUDENT_COURSES.href) },
             ...(showResources ? [{ href: STUDENT_RESOURCES.href, label: STUDENT_RESOURCES.label, icon: Library, active: isActive(STUDENT_RESOURCES.href) }] : []),
@@ -88,10 +89,9 @@ export default function Sidebar({ isOpen }: SidebarProps) {
             },
             ...(showTests ? [{ href: STUDENT_TESTS.href, label: STUDENT_TESTS.label, icon: FileQuestion, active: isActive(STUDENT_TESTS.href) }] : []),
             ...(showResults ? [{ href: STUDENT_RESULTS.href, label: STUDENT_RESULTS.label, icon: Award, active: isActive(STUDENT_RESULTS.href) }] : []),
-            // Student public profiles (owner 2026-11-29): find other participants; manage what they see of me.
+            // Student public profiles (owner 2026-11-29): find other participants. "My public profile" is in the profile
+            // menu (owner 2026-12-19), not in the sidebar.
             { href: STUDENT_FIND_STUDENTS.href, label: STUDENT_FIND_STUDENTS.label, icon: Users, active: isActive(STUDENT_FIND_STUDENTS.href) },
-            { href: STUDENT_PUBLIC_PROFILE.href, label: STUDENT_PUBLIC_PROFILE.label, icon: UserCircle, active: isActive(STUDENT_PUBLIC_PROFILE.href) },
-            ...(showCamp ? [{ href: STUDENT_CAMP_INVITATIONS.href, label: STUDENT_CAMP_INVITATIONS.label, icon: Tent, active: isActive(STUDENT_CAMP_INVITATIONS.href) }] : []),
             // Communication Groups (owner 2026-12-13): the groups they belong to.
             ...(groupsNavVisible(detection) ? [{ href: STUDENT_COMMUNICATION_GROUPS.href, label: STUDENT_COMMUNICATION_GROUPS.label, icon: MessagesSquare, active: isActive(STUDENT_COMMUNICATION_GROUPS.href) }] : []),
             ...(competitions.length
