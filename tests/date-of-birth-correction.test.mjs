@@ -26,13 +26,14 @@ test("offered only for a student, with the capability and users.manage", () => {
   assert.equal(canCorrectDateOfBirth({ state: "LEGACY" }, "STUDENT", true), false);
 });
 
-test("date of birth: a real past date, age 5–30", () => {
+test("date of birth: a real past date, age 9–30 (minimum 9, owner 2026-12-19)", () => {
   assert.equal(dateOfBirthProblem("2012-05-01", TODAY), null);
-  assert.equal(dateOfBirthProblem("2021-11-18", TODAY), null); // exactly 5
-  assert.match(dateOfBirthProblem("2021-11-19", TODAY), /5 to 30/); // 4
+  assert.equal(dateOfBirthProblem("2017-11-18", TODAY), null); // exactly 9
+  assert.match(dateOfBirthProblem("2017-11-19", TODAY), /9 to 30/); // 8
+  assert.match(dateOfBirthProblem("2021-11-18", TODAY), /9 to 30/); // 5: allowed before, refused now
   assert.equal(dateOfBirthProblem("1996-11-19", TODAY), null); // 29, turns 30 tomorrow
   assert.equal(dateOfBirthProblem("1995-11-19", TODAY), null); // 30
-  assert.match(dateOfBirthProblem("1995-11-18", TODAY), /5 to 30/); // 31
+  assert.match(dateOfBirthProblem("1995-11-18", TODAY), /9 to 30/); // 31
   assert.match(dateOfBirthProblem("2027-01-01", TODAY), /future/);
   assert.match(dateOfBirthProblem("2012-02-30", TODAY), /real date/);
   assert.match(dateOfBirthProblem("01/05/2012", TODAY), /real date/);

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { meApi } from "@/lib/api/auth";
 import { errorMessage, isApiError } from "@/lib/api/errors";
-import { birthDateBounds, dateOfBirthProblem } from "@/lib/accounts/student-details";
+import { birthDateBounds, dateOfBirthProblem, STUDENT_AGE } from "@/lib/accounts/student-details";
 import { queryKeys } from "@/lib/query/keys";
 import { useSession } from "@/lib/auth/session";
 import { Button, TextField } from "@/app/components/ui/form";
@@ -40,7 +40,7 @@ export default function DateOfBirthStep({ firstName }: { firstName: string }) {
         // Already recorded (another tab, or an Administrator): reload the profile and continue.
         await queryClient.invalidateQueries({ queryKey: queryKeys.me.all });
       } else {
-        setError(isApiError(err) && err.validationMessages.length ? "Enter a valid date of birth (students are 5 to 30 years old)." : errorMessage(err));
+        setError(isApiError(err) && err.validationMessages.length ? `Enter a valid date of birth (students are ${STUDENT_AGE.min} to ${STUDENT_AGE.max} years old).` : errorMessage(err));
       }
     } finally {
       setSaving(false);
