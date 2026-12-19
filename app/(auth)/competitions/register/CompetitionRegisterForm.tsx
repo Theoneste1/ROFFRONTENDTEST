@@ -548,7 +548,7 @@ function RegistrationForm({ edition, banks, banksError, onClosed }: { edition: C
         </Section>
 
         <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 py-3 backdrop-blur">
-          <Button type="submit" variant="brand" className="w-full" data-testid="competition-review">
+          <Button type="submit" variant="brand" className="h-12 w-full rounded-xl sm:mx-auto sm:flex sm:w-fit sm:min-w-[15rem] sm:px-12" data-testid="competition-review">
             Review registration
           </Button>
         </div>
