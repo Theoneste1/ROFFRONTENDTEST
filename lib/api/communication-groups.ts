@@ -76,10 +76,49 @@ export interface GroupCandidate {
 
 export interface GroupAttachment { id: string; name: string; mimeType: string; size: number }
 
+/** Reactions to a message (owner 2026-12-19): one of each kind per member. */
+export type GroupReactionType = "LIKE" | "LOVE" | "CELEBRATE" | "LAUGH" | "QUESTION";
+export interface GroupReaction { type: GroupReactionType; count: number; mine: boolean }
+
+/** A choice question in a topic (owner 2026-12-19). */
+export interface GroupPoll {
+  id: string;
+  question: string;
+  allowMultiple: boolean;
+  closesAt: string | null;
+  closedAt: string | null;
+  open: boolean;
+  options: { id: string; label: string; count: number; mine: boolean }[];
+  voterCount: number;
+  can: { vote: boolean; edit: boolean; editOptions: boolean; close: boolean; seeVoters: boolean };
+}
+
+export interface GroupPollInput { question: string; options: string[]; allowMultiple?: boolean; closesAt?: string | null }
+
+/** Who chose what (the asker and the group's moderators). */
+export interface GroupPollVoters {
+  question: string;
+  voterCount: number;
+  options: { id: string; label: string; count: number; voters: (GroupPerson & { answeredAt: string })[] }[];
+}
+
+/** A member's card (click a username): `details` for the group's moderators and administrators and LMS managers. */
+export interface GroupMemberCard extends GroupPerson {
+  groupRole: GroupRole;
+  memberSince: string;
+  messageCount: number;
+  details: { fullName: string; school: string | null; gradeLevel: string | null } | null;
+  accountLink: string | null;
+}
+
+export type GroupMessagesView = "all" | "announcements" | "pinned" | "questions";
+
 export interface GroupMessage {
   id: string;
   parentId: string | null;
   isAnnouncement: boolean;
+  /** A topic marked as a question (groupChat). */
+  isQuestion?: boolean;
   pinned: boolean;
   pinnedAt: string | null;
   /** null when deleted, or hidden by a moderator (moderators still see the text of a hidden message). */
@@ -91,8 +130,13 @@ export interface GroupMessage {
   replyCount: number;
   author: GroupPerson;
   attachments: GroupAttachment[];
+  /** groupChat: the members tagged by @username, whether @all was tagged, the reactions and a choice question. */
+  mentions?: { id: string; username: string }[];
+  mentionsAll?: boolean;
+  reactions?: GroupReaction[];
+  poll?: GroupPoll | null;
   mine: boolean;
-  can: { edit: boolean; delete: boolean; pin: boolean; hide: boolean; report: boolean };
+  can: { edit: boolean; delete: boolean; pin: boolean; hide: boolean; report: boolean; react?: boolean };
 }
 
 export interface GroupReport {
@@ -182,9 +226,19 @@ export const communicationGroupsApi = {
   removeMember: (id: string, userId: string) => api<{ removed: boolean }>(`${G}/${id_(id)}/members/${id_(userId)}`, { method: "DELETE" }),
 
   // Discussions
-  messages: (id: string, q: { view?: "all" | "announcements" | "pinned"; search?: string; page?: number; limit?: number }) => api<Page<GroupMessage>>(`${G}/${id_(id)}/messages`, { query: q }),
+  messages: (id: string, q: { view?: GroupMessagesView; search?: string; page?: number; limit?: number }) => api<Page<GroupMessage>>(`${G}/${id_(id)}/messages`, { query: q }),
   replies: (id: string, messageId: string, q: { page?: number; limit?: number } = {}) => api<Page<GroupMessage>>(`${G}/${id_(id)}/messages/${id_(messageId)}/replies`, { query: q }),
-  post: (id: string, input: { body: string; parentId?: string; isAnnouncement?: boolean; attachmentIds?: string[] }) => api<GroupMessage>(`${G}/${id_(id)}/messages`, { method: "POST", body: input }),
+  post: (id: string, input: { body: string; parentId?: string; isAnnouncement?: boolean; isQuestion?: boolean; attachmentIds?: string[]; poll?: GroupPollInput }) =>
+    api<GroupMessage>(`${G}/${id_(id)}/messages`, { method: "POST", body: input }),
+  // Group chat (owner 2026-12-19)
+  react: (id: string, messageId: string, type: GroupReactionType, on: boolean) =>
+    api<{ reactions: GroupReaction[] }>(`${G}/${id_(id)}/messages/${id_(messageId)}/reactions/${type}`, { method: on ? "PUT" : "DELETE" }),
+  vote: (id: string, messageId: string, optionIds: string[]) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}/poll/vote`, { method: "PUT", body: { optionIds } }),
+  unvote: (id: string, messageId: string) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}/poll/vote`, { method: "DELETE" }),
+  editPoll: (id: string, messageId: string, input: Partial<GroupPollInput>) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}/poll`, { method: "PATCH", body: input }),
+  closePoll: (id: string, messageId: string) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}/poll/close`, { method: "POST" }),
+  pollVoters: (id: string, messageId: string) => api<GroupPollVoters>(`${G}/${id_(id)}/messages/${id_(messageId)}/poll/voters`),
+  memberCard: (id: string, userId: string) => api<GroupMemberCard>(`${G}/${id_(id)}/members/${id_(userId)}/card`),
   edit: (id: string, messageId: string, body: string) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}`, { method: "PATCH", body: { body } }),
   remove: (id: string, messageId: string) => api<{ deleted: boolean }>(`${G}/${id_(id)}/messages/${id_(messageId)}`, { method: "DELETE" }),
   pin: (id: string, messageId: string, pinned: boolean) => api<GroupMessage>(`${G}/${id_(id)}/messages/${id_(messageId)}/pin`, { method: pinned ? "PUT" : "DELETE" }),
