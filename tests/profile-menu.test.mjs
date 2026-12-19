@@ -18,9 +18,12 @@ const ROUTES = [];
   }
 })(APP);
 
-test("exactly My Profile, Settings, User guide, Marking guide, Help and Support, Logout — in that order — for every role", () => {
+test("exactly My Profile, (students: My public profile,) Settings, User guide, Marking guide, Help and Support, Logout — in that order — for every role", () => {
   for (const role of [...ROLES, "UNKNOWN_ROLE", null]) {
-    assert.deepEqual(profileMenuItems(role).map((i) => i.label), ["My Profile", "Settings", "User guide", "Marking guide", "Help and Support", "Logout"], String(role));
+    const expected = role === "STUDENT"
+      ? ["My Profile", "My public profile", "Settings", "User guide", "Marking guide", "Help and Support", "Logout"]
+      : ["My Profile", "Settings", "User guide", "Marking guide", "Help and Support", "Logout"];
+    assert.deepEqual(profileMenuItems(role).map((i) => i.label), expected, String(role));
     assert.equal(profileMenuItems(role).at(-1).href, undefined, "Logout is an action, not a page");
   }
 });
@@ -36,7 +39,7 @@ test("destinations: the role's own profile, settings and user guide, and the sha
     SUPER_ADMIN: ["/admin/profile", "/admin/account", "/admin/guide", "/admin/marking-guide"],
   };
   for (const role of ROLES) {
-    const [profile, settings, guide, markingGuide, help] = profileMenuItems(role);
+    const [profile, settings, guide, markingGuide, help] = profileMenuItems(role).filter((i) => i.key !== "publicProfile");
     assert.deepEqual([profile.href, settings.href, guide.href, markingGuide.href], expected[role], role);
     assert.equal(help.href, "/support");
     for (const href of [profile.href, settings.href, guide.href, markingGuide.href, help.href]) assert.ok(ROUTES.includes(href), `${role}: ${href} has no page`);
@@ -56,4 +59,11 @@ test("account title: the backend role in words (never the e-mail); Super Adminis
   assert.deepEqual(ROLES.map(accountTitle), ["Student", "Teacher", "Coach", "Head Coach", "ROF Staff", "Administrator", "Super Administrator"]);
   assert.equal(accountTitle("CONTENT_MANAGER"), "Unknown account type");
   assert.equal(accountTitle(undefined), "Unknown account type");
+});
+
+test("students: My public profile is in the profile menu (owner 2026-12-19), and the page exists", () => {
+  const item = profileMenuItems("STUDENT").find((i) => i.key === "publicProfile");
+  assert.equal(item?.href, "/student/profile/public");
+  assert.ok(ROUTES.includes("/student/profile/public"));
+  for (const role of ROLES.filter((r) => r !== "STUDENT")) assert.equal(profileMenuItems(role).some((i) => i.key === "publicProfile"), false, role);
 });
