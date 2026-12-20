@@ -15,8 +15,10 @@
  *
  * Another country: the school's name (international schools are not in the Rwandan directory).
  */
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { SCHOOL_CLAIM_RULES, type SchoolClaimDraft, type SchoolClaimField } from "@/lib/accounts/school-claim";
-import type { DirectorySchool } from "@/lib/api/accounts";
+import { schoolDirectoryApi, type DirectorySchool } from "@/lib/api/accounts";
 import { RWANDA } from "@/lib/schools/countries";
 import { emptyPlace, placeComplete, type Place } from "@/lib/schools/school-cascade";
 import { TextField } from "@/app/components/ui/form";
@@ -162,13 +164,26 @@ function SchoolSelect({
   errors: Partial<Record<SchoolClaimField, string>>;
   listOnly?: boolean;
 }) {
+  // listOnly (student registration, owner 2026-12-19): "My school is not in this list" opens a search of the whole list
+  // by name; the student still chooses a listed school (it may be in another sector than the one chosen).
+  const [finding, setFinding] = useState(false);
+  const pick = (s: DirectorySchool) => {
+    setFinding(false);
+    onChange({
+      mode: "directory",
+      province: s.province ?? place.province, district: s.district ?? place.district, sector: s.sector ?? place.sector,
+      school: { id: s.id, code: s.code, name: s.name, place: schoolPlace(s), location: s.location, district: s.district, sector: s.sector },
+    });
+  };
   return (
     <>
     <SectorSchoolSelect
       place={place}
-      schoolId={value.mode === "directory" ? value.school?.id ?? "" : ""}
+      schoolId={value.mode === "directory" && !finding ? value.school?.id ?? "" : ""}
       placeholder="Choose your school"
-      notListed={listOnly ? undefined : { selected: value.mode === "notListed", onSelect: () => onChange({ mode: "notListed", name: "", ...place }) }}
+      notListed={listOnly
+        ? { selected: finding, onSelect: () => { setFinding(true); onChange({ mode: "directory", ...place, school: null }); }, label: "My school is not in this list" }
+        : { selected: value.mode === "notListed", onSelect: () => onChange({ mode: "notListed", name: "", ...place }) }}
       onChange={(s) =>
         onChange({
           mode: "directory",
@@ -178,10 +193,45 @@ function SchoolSelect({
       }
       error={errors.school}
     />
-    {listOnly && placeComplete(place) && (
-      <p className="mt-1.5 text-xs text-slate-600" data-testid="school-list-only-hint">Can&apos;t find your school? Ask your teacher or contact ROF before registering.</p>
+    {listOnly && finding && <SchoolNameSearch onPick={pick} />}
+    {listOnly && placeComplete(place) && !finding && (
+      <p className="mt-1.5 text-xs text-slate-600" data-testid="school-list-only-hint">Not in this list? Choose &ldquo;My school is not in this list&rdquo; to search all schools by name.</p>
     )}
     </>
+  );
+}
+
+/** Search every school of the list by name (or code); choosing one fills in its province, district and sector. */
+function SchoolNameSearch({ onPick }: { onPick: (s: DirectorySchool) => void }) {
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(text.trim()), 300);
+    return () => clearTimeout(t);
+  }, [text]);
+  const results = useQuery({ queryKey: ["school-name-search", q], queryFn: () => schoolDirectoryApi.search({ q }), enabled: q.length >= 2, staleTime: 60_000 });
+  return (
+    <div className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3" data-testid="school-name-search">
+      <TextField label="Type your school's name" name="schoolSearch" value={text} onChange={(e) => setText(e.target.value)} placeholder="For example: African Olympiad Academy" autoComplete="off" />
+      {q.length >= 2 && (
+        results.isPending ? <p className="text-xs text-slate-600">Searching…</p>
+        : results.isError ? <p className="text-xs text-red-700">The search did not work. Check your connection and try again.</p>
+        : results.data.length === 0 ? (
+          <p className="text-xs text-slate-700" data-testid="school-name-search-none">No school found with this name. Check the spelling, or ask your teacher or contact ROF before registering.</p>
+        ) : (
+          <ul className="space-y-1" data-testid="school-name-search-results">
+            {results.data.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="w-full rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-slate-200 hover:ring-brand" onClick={() => onPick(s)}>
+                  <span className="block font-semibold text-slate-900">{s.name}</span>
+                  <span className="block text-xs text-slate-600">{[s.sector, s.district, s.province].filter(Boolean).join(", ") || s.location}{s.code ? ` · code ${s.code}` : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </div>
   );
 }
 

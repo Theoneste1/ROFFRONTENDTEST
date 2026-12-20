@@ -99,7 +99,14 @@ test.describe("registration forms, one continuous form", () => {
     await selectWhenReady(page, "cascade-school", SCHOOL.name);
     await expect(page.locator('input[name="schoolName"]')).toHaveCount(0);
     await expect(page.getByTestId("cascade-school").locator("option", { hasText: "My school is not listed" })).toHaveCount(0);
-    await expect(page.getByTestId("school-list-only-hint")).toContainText("ask your teacher or contact ROF");
+    // "My school is not in this list": search every school by name; choosing one fills in its place.
+    await page.getByTestId("cascade-school").selectOption({ label: "My school is not in this list" });
+    const search = page.getByTestId("school-name-search");
+    await search.getByLabel("Type your school's name").fill(SCHOOL.name.slice(0, 8));
+    await search.getByTestId("school-name-search-results").getByRole("button").filter({ hasText: SCHOOL.name }).first().click();
+    await expect(search).toHaveCount(0);
+    await expect(page.getByTestId("cascade-school")).toHaveValue(/.+/);
+    await expect(page.locator('input[name="schoolName"]')).toHaveCount(0);
   });
 
   test("teacher: a field the server refuses gets the server's message and the focus; everything else stays", async ({ page }) => {

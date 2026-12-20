@@ -17,10 +17,13 @@ test("student registration (listOnly): Rwanda only from the list — no school, 
   assert.equal(validateSchoolClaim({ mode: "notListed", name: "Unlisted Academy", ...place }).school, undefined);
 });
 
-test("the registration form uses listOnly; the school picker drops \"My school is not listed\" with it", () => {
+test("the registration form uses listOnly; \"not in this list\" searches the whole list by name instead of typing a free name", () => {
   const form = readFileSync(new URL("../app/(auth)/register/RegisterForm.tsx", import.meta.url), "utf8");
   assert.ok(form.includes("listOnly: true"));
   assert.match(form, /\n\s+listOnly\n/);
   const fields = readFileSync(new URL("../app/components/account/SchoolClaimFields.tsx", import.meta.url), "utf8");
-  assert.ok(fields.includes("notListed={listOnly ? undefined :"));
+  // "My school is not in this list" opens a search of the whole list by name; a listed school is still chosen.
+  assert.ok(fields.includes('label: "My school is not in this list"'));
+  assert.ok(fields.includes("<SchoolNameSearch onPick={pick} />"));
+  assert.ok(fields.includes("schoolDirectoryApi.search({ q })"));
 });

@@ -186,7 +186,7 @@ export function SectorSchoolSelect({
   /** The chosen school's id ("" for none). */
   schoolId: string;
   onChange: (school: DirectorySchool | null) => void;
-  notListed?: { selected: boolean; onSelect: () => void };
+  notListed?: { selected: boolean; onSelect: () => void; label?: string };
   teacherEligible?: boolean;
   error?: string;
   label?: string;
@@ -221,7 +221,7 @@ export function SectorSchoolSelect({
         placeholder={schools.isPending ? "Loading schools…" : placeholder}
         options={[
           ...list.map((x) => ({ value: x.id, label: x.code ? `${x.name} (${x.code})` : x.name })),
-          ...(notListed ? [{ value: NOT_LISTED, label: "My school is not listed" }] : []),
+          ...(notListed ? [{ value: NOT_LISTED, label: notListed.label ?? "My school is not listed" }] : []),
         ]}
         error={error}
         hint={!schools.isPending && list.length === 0 ? `No school is listed in ${place.sector} yet.${notListed ? " Choose “My school is not listed”." : ""}` : undefined}
