@@ -47,6 +47,7 @@ export default function SchoolClaimFields({
   only,
   labelPrefix = "",
   askCodeForCodeless = false,
+  listOnly = false,
 }: {
   value: SchoolClaimDraft;
   onChange: (d: SchoolClaimDraft) => void;
@@ -61,6 +62,8 @@ export default function SchoolClaimFields({
   labelPrefix?: string;
   /** Registration (capability schoolCodeAtRegistration): a chosen school without a code asks for its code. */
   askCodeForCodeless?: boolean;
+  /** Rwanda only from the list: no "My school is not listed" (student registration, owner 2026-12-19). */
+  listOnly?: boolean;
 }) {
   const country = value.mode === "abroad" ? value.country : RWANDA;
   const place = placeOf(value);
@@ -76,7 +79,7 @@ export default function SchoolClaimFields({
       case "school":
         return !abroad && placeComplete(place) ? (
           <div className="space-y-3">
-            <SchoolSelect place={place} value={value} onChange={onChange} errors={errors} />
+            <SchoolSelect place={place} value={value} onChange={onChange} errors={errors} listOnly={listOnly} />
             {askCodeForCodeless && <CodelessSchoolCode value={value} onChange={onChange} errors={errors} />}
           </div>
         ) : null;
@@ -106,7 +109,7 @@ export default function SchoolClaimFields({
           <PlaceSelects value={place} onChange={(p) => onChange({ mode: "directory", ...p, school: null })} errors={{ province: errors.province, district: errors.district, sector: errors.sector }} />
           {placeComplete(place) && (
             <div className="space-y-3">
-              <SchoolSelect place={place} value={value} onChange={onChange} errors={errors} />
+              <SchoolSelect place={place} value={value} onChange={onChange} errors={errors} listOnly={listOnly} />
               {askCodeForCodeless && <CodelessSchoolCode value={value} onChange={onChange} errors={errors} />}
               {value.mode === "notListed" && <NotListedName place={place} value={value} onChange={onChange} errors={errors} />}
             </div>
@@ -151,18 +154,21 @@ function SchoolSelect({
   value,
   onChange,
   errors,
+  listOnly = false,
 }: {
   place: Place;
   value: Exclude<SchoolClaimDraft, { mode: "abroad" }>;
   onChange: (d: SchoolClaimDraft) => void;
   errors: Partial<Record<SchoolClaimField, string>>;
+  listOnly?: boolean;
 }) {
   return (
+    <>
     <SectorSchoolSelect
       place={place}
       schoolId={value.mode === "directory" ? value.school?.id ?? "" : ""}
       placeholder="Choose your school"
-      notListed={{ selected: value.mode === "notListed", onSelect: () => onChange({ mode: "notListed", name: "", ...place }) }}
+      notListed={listOnly ? undefined : { selected: value.mode === "notListed", onSelect: () => onChange({ mode: "notListed", name: "", ...place }) }}
       onChange={(s) =>
         onChange({
           mode: "directory",
@@ -170,8 +176,12 @@ function SchoolSelect({
           school: s ? { id: s.id, code: s.code, name: s.name, place: schoolPlace(s), location: s.location, district: s.district, sector: s.sector } : null,
         })
       }
-      error={value.mode === "directory" ? errors.school : undefined}
+      error={errors.school}
     />
+    {listOnly && placeComplete(place) && (
+      <p className="mt-1.5 text-xs text-slate-600" data-testid="school-list-only-hint">Can&apos;t find your school? Ask your teacher or contact ROF before registering.</p>
+    )}
+    </>
   );
 }
 

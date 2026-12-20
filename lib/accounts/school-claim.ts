@@ -34,7 +34,8 @@ export type SchoolClaimDraft =
 export type SchoolClaimField = "school" | "schoolName" | "province" | "district" | "sector" | "country" | "newSchoolCode";
 
 /** Registration on a backend with schoolCodeAtRegistration: a school without a code asks for it. */
-export interface SchoolClaimOptions { askCodeForCodeless?: boolean }
+/** `listOnly`: Rwanda only from the list — no "My school is not listed" (student registration, owner 2026-12-19). */
+export interface SchoolClaimOptions { askCodeForCodeless?: boolean; listOnly?: boolean }
 
 /** True when this draft needs the code of its (code-less) school typed. */
 export function needsSchoolCode(d: SchoolClaimDraft, opts: SchoolClaimOptions = {}): boolean {
@@ -52,12 +53,13 @@ export function validateSchoolClaim(d: SchoolClaimDraft, opts: SchoolClaimOption
     if (d.province !== undefined && !d.province) e.province = "Choose the province.";
     else if (d.district !== undefined && !d.district) e.district = "Choose the district.";
     else if (d.sector !== undefined && !d.sector) e.sector = "Choose the sector.";
-    else if (!d.school || !directoryReference(d.school)) e.school = "Choose your school from the list, or “My school is not listed”.";
+    else if (!d.school || !directoryReference(d.school)) e.school = opts.listOnly ? "Choose your school from the list. If you cannot find it, ask your teacher or contact ROF before registering." : "Choose your school from the list, or “My school is not listed”.";
     else if (needsSchoolCode(d, opts)) {
       const problem = schoolCodeProblem(d.newCode ?? "", d.province);
       if (problem) e.newSchoolCode = problem;
     }
   } else if (d.mode === "notListed") {
+    if (opts.listOnly) e.school = "Choose your school from the list. If you cannot find it, ask your teacher or contact ROF before registering.";
     if (!nameOk(d.name)) e.schoolName = "Enter your school's name (2–200 characters).";
     if (!d.province) e.province = "Choose the province.";
     if (!d.district) e.district = "Choose the district.";

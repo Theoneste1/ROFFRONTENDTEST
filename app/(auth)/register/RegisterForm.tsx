@@ -242,7 +242,7 @@ export default function RegisterForm() {
     ev.preventDefault();
     if (submitting || schoolMode === null) return;
     const e = validate();
-    const ce = directory ? validateSchoolClaim(claim, { askCodeForCodeless: codeAsked }) : {};
+    const ce = directory ? validateSchoolClaim(claim, { askCodeForCodeless: codeAsked, listOnly: true }) : {};
     const de = !detailsOn ? {} : rulesOn ? { ...validateStudentPersonal(details), ...validateHome(home) } : validateStudentDetails(details);
     setErrors(e);
     setClaimErrors(ce);
@@ -403,6 +403,7 @@ export default function RegisterForm() {
       countryOptions={countryList.supported ? countries : undefined}
       labelPrefix="School "
       askCodeForCodeless={codeAsked}
+      listOnly
     />
   );
   // Province → District → Sector of the official list; each step clears the ones after it.

@@ -106,9 +106,11 @@ test.describe("the registration forms: one continuous form that fits every windo
         await fillForm(page, who);
         await expectFits(page, `${label}, filled`);
 
-        // "My school is not listed": its name field (and note) fit too, with its error; then the listed school again.
+        // "My school is not listed" (teachers only — students choose from the list, owner 2026-12-19): its name field (and
+        // note) fit too, with its error; then the listed school again.
         const school = page.locator('[data-testid="signup-fields"] [data-testid="cascade-school"]');
-        if (await school.count()) {
+        if (form.key === "student") await expect(school.locator("option", { hasText: "My school is not listed" })).toHaveCount(0);
+        if (form.key !== "student" && await school.count()) {
           await school.selectOption({ label: "My school is not listed" });
           const name = page.locator('[data-testid="signup-fields"] :is(input[name="proposedSchoolName"], input[name="schoolName"])');
           await expect(name).toBeVisible();
