@@ -88,7 +88,8 @@ test.describe("registration forms, one continuous form", () => {
     await expect(page.locator('input[name="dateOfBirth"]')).toHaveValue("2011-06-15");
     await expect(page.locator('input[name="guardianPhone"]')).toHaveValue("0788123456");
 
-    // The school: province → district → sector → school; "not listed" shows its name field in place, and goes again.
+    // The school: province → district → sector → school, only from the list (owner 2026-12-19: no "My school is not listed"
+    // for students); a hint says what to do when the school cannot be found.
     await page.locator('select[name="gradeLevel"]').selectOption("S2");
     await page.getByTestId("olympiad-interests").getByLabel("Mathematics").check();
     await page.getByTestId("cascade-country").selectOption("RW");
@@ -97,9 +98,14 @@ test.describe("registration forms, one continuous form", () => {
     await selectWhenReady(page, "cascade-sector", SCHOOL.sector);
     await selectWhenReady(page, "cascade-school", SCHOOL.name);
     await expect(page.locator('input[name="schoolName"]')).toHaveCount(0);
-    await page.getByTestId("cascade-school").selectOption({ label: "My school is not listed" });
-    await expect(page.locator('input[name="schoolName"]')).toBeVisible();
-    await selectWhenReady(page, "cascade-school", SCHOOL.name);
+    await expect(page.getByTestId("cascade-school").locator("option", { hasText: "My school is not listed" })).toHaveCount(0);
+    // "My school is not in this list": search every school by name; choosing one fills in its place.
+    await page.getByTestId("cascade-school").selectOption({ label: "My school is not in this list" });
+    const search = page.getByTestId("school-name-search");
+    await search.getByLabel("Type your school's name").fill(SCHOOL.name.slice(0, 8));
+    await search.getByTestId("school-name-search-results").getByRole("button").filter({ hasText: SCHOOL.name }).first().click();
+    await expect(search).toHaveCount(0);
+    await expect(page.getByTestId("cascade-school")).toHaveValue(/.+/);
     await expect(page.locator('input[name="schoolName"]')).toHaveCount(0);
   });
 
