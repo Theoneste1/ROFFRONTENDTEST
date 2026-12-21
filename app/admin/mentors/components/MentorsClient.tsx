@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Eye } from "lucide-react";
+import Link from "next/link";
 import { IconAction } from "@/app/components/ui/IconAction";
 import { downloadCsv, type UserReportFilters } from "@/lib/api/admin";
 import type { MentorReportRow, ReportUserStatus } from "@/lib/api/types";
@@ -138,11 +139,12 @@ export default function MentorsClient() {
                       <tr key={m.id} className="hover:bg-gray-50/60 transition-colors text-xs">
                         <td className={`${td} font-bold text-gray-800`}>
                           <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span>{m.name}</span>
+                            <Link href={`/admin/users/${m.id}`} className="text-indigo-700 hover:underline">{m.name}</Link>
                             {attention && (
                               <AlertCircle className="w-3.5 h-3.5 text-amber-500 fill-amber-100 shrink-0" aria-label={m.teaching.length === 0 ? "No course access" : "Awaiting setup"} />
                             )}
                           </div>
+                          {m.username && <Link href={`/admin/users/${m.id}`} className="block text-[11px] font-medium text-indigo-700 hover:underline">@{m.username}</Link>}
                           <span className="block text-[11px] font-normal text-gray-500">Last sign-in {m.lastLoginAt ? formatDate(m.lastLoginAt) : "never"}</span>
                         </td>
                         <td className={`${td} text-gray-600 font-medium`}>{m.email}</td>

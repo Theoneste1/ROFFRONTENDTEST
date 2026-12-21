@@ -105,7 +105,7 @@ function cell(key: string, u: AdminUser, roleColumnShown = false): ReactNode {
     case "district":
       return <span className="text-gray-600 whitespace-nowrap">{u.school?.district ?? "—"}</span>;
     case "username":
-      return <span className="font-mono text-xs text-gray-600">{u.username}</span>;
+      return <Link href={`/admin/users/${u.id}`} className="font-mono text-xs text-indigo-700 hover:underline">{u.username}</Link>;
     case "country":
       return <span className="text-gray-600">{u.country ? countryName(u.country) : "—"}</span>;
     default:
