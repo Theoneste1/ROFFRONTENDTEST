@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * Google Contacts sync (owner 2026-12-14), PR 1: connect the owner's Google Workspace account and run a DRY RUN that
- * shows what would be saved in Google Contacts ("<School> HT|T <Full name>"). Nothing is written to Google here.
+ * Google Contacts sync (owner 2026-12-14): connect the owner's Google Workspace account, run a DRY RUN that shows what
+ * would be saved in Google Contacts ("<School> HT|T <Full name>"), choose per entry, SAVE the approved changes, undo a
+ * saving, automatic saving and the people not saved (PR 2, shown when the server has it).
  * Super Administrators only (googleContacts.manage); the Google authorisation never reaches the website.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Download, Link2, Play, Unlink } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
@@ -14,11 +16,13 @@ import { saveFile } from "@/lib/api/client";
 import { googleContactsApi, type ProposalAction } from "@/lib/api/google-contacts";
 import { ACTION_LABEL, ACTION_TONE, REASON_TEXT, SOURCE_LABEL, callbackMessage, reportTiles } from "@/lib/google-contacts/rules";
 import { formatDateTime } from "@/lib/format";
+import { queryKeys } from "@/lib/query/keys";
 import { useConnectGoogle, useDisconnectGoogle, useGoogleContactsProposals, useGoogleContactsRun, useGoogleContactsStatus, useStartDryRun } from "@/lib/queries/google-contacts";
 import { Card, ConfirmDialog, MetricCard, Notice, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import { FilterPills, PageFrame } from "@/app/components/ui/PageFrame";
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
+import { ApplyBar, AutoSyncCard, ChoiceSelect, NotSavedCard, ResultBadge, SavedRuns } from "./SavePanels";
 
 const FILTERS: { value: "" | ProposalAction; label: string }[] = [
   { value: "", label: "All" }, { value: "CREATE", label: ACTION_LABEL.CREATE }, { value: "RENAME", label: ACTION_LABEL.RENAME },
@@ -35,6 +39,14 @@ export default function GoogleContactsClient() {
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [msg, setMsg] = useState(() => callbackMessage(params));
   const [startedRun, setStartedRun] = useState<string | null>(null);
+  // When a run (dry run, saving, undo) finishes, everything on the page is read again.
+  const qc = useQueryClient();
+  const wasRunning = useRef<string | null>(null);
+  const runningId = status.data?.running?.id ?? null;
+  useEffect(() => {
+    if (wasRunning.current && !runningId) void qc.invalidateQueries({ queryKey: queryKeys.googleContacts.all });
+    wasRunning.current = runningId;
+  }, [runningId, qc]);
 
   if (!can("googleContacts.manage")) {
     return <PageFrame title="Google Contacts"><EmptyState title="Super Administrators only" description="Only a Super Administrator can connect the Google account and see the school contacts." /></PageFrame>;
@@ -50,12 +62,15 @@ export default function GoogleContactsClient() {
   }
   const s = status.data;
   const connected = s.connection.status === "CONNECTED";
-  const runId = startedRun ?? s.running?.id ?? s.latestDryRun?.id ?? null;
+  // The dry run to show: one just started or running, otherwise the latest finished one (never an apply run).
+  const runningDry = s.running && (!s.running.kind || s.running.kind === "DRY_RUN") ? s.running.id : null;
+  const runId = startedRun ?? runningDry ?? s.latestDryRun?.id ?? null;
+  const pr2 = !!s.autoSync;
 
   return (
     <PageFrame
       title="Google Contacts"
-      description="Every registered school's head teacher and teachers as phone contacts in your Google account, named “School HT Name” or “School T Name”. This step only reads: nothing is changed in your contacts."
+      description="Every registered school's head teacher and teachers as phone contacts in your Google account, named “School HT Name” or “School T Name”. A dry run only reads; you choose what is saved, and a saving can be undone."
     >
       <div className="space-y-4">
         {msg && <Notice tone={msg.tone} onClose={() => setMsg(null)}>{msg.text}</Notice>}
@@ -63,7 +78,7 @@ export default function GoogleContactsClient() {
           <Alert tone="info">The server is not set up yet. Missing settings: {s.missingSettings.join(", ")} (see docs/google-contacts/SETUP.md).</Alert>
         )}
 
-        <Card className="space-y-3">
+        <Card className="space-y-3 p-4 sm:p-5">
           <h2 className="text-base font-bold text-slate-900">Google account</h2>
           {connected ? (
             <p className="text-sm text-slate-700">
@@ -88,7 +103,7 @@ export default function GoogleContactsClient() {
           </div>
         </Card>
 
-        <Card className="space-y-3">
+        <Card className="space-y-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-slate-900">Dry run</h2>
             <button type="button" className={btnPrimary} disabled={!connected || start.isPending || !!s.running} onClick={async () => {
@@ -97,8 +112,12 @@ export default function GoogleContactsClient() {
             }}><Play className="h-4 w-4" aria-hidden="true" /> {s.running ? "Running…" : "Run a dry run"}</button>
           </div>
           <p className="text-sm text-slate-600">Reads each school&apos;s latest registration and your Google contacts, and lists what would be created, renamed or left for you to review. It changes nothing.</p>
-          {runId ? <RunReport runId={runId} /> : <EmptyState title="No dry run yet" description={connected ? "Run one to see the proposed contacts." : "Connect the Google account first."} />}
+          {runId ? <RunReport runId={runId} latest={runId === s.latestDryRun?.id} pr2={pr2} busy={!!s.running} /> : <EmptyState title="No dry run yet" description={connected ? "Run one to see the proposed contacts." : "Connect the Google account first."} />}
         </Card>
+
+        {pr2 && connected && <SavedRuns status={s} />}
+        {pr2 && <AutoSyncCard status={s} />}
+        {pr2 && <NotSavedCard />}
       </div>
       {confirmDisconnect && (
         <ConfirmDialog
@@ -113,7 +132,7 @@ export default function GoogleContactsClient() {
   );
 }
 
-function RunReport({ runId }: { runId: string }) {
+function RunReport({ runId, latest, pr2, busy }: { runId: string; latest: boolean; pr2: boolean; busy: boolean }) {
   const run = useGoogleContactsRun(runId);
   const [action, setAction] = useState<"" | ProposalAction>("");
   const [search, setSearch] = useState("");
@@ -128,10 +147,15 @@ function RunReport({ runId }: { runId: string }) {
   const r = run.data;
   if (r.status === "RUNNING") return <Alert tone="info">The dry run is reading the registrations and your contacts… (started {formatDateTime(r.startedAt)})</Alert>;
   if (r.status === "FAILED") return <Alert tone="error">The dry run stopped: {r.error ?? "unknown problem"}</Alert>;
+  // PR 2: choices on the latest dry run until it is saved.
+  const editable = pr2 && latest && !r.appliedBy;
 
   return (
     <div className="space-y-4">
       <p className="text-xs text-slate-500">Dry run of {formatDateTime(r.startedAt)}{r.startedBy ? ` by ${r.startedBy}` : ""} · account {r.googleAccountEmail}</p>
+      {r.appliedBy && <Alert tone="info">This dry run was saved to Google on {formatDateTime(r.appliedBy.startedAt)}. Run a new dry run to make other changes.</Alert>}
+      {pr2 && !latest && !r.appliedBy && <Alert tone="info">A newer dry run exists: choices and saving are on the latest one.</Alert>}
+      {editable && <ApplyBar runId={runId} disabled={busy} />}
       {r.counts && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="google-contacts-report">
           {reportTiles(r.counts).map((t) => <MetricCard key={t.label} label={t.label} value={t.value} subtext={t.hint} />)}
@@ -161,7 +185,12 @@ function RunReport({ runId }: { runId: string }) {
                   {p.googleCurrentName && p.action !== "NONE" && <p className="text-xs text-slate-600">In your contacts now: “{p.googleCurrentName}”</p>}
                   <p className="text-xs text-slate-600">{p.detail ?? REASON_TEXT[p.reason] ?? p.reason}</p>
                 </div>
-                <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${ACTION_TONE[p.action]}`}>{ACTION_LABEL[p.action]}</span>
+                <div className="flex w-full shrink-0 flex-col items-start gap-1.5 sm:w-auto sm:items-end">
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${ACTION_TONE[p.action]}`}>{ACTION_LABEL[p.action]}</span>
+                  {editable && <ChoiceSelect runId={runId} p={p} onError={setError} />}
+                  <ResultBadge p={p} />
+                  {p.result && p.result !== "DONE" && p.resultDetail && <p className="max-w-xs text-xs text-slate-600 sm:text-right">{p.resultDetail}</p>}
+                </div>
               </li>
             ))}
           </ul>
