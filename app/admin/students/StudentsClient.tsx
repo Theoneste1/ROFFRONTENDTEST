@@ -117,11 +117,11 @@ export default function StudentsClient() {
               students.data.data.map((s) => (
                 <tr key={s.id} className="hover:bg-gray-50/60 transition-colors text-xs">
                   <td className={`${td} whitespace-nowrap`}>
-                    <StudentCell id={s.id} firstName={s.firstName ?? s.name.split(" ")[0] ?? ""} lastName={s.lastName ?? s.name.split(" ").slice(1).join(" ")} avatarUrl={s.avatarUrl} name={s.name}>
+                    <StudentCell id={s.id} firstName={s.firstName ?? s.name.split(" ")[0] ?? ""} lastName={s.lastName ?? s.name.split(" ").slice(1).join(" ")} avatarUrl={s.avatarUrl} name={s.name} href={`/admin/profiles/${s.id}`}>
                       <span className="block text-[11px] font-normal text-gray-500">Last sign-in {s.lastLoginAt ? formatDate(s.lastLoginAt) : "never"}</span>
                     </StudentCell>
                   </td>
-                  <td className={td}><StudentUsernameCell username={s.username} /></td>
+                  <td className={td}><StudentUsernameCell username={s.username} href={`/admin/profiles/${s.id}`} /></td>
                   <td className={`${td} text-gray-600 font-medium`}>{s.email}</td>
                   <td className={`${td} text-gray-700 font-medium whitespace-nowrap`}>
                     {s.division ? s.division.name.replace(/ division$/i, "") : "—"}
