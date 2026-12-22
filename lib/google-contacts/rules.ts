@@ -3,7 +3,7 @@
  * tests/google-contacts.test.mjs). The backend decides everything; these only choose what to show and how to say it.
  */
 import { hasFeature, type BackendDetection } from "@/lib/api/capabilities";
-import type { ProposalAction, RunCounts } from "@/lib/api/google-contacts";
+import type { ApplyCounts, ApplyResult, ChangeStatus, Choice, GoogleContactsProposal, ProposalAction, RunCounts } from "@/lib/api/google-contacts";
 
 /** The menu item: Super Administrators, on a backend with the feature switched on. */
 export function googleContactsNavVisible(detection: BackendDetection | null | undefined, role: string | null | undefined): boolean {
@@ -53,6 +53,7 @@ export const REASON_TEXT: Record<string, string> = {
   CONTACT_SAYS_HEAD_TEACHER: "The contact person says they are the head teacher, but the head teacher section names someone else.",
   PHONE_IN_SEVERAL_SCHOOLS: "The same number is registered for several schools.",
   NO_PHONE: "No usable phone number.",
+  OWNER_SKIPPED: "You chose not to save this person (see “Not saved” below to change it).",
 };
 
 export const SOURCE_LABEL: Record<string, string> = { HEAD_TEACHER: "Head teacher", CONTACT: "Contact person", COORDINATOR: "Coordinating teacher" };
@@ -72,6 +73,52 @@ export function reportTiles(c: RunCounts): { label: string; value: number; hint?
     { label: "Your contacts read", value: c.googleContactsRead },
     { label: "Schools with changes", value: c.schoolsWithChanges },
   ];
+}
+
+// ── PR 2: choices, apply, undo ─────────────────────────────────────────────────────────────────────────────────
+
+/** What an apply does for an entry: the owner's choice, otherwise CREATE / RENAME as proposed (a review waits). */
+export function effectiveChoice(p: Pick<GoogleContactsProposal, "action" | "choice">): "CREATE" | "RENAME" | null {
+  if (p.choice === "SKIP") return null;
+  if (p.choice === "CREATE" || p.choice === "RENAME") return p.choice;
+  return p.action === "CREATE" || p.action === "RENAME" ? p.action : null;
+}
+
+/** The choices offered for an entry ("" = the default). Empty: nothing to choose (already correct, not saved). */
+export function choiceOptions(p: Pick<GoogleContactsProposal, "action" | "canRename" | "phone">): { value: "" | Choice; label: string }[] {
+  if (p.action === "CREATE") return [{ value: "", label: "Create a new contact" }, { value: "SKIP", label: "Skip (don't save)" }];
+  if (p.action === "RENAME") return [{ value: "", label: "Rename your contact" }, { value: "SKIP", label: "Skip (don't save)" }];
+  if (p.action !== "REVIEW") return [];
+  return [
+    { value: "", label: "Choose…" },
+    ...(p.phone ? [{ value: "CREATE" as const, label: "Create a new contact" }] : []),
+    ...(p.canRename ? [{ value: "RENAME" as const, label: "Rename your contact" }] : []),
+    { value: "SKIP", label: "Skip (don't save)" },
+  ];
+}
+
+export const RESULT_LABEL: Record<ApplyResult, string> = { DONE: "Saved", CHANGED: "Left as it is", FAILED: "Not saved (error)" };
+export const RESULT_TONE: Record<ApplyResult, string> = {
+  DONE: "bg-emerald-50 text-emerald-800", CHANGED: "bg-amber-50 text-amber-800", FAILED: "bg-red-50 text-red-800",
+};
+
+export const CHANGE_LABEL: Record<ChangeStatus, string> = { DONE: "Saved", UNDONE: "Undone", KEPT: "Left as it is", UNDO_FAILED: "Undo failed" };
+
+/** An apply's (or automatic run's) result, in words. */
+export function applyLine(c: ApplyCounts | null | undefined): string {
+  if (!c) return "";
+  const parts = [`${c.created} created`, `${c.renamed} renamed`];
+  if (c.changed) parts.push(`${c.changed} left as they are (changed in Google)`);
+  if (c.failed) parts.push(`${c.failed} not saved (error)`);
+  if (c.waitingForYou) parts.push(`${c.waitingForYou} waiting for your review`);
+  return parts.join(" · ");
+}
+
+/** Saving in progress: how far. */
+export function progressLine(c: ApplyCounts | null | undefined): string {
+  if (!c) return "Starting…";
+  const done = c.created + c.renamed + c.changed + c.failed;
+  return `${done} of ${c.toApply} done (${c.created} created, ${c.renamed} renamed)`;
 }
 
 /** Poll while a run is running (the backend runs it in the background). */
