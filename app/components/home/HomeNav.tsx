@@ -142,6 +142,17 @@ export default function HomeNav() {
 
 type CompetitionLink = { href: string; label: string; group?: string };
 
+/** The grouped links under their headings, in order ("Resources", then "Camp", owner 2026-12-22). */
+function linkGroups(links: CompetitionLink[]): { group: string; links: CompetitionLink[] }[] {
+  const out: { group: string; links: CompetitionLink[] }[] = [];
+  for (const l of links) {
+    if (!l.group) continue;
+    const g = out.find((x) => x.group === l.group);
+    if (g) g.links.push(l); else out.push({ group: l.group, links: [l] });
+  }
+  return out;
+}
+
 /** Desktop: "Competitions" opens a menu (Escape, a click outside or choosing a link closes it; ↓ / ↑ move through it). */
 function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
   const [open, setOpen] = useState(false);
@@ -172,7 +183,7 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
     items[(i + delta + items.length) % items.length].focus();
   };
   const plain = links.filter((l) => !l.group);
-  const grouped = links.filter((l) => l.group);
+  const grouped = linkGroups(links);
   return (
     <div
       ref={ref}
@@ -220,11 +231,11 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
             </li>
           ))}
         </ul>
-        {grouped.length > 0 && (
-          <>
-            <p className="mt-1 border-t border-slate-200 px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{grouped[0].group}</p>
+        {grouped.map((g) => (
+          <div key={g.group}>
+            <p className="mt-1 border-t border-slate-200 px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{g.group}</p>
             <ul>
-              {grouped.map((l) => (
+              {g.links.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} data-competitions-item onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-brand-50 focus:bg-brand-50 focus:outline-none">
                     {l.label}
@@ -232,8 +243,8 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
                 </li>
               ))}
             </ul>
-          </>
-        )}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -243,7 +254,7 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
 function MobileCompetitions({ links, onNavigate }: { links: CompetitionLink[]; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   const plain = links.filter((l) => !l.group);
-  const grouped = links.filter((l) => l.group);
+  const grouped = linkGroups(links);
   const item = "block rounded-lg px-3 py-3 text-base text-blue-50 hover:bg-white/10";
   return (
     <div>
@@ -263,11 +274,15 @@ function MobileCompetitions({ links, onNavigate }: { links: CompetitionLink[]; o
             {l.label}
           </Link>
         ))}
-        {grouped.length > 0 && <p className="px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-blue-200">{grouped[0].group}</p>}
-        {grouped.map((l) => (
-          <Link key={l.href} href={l.href} onClick={onNavigate} className={item}>
-            {l.label}
-          </Link>
+        {grouped.map((g) => (
+          <div key={g.group}>
+            <p className="px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-blue-200">{g.group}</p>
+            {g.links.map((l) => (
+              <Link key={l.href} href={l.href} onClick={onNavigate} className={item}>
+                {l.label}
+              </Link>
+            ))}
+          </div>
         ))}
       </div>
     </div>

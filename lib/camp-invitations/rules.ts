@@ -12,19 +12,20 @@ import type { ArrivalMode, CampAnswer, CampResponse, DeliveryStatus, EmailState,
 export const MANAGE = "campInvitations.manage";
 export const SEND = "campInvitations.send";
 
-export type CampTab = "dashboard" | "select" | "publish" | "invitations" | "notices" | "camps" | "template" | "access";
+export type CampTab = "dashboard" | "list" | "select" | "publish" | "invitations" | "notices" | "camps" | "template" | "access";
 
 /** The tabs a person may use, in order (none without the backend features or a known permission). */
 export function campTabs(detection: BackendDetection | null | undefined, permissions: ReadonlySet<string> | null): CampTab[] {
   if (!hasFeature(detection, "campManagement") || !permissions) return [];
   const tabs: CampTab[] = [];
-  if (permissions.has(SEND)) tabs.push("dashboard", "select", "publish", "invitations", "notices");
+  if (permissions.has(SEND)) tabs.push("dashboard", "list", "select", "publish", "invitations", "notices");
   if (permissions.has(MANAGE)) tabs.push("camps", "template", "access");
   return tabs;
 }
 
 export const TAB_LABEL: Readonly<Record<CampTab, string>> = {
   dashboard: "Dashboard",
+  list: "Camp list",
   select: "Select students",
   publish: "Review & publish",
   invitations: "Invitations",
@@ -167,3 +168,43 @@ export function campInvitationsMissingForm<T extends CampPromptInvitation>(invit
 export function campPromptHidden(pathname: string): boolean {
   return pathname.startsWith("/student/camp-confirmation/");
 }
+
+/** The December Camp list (owner 2026-12-22): one line per invited student, whatever their answer. */
+export interface CampListRow {
+  studentName: string; username: string | null; subject: string; schoolName: string | null;
+  gradeLevel?: string | null; level?: string | null; gender: "FEMALE" | "MALE" | null;
+  response: CampResponse; arrivalDate: string | null; arrivalTime: string | null; arrivalPeriod: string | null;
+  formUploaded?: boolean;
+  parentalForm?: { uploaded: boolean } | null;
+}
+export type CampListAnswer = "ALL" | CampResponse;
+
+export const CONFIRMED_LABEL: Readonly<Record<CampResponse, string>> = { ATTENDING: "Yes", DECLINED: "No, not coming", PENDING: "Not yet" };
+
+/** The class ("S4") or "—"; never Junior / Senior (owner 2026-12-22). */
+export function levelText(r: { gradeLevel?: string | null }): string {
+  return r.gradeLevel || "—";
+}
+
+/** The rows shown: the subject and the answer chosen, and the search (name, username or school); by camp, then name. */
+export function campListRows<T extends CampListRow>(rows: readonly T[], f: { subject: string; answer: CampListAnswer; search: string }): T[] {
+  const q = f.search.trim().toLowerCase();
+  return rows
+    .filter((r) => (f.subject === "ALL" || r.subject === f.subject) && (f.answer === "ALL" || r.response === f.answer))
+    .filter((r) => !q || [r.studentName, r.username ?? "", r.schoolName ?? ""].some((v) => v.toLowerCase().includes(q)))
+    .sort((a, b) => a.subject.localeCompare(b.subject) || a.studentName.localeCompare(b.studentName, "en", { sensitivity: "base" }));
+}
+
+/** The totals above the list. */
+export function campListTotals(rows: readonly CampListRow[]) {
+  return {
+    invited: rows.length,
+    confirmed: rows.filter((r) => r.response === "ATTENDING").length,
+    notYet: rows.filter((r) => r.response === "PENDING").length,
+    declined: rows.filter((r) => r.response === "DECLINED").length,
+    forms: rows.filter((r) => r.response === "ATTENDING" && (r.formUploaded ?? r.parentalForm?.uploaded)).length,
+  };
+}
+
+/** Who to ask about the camps (owner 2026-12-22): Theoneste, on WhatsApp. */
+export const CAMP_CONTACT = { name: "Theoneste", phone: "+250 780 850 611", whatsapp: "https://wa.me/250780850611" } as const;
