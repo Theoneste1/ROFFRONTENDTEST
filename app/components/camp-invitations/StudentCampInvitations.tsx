@@ -26,10 +26,20 @@ import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui
 
 const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6";
 
-function status(inv: StudentInvitation): { text: string; cls: string } {
-  if (inv.answer?.response === "ATTENDING") return { text: "Attendance confirmed", cls: "bg-emerald-50 text-emerald-800" };
-  if (inv.answer?.response === "DECLINED") return { text: "Not attending", cls: "bg-amber-50 text-amber-800" };
-  return inv.open ? { text: `Please confirm by ${inv.deadlineText}`, cls: "bg-blue-50 text-blue-800" } : { text: "Deadline passed", cls: "bg-slate-100 text-slate-700" };
+/** What the card says (owner 2026-12-22): what the student still has to do — accept the offer, upload the parental form. */
+function status(inv: StudentInvitation): { text: string; cls: string; todo: string[] } {
+  const formMissing = !!inv.parentalForm && !inv.parentalForm.uploaded;
+  if (inv.answer?.response === "ATTENDING") {
+    return formMissing && inv.open
+      ? { text: "Offer accepted · parental form missing", cls: "bg-amber-50 text-amber-900", todo: [`Upload the Parental Release Form signed by your parent or guardian by ${inv.deadlineText}.`] }
+      : { text: formMissing ? "Offer accepted · parental form missing" : "Offer accepted · parental form received", cls: formMissing ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800", todo: [] };
+  }
+  if (inv.answer?.response === "DECLINED") return { text: "Offer declined", cls: "bg-slate-100 text-slate-700", todo: [] };
+  if (!inv.open) return { text: "Deadline passed", cls: "bg-slate-100 text-slate-700", todo: [] };
+  return {
+    text: `Action needed by ${inv.deadlineText}`, cls: "bg-red-50 text-red-800",
+    todo: ["Read your invitation letter.", "Accept or decline the offer, with your arrival time.", ...(inv.parentalForm ? ["Upload the Parental Release Form signed by your parent or guardian."] : [])],
+  };
 }
 
 export default function StudentCampInvitations() {
@@ -37,7 +47,7 @@ export default function StudentCampInvitations() {
   const supported = hasFeature(detection, "studentCampInvitations");
   const list = useMyCampInvitations(supported);
   return (
-    <PageFrame title="Camp invitations" description="Your invitations to the Rwanda Olympiad camps: read your official letter and confirm your attendance and arrival.">
+    <PageFrame title="Camp invitations" description="Your invitations to the Rwanda Olympiad camps: read your official letter, accept or decline the offer, and upload the Parental Release Form signed by your parent or guardian.">
       {!detection ? <LoadingBlock /> : !supported ? (
         <EmptyState title="Not available yet" description="Your invitations will appear here." />
       ) : list.isPending ? <LoadingBlock /> : list.isError ? (
@@ -59,6 +69,14 @@ export default function StudentCampInvitations() {
                     <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
                   </div>
                   <span className={`mt-3 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${s.cls}`}>{s.text}</span>
+                  {s.todo.length > 0 && (
+                    <>
+                      {s.todo.length === 1 ? <p className="mt-3 text-sm text-slate-700">{s.todo[0]}</p> : (
+                        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-700">{s.todo.map((t) => <li key={t}>{t}</li>)}</ol>
+                      )}
+                      <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white">Open my invitation <ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
+                    </>
+                  )}
                 </Link>
               </li>
             );
@@ -101,7 +119,15 @@ export function StudentCampConfirmation({ id }: { id: string }) {
   return (
     <PageFrame title={d.camp.name} description={`Congratulations, ${d.studentFirstName}! You have been selected for the ${d.camp.name} (${d.subject}).`}>
       <div className="space-y-6" data-testid="camp-confirmation">
-        {!d.answer && d.open && <Alert tone="info">Please read your official letter and confirm your attendance and expected arrival by {d.deadlineText}.</Alert>}
+        {!d.answer && d.open && (
+          <Alert tone="info">
+            Before {d.deadlineText}: <a href="#answer" className="font-semibold underline">accept or decline the offer</a> (with your arrival time)
+            {d.parentalForm ? <>, then <a href="#parental-form" className="font-semibold underline">upload the Parental Release Form</a> signed by your parent or guardian</> : null}.
+          </Alert>
+        )}
+        {d.answer?.response === "ATTENDING" && d.open && d.parentalForm && !d.parentalForm.uploaded && (
+          <Alert tone="info">You accepted the offer. Now <a href="#parental-form" className="font-semibold underline">upload the Parental Release Form</a> signed by your parent or guardian before {d.deadlineText}.</Alert>
+        )}
         <section className={`${card} space-y-4`} aria-label="Camp details">
           <h2 className="text-base font-bold text-slate-900">Camp details</h2>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -121,6 +147,20 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           </dl>
         </section>
 
+        {/* Owner 2026-12-22: the answer and the parental form come before the (long) letter, so they are easy to find. */}
+        <section className={`${card} space-y-4`} aria-label="Your answer" id="answer">
+          <h2 className="text-base font-bold text-slate-900">Your answer</h2>
+          {thanks && <Alert tone="success">Thank you, your answer has been received. A confirmation e-mail is on its way.{d.open ? " You can change your answer until the deadline." : ""}</Alert>}
+          {d.answer && !editing && <CampAnswerSummary inv={d} />}
+          {!d.open && <Alert tone="info">The confirmation deadline has passed{d.answer ? "" : " and no answer was received"}. Please contact the organisers if anything changes.</Alert>}
+          {showForm ? (
+            <CampAnswerForm inv={d} sender={{ send: answer.mutateAsync, pending: answer.isPending, error: answer.error }} onDone={() => { setEditing(false); setThanks(true); }} />
+          ) : d.open && d.answer && (
+            <button type="button" onClick={() => { setEditing(true); setThanks(false); }} className="text-sm font-semibold text-brand hover:underline">Change my answer</button>
+          )}
+          {d.answer?.response === "ATTENDING" && <p className="text-xs text-slate-500">Expected arrival on record: {arrivalOf(d.answer)}.</p>}
+        </section>
+        {d.parentalForm && <ParentalFormSection inv={d} />}
         <section className={`${card} space-y-3`} aria-label="Your official letter">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-slate-900">Your official letter</h2>
@@ -141,20 +181,7 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           )}
         </section>
 
-        {d.parentalForm && <ParentalFormSection inv={d} />}
 
-        <section className={`${card} space-y-4`} aria-label="Your answer">
-          <h2 className="text-base font-bold text-slate-900">Your answer</h2>
-          {thanks && <Alert tone="success">Thank you, your answer has been received. A confirmation e-mail is on its way.{d.open ? " You can change your answer until the deadline." : ""}</Alert>}
-          {d.answer && !editing && <CampAnswerSummary inv={d} />}
-          {!d.open && <Alert tone="info">The confirmation deadline has passed{d.answer ? "" : " and no answer was received"}. Please contact the organisers if anything changes.</Alert>}
-          {showForm ? (
-            <CampAnswerForm inv={d} sender={{ send: answer.mutateAsync, pending: answer.isPending, error: answer.error }} onDone={() => { setEditing(false); setThanks(true); }} />
-          ) : d.open && d.answer && (
-            <button type="button" onClick={() => { setEditing(true); setThanks(false); }} className="text-sm font-semibold text-brand hover:underline">Change my answer</button>
-          )}
-          {d.answer?.response === "ATTENDING" && <p className="text-xs text-slate-500">Expected arrival on record: {arrivalOf(d.answer)}.</p>}
-        </section>
         <p><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
       </div>
     </PageFrame>
@@ -203,7 +230,7 @@ function ParentalFormSection({ inv }: { inv: StudentInvitation }) {
   }
 
   return (
-    <section className={`${card} space-y-3`} aria-label="Parental Release Form" data-testid="camp-parental-form">
+    <section className={`${card} space-y-3`} aria-label="Parental Release Form" id="parental-form" data-testid="camp-parental-form">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-slate-900">Parental Release Form</h2>
         <button type="button" onClick={() => get("blank")} disabled={busy === "blank"} className={btnOutline}>
