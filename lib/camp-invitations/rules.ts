@@ -137,3 +137,33 @@ export function fromKigaliInput(value: string): string | null {
   const d = new Date(`${value}:00+02:00`);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+/** The parts of a student's invitation that decide the camp prompts (owner 2026-12-22). */
+export interface CampPromptInvitation {
+  id: string;
+  open: boolean;
+  confirmationDeadline: string;
+  answer: null | { response: string };
+  parentalForm?: { uploaded: boolean };
+}
+
+const stillOpen = (inv: CampPromptInvitation, now: number) => inv.open && new Date(inv.confirmationDeadline).getTime() > now;
+
+/**
+ * Owner 2026-12-22: a student who has not answered a camp invitation must answer before using the portal. The
+ * invitations still waiting for an answer (open, before the deadline, no answer yet), soonest deadline first.
+ */
+export function campInvitationsAwaitingAnswer<T extends CampPromptInvitation>(invitations: readonly T[] | undefined, now = Date.now()): T[] {
+  return (invitations ?? []).filter((i) => !i.answer && stillOpen(i, now))
+    .sort((a, b) => new Date(a.confirmationDeadline).getTime() - new Date(b.confirmationDeadline).getTime());
+}
+
+/** The invitations the student will attend whose signed parental form is still missing (before the deadline). */
+export function campInvitationsMissingForm<T extends CampPromptInvitation>(invitations: readonly T[] | undefined, now = Date.now()): T[] {
+  return (invitations ?? []).filter((i) => i.answer?.response === "ATTENDING" && i.parentalForm && !i.parentalForm.uploaded && stillOpen(i, now));
+}
+
+/** The camp prompt is never shown on the invitation page itself (where the student answers). */
+export function campPromptHidden(pathname: string): boolean {
+  return pathname.startsWith("/student/camp-confirmation/");
+}
