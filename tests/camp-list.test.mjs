@@ -51,3 +51,10 @@ test("the public site: Competitions → Camp → December 2026 List, on a backen
   const page = readFileSync(new URL("../app/competitions/camp/december-2026/page.tsx", import.meta.url), "utf8");
   assert.ok(page.includes("robots: { index: false, follow: false }"), "children's names: not in search engines");
 });
+
+test("the public list shows nothing about the parental form (owner 2026-12-22)", () => {
+  const api = readFileSync(new URL("../lib/api/public-camp-list.ts", import.meta.url), "utf8");
+  assert.ok(!/parental/i.test(api.split("export interface PublicCampStudent")[1].split("}")[0]));
+  const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes("showForms={false}") && view.includes('...(showForms ? ["Parental form"] : [])'));
+});

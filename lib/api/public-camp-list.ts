@@ -12,7 +12,6 @@ export interface PublicCampStudent {
   arrivalDate: string | null;
   arrivalTime: string | null;
   arrivalPeriod: string | null;
-  parentalFormUploaded: boolean;
   /** The public picture, when the student shows it; otherwise null (initials). */
   pictureUrl: string | null;
 }
