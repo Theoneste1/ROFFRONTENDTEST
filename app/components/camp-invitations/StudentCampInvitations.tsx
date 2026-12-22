@@ -10,7 +10,7 @@
  */
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { CheckCircle2, ChevronRight, Download, Upload } from "lucide-react";
+import { CheckCircle2, ChevronRight, Download, Eye, EyeOff, FileText, Upload } from "lucide-react";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { campInvitationsApi, type StudentInvitation } from "@/lib/api/camp-invitations";
@@ -90,7 +90,8 @@ export default function StudentCampInvitations() {
 /** One invitation: the letter, the details and the answer (the link of the e-mail and the notification). */
 export function StudentCampConfirmation({ id }: { id: string }) {
   const inv = useMyCampInvitation(id);
-  const [showLetter, setShowLetter] = useState(true);
+  // Owner 2026-12-22: the letter is hidden until the student chooses to view it.
+  const [showLetter, setShowLetter] = useState(false);
   const [editing, setEditing] = useState(false);
   const [thanks, setThanks] = useState(false);
   const letter = useMyCampLetter(id, inv.isSuccess && showLetter);
@@ -147,7 +148,33 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           </dl>
         </section>
 
-        {/* Owner 2026-12-22: the answer and the parental form come before the (long) letter, so they are easy to find. */}
+        <section className={`${card} space-y-4`} aria-label="Your official letter">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><FileText className="h-5 w-5" aria-hidden="true" /></span>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Your official letter</h2>
+                <p className="text-sm text-slate-600">Your invitation letter from the Rwanda Olympiad Foundation. View it here or download the PDF.</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 sm:shrink-0">
+              <button type="button" onClick={() => setShowLetter((v) => !v)} aria-expanded={showLetter} data-testid="camp-letter-toggle"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:flex-none">
+                {showLetter ? <><EyeOff className="h-4 w-4" aria-hidden="true" /> Hide the letter</> : <><Eye className="h-4 w-4" aria-hidden="true" /> View the letter</>}
+              </button>
+              <button type="button" onClick={onDownload} disabled={download.isFetching} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:flex-none">
+                <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
+              </button>
+            </div>
+          </div>
+          {(letter.isError || download.isError) && <Alert tone="error">The letter cannot be shown right now. Try again later.</Alert>}
+          {showLetter && !letter.isError && (
+            <div className="max-h-[80vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
+              {letter.isPending ? <LoadingBlock label="Loading your letter…" /> : letter.data && <PdfPages blob={letter.data.blob} label="Your official letter" />}
+            </div>
+          )}
+        </section>
+        {/* Owner 2026-12-22: the steps in order — the letter (hidden until opened), the answer, the parental form. */}
         <section className={`${card} space-y-4`} aria-label="Your answer" id="answer">
           <h2 className="text-base font-bold text-slate-900">Your answer</h2>
           {thanks && <Alert tone="success">Thank you, your answer has been received. A confirmation e-mail is on its way.{d.open ? " You can change your answer until the deadline." : ""}</Alert>}
@@ -161,27 +188,6 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           {d.answer?.response === "ATTENDING" && <p className="text-xs text-slate-500">Expected arrival on record: {arrivalOf(d.answer)}.</p>}
         </section>
         {d.parentalForm && <ParentalFormSection inv={d} />}
-        <section className={`${card} space-y-3`} aria-label="Your official letter">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-slate-900">Your official letter</h2>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setShowLetter((s) => !s)} aria-expanded={showLetter} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                {showLetter ? "Hide the letter" : "Show the letter"}
-              </button>
-              <button type="button" onClick={onDownload} disabled={download.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
-                <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
-              </button>
-            </div>
-          </div>
-          {(letter.isError || download.isError) && <Alert tone="error">The letter cannot be shown right now. Try again later.</Alert>}
-          {showLetter && !letter.isError && (
-            <div className="max-h-[80vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
-              {letter.isPending ? <LoadingBlock label="Loading your letter…" /> : letter.data && <PdfPages blob={letter.data.blob} label="Your official letter" />}
-            </div>
-          )}
-        </section>
-
-
         <p><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
       </div>
     </PageFrame>
