@@ -55,7 +55,8 @@ export type JourneyPhoto =
   | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop"
   | "round3-classroom" | "round3-hall" | "round3-dining-hall"
   | "summer-camp-group" | "summer-camp-group-2" | "summer-camp-computing" | "summer-camp-maths"
-  | "december-camp-cover" | "december-camp-flag";
+  | "december-camp-cover" | "december-camp-flag"
+  | "round1-hall" | "round1-classroom" | "round1-long-hall" | "round2-classroom";
 
 /** What each photo shows (its alt text). */
 export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
@@ -77,6 +78,10 @@ export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
   "summer-camp-maths": "Summer Camp: students solving Mathematics problems with a coach",
   "december-camp-cover": "ROF students holding the flag of Rwanda",
   "december-camp-flag": "ROF students holding the flag of Rwanda",
+  "round1-hall": "Round 1: students writing the competition in a school hall",
+  "round1-classroom": "Round 1: students concentrating on their papers",
+  "round1-long-hall": "Round 1: students writing the competition in a long hall",
+  "round2-classroom": "Round 2: students writing the competition with their invigilator",
 };
 
 export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";
@@ -129,7 +134,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "round-1", kicker: "Chapter 3 · Stage 1", title: "Round 1 – Where the Journey Begins", photo: "roc-exam-hall",
+    slug: "round-1", kicker: "Chapter 3 · Stage 1", title: "Round 1 – Where the Journey Begins", photo: "round1-hall",
     blocks: [
       { stat: "56,000+ students participated" },
       { p: "The journey towards the ROF December Camp begins with Round 1 of the Olympiad competitions." },
@@ -138,10 +143,11 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "It is where curiosity, mathematical reasoning, scientific thinking, and computational problem-solving begin to translate into competitive performance. At this stage, thousands of young learners get an opportunity to discover their potential and take their first steps towards more advanced academic challenges." },
       { p: "For some, it is the beginning of a journey that may eventually lead to representing Rwanda on the international stage." },
       { strong: "The journey starts here, but only a portion of participants will progress to the next stage." },
+      { gallery: ["round1-classroom", "round1-long-hall"] },
     ],
   },
   {
-    slug: "round-2", kicker: "Chapter 3 · Stage 2", title: "Round 2 – The First Major Progression", photo: "roc-classroom",
+    slug: "round-2", kicker: "Chapter 3 · Stage 2", title: "Round 2 – The First Major Progression", photo: "round2-classroom",
     blocks: [
       { stat: "13,000+ students participated" },
       { p: "Following Round 1, more than 13,000 students participated in Round 2." },
