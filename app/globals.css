@@ -176,5 +176,5 @@ html:focus-within { scroll-behavior: smooth; }
 .journey-ink-box { border: 2px solid currentColor; border-radius: 9999px; padding: 0 0.6em; }
 .journey-highlight { color: inherit; background: rgb(253 224 71 / 0.55); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-6px); }
-/* The notebook's titles are handwritten too: beats the site-wide Mulish heading rule above. */
-.journey-paper :is(h1, h2, h3) { font-family: inherit; font-weight: 400; letter-spacing: 0; }
+/* The notebook's titles use the page font (Literata) too: beats the site-wide Mulish heading rule above. */
+.journey-paper :is(h1, h2, h3) { font-family: inherit; font-weight: 600; letter-spacing: 0; }

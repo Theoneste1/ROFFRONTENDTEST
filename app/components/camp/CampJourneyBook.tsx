@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
-import { Newsreader, Patrick_Hand } from "next/font/google";
+import { Literata, Newsreader } from "next/font/google";
 import { BookOpen, ChevronLeft, ChevronRight, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
@@ -18,8 +18,8 @@ import {
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
 
 const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], display: "swap" });
-/** The notebook pages: neat handwriting (owner 2026-12-22). */
-const hand = Patrick_Hand({ subsets: ["latin"], weight: "400", display: "swap" });
+/** The notebook pages' writing: Literata, a book font made for long reading on screens (owner 2026-12-22). */
+const hand = Literata({ subsets: ["latin"], weight: ["400", "600"], style: ["normal", "italic"], display: "swap" });
 
 
 export default function CampJourneyBook() {
@@ -118,7 +118,7 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
       <Image src="/home/pamo-team.jpg" alt="" width={1920} height={1080} priority sizes="(min-width: 768px) 768px, 100vw" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-950/80 via-brand/80 to-brand-950/95" />
       <div className="flex items-center gap-3 font-sans">
-        <Image src="/logo.png" alt="" width={80} height={80} className="h-11 w-11 rounded-lg bg-white p-1" />
+        <Image src="/logo.png" alt="" width={80} height={80} className="h-12 w-12 rounded-full object-cover ring-2 ring-white" />
         <span className="text-xs font-bold uppercase leading-tight tracking-[0.18em] text-white/90">Rwanda Olympiad<br />Foundation</span>
       </div>
       <div>
@@ -141,7 +141,7 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
 
 /**
  * The notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey ruled lines every
- * 34px, a red margin with the chapter written in it, and blue-ink handwriting sitting on the lines. Everything is
+ * 34px, a red margin with the chapter written in it, and blue-ink text (Literata) sitting on the lines. Everything is
  * built from whole 34px lines (globals.css: .journey-paper) so every word stays on a line.
  */
 const LINE = "leading-[34px]";
@@ -159,12 +159,12 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
       {/* Owner 2026-12-22: the ROF logo at the head of every page, on the first line. */}
       <div className={`flex h-[34px] items-center justify-between gap-2 text-[15px] opacity-90 ${LINE}`}>
         <span className="flex items-center gap-2">
-          <Image src="/logo.png" alt="" width={56} height={56} className="h-6 w-6 rounded" />
+          <Image src="/logo.png" alt="" width={56} height={56} className="h-7 w-7 rounded-full object-cover ring-[1.5px] ring-current ring-offset-1 ring-offset-[#f8f7f3]" />
           <span>Rwanda Olympiad Foundation</span>
         </span>
         <span className="hidden sm:inline">December Camp 2026</span>
       </div>
-      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[22px] sm:block ${LINE}`}>{label}</p>}
+      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[17px] italic sm:block ${LINE}`}>{label}</p>}
       <div className="mt-[34px]">{children}</div>
     </section>
   );
@@ -173,12 +173,12 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
 function Contents({ onOpen }: { onOpen: (p: number) => void }) {
   return (
     <Paper labelledBy="journey-contents">
-      <p className={`text-[17px] opacity-80 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
-      <h2 id="journey-contents" className={`text-[30px] ${LINE} underline decoration-2 underline-offset-[6px]`}>Contents</h2>
+      <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
+      <h2 id="journey-contents" className={`text-[28px] font-semibold ${LINE}`}>Contents</h2>
       <ol className="mt-[34px]">
         {JOURNEY_PAGES.map((p, i) => (
           <li key={p.slug}>
-            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[20px] ${LINE}`}>
+            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[17px] ${LINE}`}>
               <span className="w-14 shrink-0 sm:w-16">{/^Chapter (\d+)/.exec(p.kicker)?.[1] ?? "–"}</span>
               <span className="flex-1 group-hover:underline">{p.title}</span>
               <span className="shrink-0 pl-2">{i + 3}</span>
@@ -196,13 +196,13 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
-      <p className={`text-[17px] opacity-75 ${LINE}`}>{p.kicker}</p>
-      <h2 id={`journey-${p.slug}`} className={`text-[27px] sm:text-[30px] ${LINE}`}>{p.title}</h2>
-      <div className={`mt-[34px] space-y-[34px] text-[20px] sm:text-[21px] ${LINE}`}>
+      <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
+      <h2 id={`journey-${p.slug}`} className={`text-[24px] font-semibold sm:text-[28px] ${LINE}`}>{p.title}</h2>
+      <div className={`mt-[34px] space-y-[34px] text-[17px] sm:text-[18px] ${LINE}`}>
         {p.blocks.map((b, i) => <Block key={i} b={b} />)}
       </div>
       {last && (
-        <div className={`mt-[34px] text-center text-[20px] ${LINE}`}>
+        <div className={`mt-[34px] text-center text-[17px] ${LINE}`}>
           <p>Rwanda Olympiad Foundation (ROF)</p>
           <p className="opacity-80">{JOURNEY_MOTTO}</p>
           <p className="mt-[34px]"><Link href="/competitions/camp/december-2026" className="underline decoration-2 underline-offset-4 hover:opacity-80">See the December 2026 Camp List →</Link></p>
@@ -215,7 +215,7 @@ function Chapter({ index }: { index: number }) {
 function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("p" in b) return <p>{b.p}</p>;
   if ("strong" in b) return <p className="font-bold">{b.strong}</p>;
-  if ("h" in b) return <h3 className="text-[23px] underline decoration-1 underline-offset-[6px]">{b.h}</h3>;
+  if ("h" in b) return <h3 className="text-[20px] font-semibold">{b.h}</h3>;
   if ("list" in b) {
     return (
       <ul>
@@ -225,7 +225,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   }
   if ("stat" in b) return <p><span className="journey-ink-box">{b.stat}</span></p>;
   if ("callout" in b) return <p><mark className="journey-highlight">{b.callout}</mark></p>;
-  if ("quote" in b) return <p className="text-center text-[23px]">“{b.quote}”</p>;
+  if ("quote" in b) return <p className="text-center text-[20px] italic">“{b.quote}”</p>;
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   return null;
@@ -247,7 +247,7 @@ function Glance() {
           ) : (
             <>
               <p className="flex items-baseline gap-2"><span className="w-6 shrink-0">{i + 1}.</span><span>{s.stage}</span></p>
-              <p className="pl-8 text-[18px] opacity-85">→ {s.students}</p>
+              <p className="pl-8 text-[16px] opacity-85">→ {s.students}</p>
             </>
           )}
         </li>
@@ -263,7 +263,7 @@ function Flow() {
       {JOURNEY_PROGRESSION.map((s, i) => (
         <li key={s.stage}>
           <p><span className="font-bold underline decoration-1 underline-offset-[6px]">{s.stage}</span> — {s.focus}</p>
-          <p className="pl-4 text-[18px] opacity-90">{s.detail}</p>
+          <p className="pl-4 text-[16px] opacity-90">{s.detail}</p>
           {i < JOURNEY_PROGRESSION.length - 1 && <p aria-hidden="true" className="pl-4">↓</p>}
         </li>
       ))}
