@@ -8,7 +8,7 @@
  * status) and a WhatsApp contact card. Computers get the full table. Re-read every minute.
  */
 import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, FileCheck2, MessageCircle, Search, UserSearch, X, XCircle, CalendarDays } from "lucide-react";
+import { CheckCircle2, Clock, FileCheck2, MessageCircle, Search, SlidersHorizontal, UserSearch, X, XCircle, CalendarDays } from "lucide-react";
 import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations";
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
 import { CAMP_CONTACT, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
@@ -181,12 +181,19 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
   const [subject, setSubject] = useState("ALL");
   const [answer, setAnswer] = useState<CampListAnswer>("ALL");
   const [search, setSearch] = useState("");
+  // Owner 2026-12-22: the camp and answer filters are hidden until "Filters" is tapped; chosen ones show as tags.
+  const [showFilters, setShowFilters] = useState(false);
   const all = items;
   const subjects = useMemo(() => [...new Set(all.map((r) => r.subject))].sort(), [all]);
   const rows = useMemo(() => campListRows(all, { subject, answer, search }), [all, subject, answer, search]);
   const totals = campListTotals(subject === "ALL" ? all : all.filter((r) => r.subject === subject));
   const filtered = subject !== "ALL" || answer !== "ALL" || search.trim() !== "";
   const reset = () => { setSubject("ALL"); setAnswer("ALL"); setSearch(""); };
+  const ANSWER_LABEL: Record<CampResponse, string> = { ATTENDING: "Confirmed", PENDING: "Not yet", DECLINED: "Not coming" };
+  const activeTags = [
+    ...(subject !== "ALL" ? [{ key: "subject", label: subject, clear: () => setSubject("ALL") }] : []),
+    ...(answer !== "ALL" ? [{ key: "answer", label: ANSWER_LABEL[answer], clear: () => setAnswer("ALL") }] : []),
+  ];
 
   return (
     <div className="space-y-4" data-testid="camp-list">
@@ -214,7 +221,8 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
       </section>
 
       <section aria-label="Search and filter students" className="space-y-3">
-        <label className="relative flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
+        <div className="flex items-stretch gap-2">
+        <label className="relative flex min-w-0 flex-1 items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
           <span className="sr-only">Search by name or school</span>
           <Search className="ml-3 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or school..."
@@ -225,10 +233,36 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
             </button>
           )}
         </label>
-        <Chips label="Filter by camp" value={subject} onChange={setSubject} options={[{ value: "ALL", label: "All camps" }, ...subjects.map((s) => ({ value: s, label: s }))]} />
-        <Chips label="Filter by answer" scroll value={answer} onChange={setAnswer} options={[
-          { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" }, { value: "DECLINED", label: "Not coming" },
-        ]} />
+        <button type="button" aria-expanded={showFilters} aria-controls="camp-list-filters" onClick={() => setShowFilters((v) => !v)}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${showFilters ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Filters
+          {activeTags.length > 0 && <span className={`rounded-full px-1.5 text-[11px] ${showFilters ? "bg-white text-brand" : "bg-brand text-white"}`}>{activeTags.length}</span>}
+        </button>
+        </div>
+        {showFilters && (
+          <div id="camp-list-filters" className="space-y-3 rounded-xl border border-slate-200 bg-white p-3" data-testid="camp-list-filters">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Camp</p>
+              <Chips label="Filter by camp" value={subject} onChange={setSubject} options={[{ value: "ALL", label: "All camps" }, ...subjects.map((s) => ({ value: s, label: s }))]} />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Answer</p>
+              <Chips label="Filter by answer" value={answer} onChange={setAnswer} options={[
+                { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" }, { value: "DECLINED", label: "Not coming" },
+              ]} />
+            </div>
+          </div>
+        )}
+        {!showFilters && activeTags.length > 0 && (
+          <div className="flex flex-wrap gap-2" data-testid="camp-list-active-filters">
+            {activeTags.map((t) => (
+              <button key={t.key} type="button" onClick={t.clear} aria-label={`Remove the filter ${t.label}`}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-100 py-1 pl-3 pr-2 text-xs font-semibold text-brand-700 hover:bg-brand-200">
+                {t.label}<X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2">
           <p className="text-[13px] text-slate-600">
             Showing {rows.length} of {all.length} students{showForms && <> · {totals.forms} parental forms uploaded</>}

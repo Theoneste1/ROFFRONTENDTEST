@@ -65,3 +65,9 @@ test("the camp list follows the owner's phone mockup (2026-12-22): tappable tota
     assert.ok(view.includes(s), s);
   }
 });
+
+test("the camp list filters are hidden until Filters is tapped; chosen filters show as removable tags (owner 2026-12-22)", () => {
+  const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes("useState(false)") && view.includes("{showFilters && (") && view.includes("aria-expanded={showFilters}"));
+  assert.ok(view.includes("Remove the filter"));
+});
