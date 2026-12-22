@@ -53,7 +53,8 @@ export interface JourneyPage {
 
 export type JourneyPhoto =
   | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop"
-  | "round3-classroom" | "round3-hall" | "round3-dining-hall";
+  | "round3-classroom" | "round3-hall" | "round3-dining-hall"
+  | "summer-camp-group" | "summer-camp-group-2" | "summer-camp-computing" | "summer-camp-maths";
 
 /** What each photo shows (its alt text). */
 export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
@@ -69,6 +70,10 @@ export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
   "round3-classroom": "Round 3: students writing the competition in a classroom",
   "round3-hall": "Round 3: students in a lecture hall before the competition",
   "round3-dining-hall": "Round 3: students writing the competition in a large hall",
+  "summer-camp-group": "Summer Camp students together in their camp T-shirts",
+  "summer-camp-group-2": "Summer Camp students together in their camp T-shirts",
+  "summer-camp-computing": "Summer Camp: students working on laptops in a Computing session",
+  "summer-camp-maths": "Summer Camp: students solving Mathematics problems with a coach",
 };
 
 export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";
@@ -156,12 +161,13 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "summer-camp", kicker: "Chapter 3 · Stage 4", title: "Summer Camp – Developing Broad Olympiad Skills", photo: "teacher-explaining",
+    slug: "summer-camp", kicker: "Chapter 3 · Stage 4", title: "Summer Camp – Developing Broad Olympiad Skills", photo: "summer-camp-group",
     blocks: [
       { stat: "150 students attended" },
       { p: "Following the competition rounds, 150 selected students attended the ROF Summer Camp." },
       { p: "Unlike a specialized training programme, the Summer Camp provides students with exposure to all three Olympiad disciplines:" },
       { list: ["Mathematics", "Physics", "Computing"] },
+      { gallery: ["summer-camp-computing", "summer-camp-maths"] },
       { p: "All participating students receive training in these three areas. This approach gives students an opportunity to explore different fields, develop a broader understanding of scientific and mathematical thinking, and strengthen their problem-solving abilities." },
       { h: "Why study all three disciplines?" },
       { p: "The Summer Camp is an important stage of academic development. By studying Mathematics, Physics, and Computing, students are exposed to different approaches to solving complex problems." },
@@ -286,7 +292,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp", photo: "pamo-team",
+    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp", photo: "summer-camp-group-2",
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
