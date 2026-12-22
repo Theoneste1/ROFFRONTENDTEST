@@ -1,21 +1,24 @@
 "use client";
 
 /**
- * Check registration (public, no sign-in; amendment A): is a school already registered for the current competition?
- * By the school picker or by its exact 6-digit code. The answer shows only the status and the date — never the
- * reference, names, contacts, numbers of students or bank details.
+ * Registered Schools (public, no sign-in; owner 2026-12-22: the camp list's look). A banner with "Register your school"
+ * and "Check one school", the searchable list of registered schools (no status), a "not on the list?
+ * register it" card and the WhatsApp line for questions only. "Check one school" (amendment A) opens the checker: by the
+ * school picker or by its exact 6-digit code; the answer shows only whether it is registered and the date — never the
+ * status, the reference, names, contacts, numbers of students or bank details.
  */
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, CircleSlash, Search } from "lucide-react";
+import { Building2, CheckCircle2, CircleSlash, MessageCircle, Search } from "lucide-react";
 import { clearJustRegistered, readJustRegistered, registeredCodeFrom, type JustRegistered } from "@/lib/competitions/just-registered";
 import { JustRegisteredNotice, RegisteredSchoolsList } from "@/app/components/competitions/RegisteredSchools";
+import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
 import { competitionsPublicApi, type RegistrationCheck } from "@/lib/api/competitions";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useCurrentEdition } from "@/lib/queries/competitions";
-import { REGISTRATION_STATUS_LABEL, competitionsSupported, formatDay } from "@/lib/competitions/rules";
+import { COMPETITIONS_CONTACT, competitionsSupported, formatDay } from "@/lib/competitions/rules";
 import { cleanCode, schoolCodeProblem } from "@/lib/competitions/registration";
 import { emptyPlace, type Place } from "@/lib/schools/school-cascade";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -27,18 +30,59 @@ type Mode = "school" | "code";
 /** Owner 2026-12-09: "Rwanda Olympiad Competitions 2027 Registered Schools" (the current edition's year; none yet: no year). */
 const registeredSchoolsTitle = (year?: number | null) => `Rwanda Olympiad Competitions ${year ? `${year} ` : ""}Registered Schools`;
 
+/** "Register your school": white on the blue banner, ROF blue in the card (owner 2026-12-22: not red). */
+const REGISTER_ON_BANNER = "inline-flex min-h-10 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold text-brand shadow-sm transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
+const REGISTER_BUTTON = "inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+
 export default function CheckRegistration() {
   const { detection, loading, waking, retry } = useBackendCapabilities();
+  const supported = !!detection && competitionsSupported(detection);
   // Owner 2026-12-09: the heading names the competition and its year ("Rwanda Olympiad Competitions 2027 Registered Schools").
-  const year = useCurrentEdition(!!detection && competitionsSupported(detection)).data?.edition?.year;
-  if (loading || !detection || waking) return <LoadingBlock />;
-  if (detection.state === "UNKNOWN") return <ErrorState error={null} title="Can't reach the platform right now" onRetry={retry} />;
+  const year = useCurrentEdition(supported).data?.edition?.year;
   return (
-    <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{registeredSchoolsTitle(year)}</h1>
-      <p className="mt-2 text-sm text-slate-600">See whether a school is already registered for the ROF competitions. Only the status and the date are shown.</p>
-      <div className="mt-6">{competitionsSupported(detection) ? <CheckAndList /> : <Alert tone="info">Competition registration is not available yet. Please check again later.</Alert>}</div>
-    </>
+    <div className="min-h-dvh bg-gray-50">
+      <PublicCompetitionsHeader />
+      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6 md:p-8" data-testid="registered-schools-page">
+        {loading || !detection || waking ? (
+          <LoadingBlock />
+        ) : detection.state === "UNKNOWN" ? (
+          <ErrorState error={null} title="Can't reach the platform right now" onRetry={retry} />
+        ) : !supported ? (
+          <>
+            <Banner year={year} />
+            <Alert tone="info">Competition registration is not available yet. Please check again later.</Alert>
+          </>
+        ) : (
+          <CheckAndList year={year} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Banner({ year, checking, onCheck }: { year?: number | null; checking?: boolean; onCheck?: () => void }) {
+  return (
+    <section className="rounded-2xl bg-brand p-5 text-white shadow-sm sm:p-8">
+      <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide">
+        <Building2 className="h-3.5 w-3.5" aria-hidden="true" />Competitions{year ? ` ${year}` : ""}
+      </span>
+      <h1 className="mt-3 text-xl font-bold leading-tight text-white sm:text-3xl">
+        <span className="sm:hidden">Registered Schools</span>
+        <span className="hidden uppercase tracking-wide sm:inline">{registeredSchoolsTitle(year)}</span>
+      </h1>
+      <p className="mt-1 text-[13px] text-brand-100 sm:text-sm">
+        <span className="sm:hidden">Rwanda Olympiad Competitions{year ? ` ${year}` : ""} · </span>Is your school on the list? Search by school name or code.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href="/competitions/register" className={REGISTER_ON_BANNER}>Register your school</Link>
+        {onCheck && (
+          <button type="button" onClick={onCheck} aria-expanded={!!checking} aria-controls="check-one-school"
+            className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${checking ? "border-white bg-white text-brand" : "border-white/40 text-white hover:bg-white/10"}`}>
+            Check one school
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -46,30 +90,45 @@ export default function CheckRegistration() {
  * Owner 2026-12-08: after registering, the form brings the school here (`?registered=<code>`): the "Registration
  * received" notice (once, from this tab's session) and the list of registered schools with its school highlighted.
  */
-function CheckAndList() {
+function CheckAndList({ year }: { year?: number | null }) {
   const params = useSearchParams();
   const justRegistered = params.has("registered");
   const code = registeredCodeFrom(params.get("registered"));
   // Read once on the client (sessionStorage); the server render has none.
   const [receipt, setReceipt] = useState<JustRegistered | null>(() => (typeof window === "undefined" || !justRegistered ? null : readJustRegistered(code)));
+  const [checking, setChecking] = useState(false);
   const close = () => {
     clearJustRegistered();
     setReceipt(null);
   };
-  if (justRegistered) {
-    return (
-      <>
-        {receipt && <JustRegisteredNotice receipt={receipt} onClose={close} />}
-        <RegisteredSchoolsList highlightCode={code} />
-        <h2 className="mt-10 text-lg font-bold text-slate-900">Check another school</h2>
-        <div className="mt-3"><Checker /></div>
-      </>
-    );
-  }
   return (
     <>
-      <Checker />
-      <RegisteredSchoolsList highlightCode="" />
+      {receipt && <JustRegisteredNotice receipt={receipt} onClose={close} />}
+      <Banner year={year} checking={checking} onCheck={() => setChecking((v) => !v)} />
+      {checking && (
+        <section id="check-one-school" aria-labelledby="check-one-school-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <h2 id="check-one-school-title" className="text-base font-bold text-slate-900">Check one school</h2>
+          <p className="mb-4 mt-1 text-[13px] text-slate-600">Choose the school, or type its code, to see whether it is registered.</p>
+          <Checker />
+        </section>
+      )}
+      <RegisteredSchoolsList highlightCode={code} />
+      <article className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><Building2 className="h-5 w-5" aria-hidden="true" /></span>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Your school is not on the list?</h2>
+            <p className="mt-0.5 text-[13px] leading-snug text-slate-600">Register it now. It takes a few minutes and appears here right away.</p>
+          </div>
+        </div>
+        <Link href="/competitions/register" className={REGISTER_BUTTON}>Register your school</Link>
+      </article>
+      {/* Owner 2026-12-22: WhatsApp is for questions only — a school that is not on the list registers. */}
+      <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 pt-1 text-xs text-slate-600 sm:text-sm" data-testid="competitions-contact">
+        <MessageCircle className="h-4 w-4 text-brand" aria-hidden="true" />
+        <span>Any question? Contact {COMPETITIONS_CONTACT.name} on WhatsApp:</span>
+        <a href={COMPETITIONS_CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline-offset-2 hover:underline">{COMPETITIONS_CONTACT.phone}</a>
+      </p>
     </>
   );
 }
@@ -194,9 +253,9 @@ function CheckResult({ asked, check }: { asked: string; check: RegistrationCheck
           <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
           <span>{name}{where} is registered for {edition}.</span>
         </p>
-        <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+        {/* Owner 2026-12-22: the date only, never the status. */}
+        <dl className="mt-3 text-sm">
           <div><dt className="text-xs text-emerald-800">Registered on</dt><dd>{formatDay(check.registration.submittedAt)}</dd></div>
-          <div><dt className="text-xs text-emerald-800">Status</dt><dd>{REGISTRATION_STATUS_LABEL[check.registration.status] ?? check.registration.status}</dd></div>
         </dl>
         <p className="mt-3 text-xs">To change its details, contact ROF and quote the reference from the confirmation e-mail.</p>
       </div>

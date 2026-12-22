@@ -201,3 +201,32 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" });
 }
+
+// ─── The public registered schools list (owner 2026-12-22: the camp list's look, no status) ─────────────────────
+
+/** "GS" for "Groupe Scolaire Kagarama"…: the first letters of the first two words that are not short joining words. */
+export function schoolInitials(name: string): string {
+  const words = name.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w && !/^(de|du|des|la|le|of|the|and|et|d)$/i.test(w));
+  return words.slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+}
+
+/** The registration day in Kigali, split for the phone list: { day: "2 Dec", year: "2026" }. */
+export function registeredDayParts(iso: string | null | undefined): { day: string; year: string } {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return { day: "—", year: "" };
+  return {
+    day: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kigali" }),
+    year: d.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Africa/Kigali" }),
+  };
+}
+
+/** "Showing 1–20 of 124 schools" (or "… found" while searching or filtering). */
+export function registeredSchoolsShowing(meta: { total: number; page: number; limit: number }, shown: number, narrowed: boolean): string {
+  const noun = meta.total === 1 ? "school" : "schools";
+  if (meta.total === 0 || shown === 0) return `No ${noun}${narrowed ? " found" : ""}`;
+  const from = (meta.page - 1) * meta.limit + 1;
+  return `Showing ${from}–${from + shown - 1} of ${meta.total} ${noun}${narrowed ? " found" : ""}`;
+}
+
+/** Questions only (owner 2026-12-22): Theoneste on WhatsApp. */
+export const COMPETITIONS_CONTACT = { name: "Theoneste", phone: "+250 780 850 611", whatsapp: "https://wa.me/250780850611" } as const;
