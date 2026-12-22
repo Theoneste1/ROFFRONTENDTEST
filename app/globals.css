@@ -153,3 +153,12 @@ html:focus-within { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .wizard-step:not([hidden]) { animation: none; }
 }
+
+/* ─── The December Camp 2026 journey book (app/components/camp/CampJourneyBook.tsx): the page turn ─── */
+@keyframes journey-flip-next { from { transform: perspective(1600px) rotateY(-28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
+@keyframes journey-flip-prev { from { transform: perspective(1600px) rotateY(28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
+.journey-flip-next { transform-origin: left center; animation: journey-flip-next 420ms cubic-bezier(.2, .7, .2, 1) both; }
+.journey-flip-prev { transform-origin: right center; animation: journey-flip-prev 420ms cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .journey-flip-next, .journey-flip-prev { animation: none; }
+}

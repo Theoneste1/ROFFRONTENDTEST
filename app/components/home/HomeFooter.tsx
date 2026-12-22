@@ -28,6 +28,8 @@ const RESOURCES = [
   { href: "/login?next=%2Fstudent%2Fcourses", label: "Courses and resources" },
   { href: "/login?next=%2Fstudent%2Fassignments", label: "Assignments" },
   { href: "/login?next=%2Fstudent%2Fleaderboard", label: "Leaderboard" },
+  // Owner 2026-12-22: the December Camp 2026 journey, read as a book (public).
+  { href: "/competitions/camp/journey-2026", label: "The journey to December Camp 2026" },
   { href: "/competitions/faq", label: "ROC 2027 Q&A" },
   { href: "/support", label: "Help and support" },
 ];
