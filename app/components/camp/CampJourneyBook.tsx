@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
-import { Literata, Newsreader } from "next/font/google";
+import { Newsreader, Playpen_Sans } from "next/font/google";
 import { BookOpen, ChevronLeft, ChevronRight, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
@@ -18,8 +18,8 @@ import {
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
 
 const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], display: "swap" });
-/** The notebook pages' writing: Literata, a book font made for long reading on screens (owner 2026-12-22). */
-const hand = Literata({ subsets: ["latin"], weight: ["400", "600"], style: ["normal", "italic"], display: "swap" });
+/** The notebook pages' writing: Playpen Sans, a neat and easy-to-read handwriting (owner 2026-12-22). */
+const hand = Playpen_Sans({ subsets: ["latin"], weight: ["400", "600"], display: "swap" });
 
 
 export default function CampJourneyBook() {
@@ -141,7 +141,7 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
 
 /**
  * The notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey ruled lines every
- * 34px, a red margin with the chapter written in it, and blue-ink text (Literata) sitting on the lines. Everything is
+ * 34px, a red margin with the chapter written in it, and blue-ink handwriting (Playpen Sans) sitting on the lines. Everything is
  * built from whole 34px lines (globals.css: .journey-paper) so every word stays on a line.
  */
 const LINE = "leading-[34px]";
@@ -164,7 +164,7 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
         </span>
         <span className="hidden sm:inline">December Camp 2026</span>
       </div>
-      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[17px] italic sm:block ${LINE}`}>{label}</p>}
+      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[17px] sm:block ${LINE}`}>{label}</p>}
       <div className="mt-[34px]">{children}</div>
     </section>
   );
@@ -225,7 +225,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   }
   if ("stat" in b) return <p><span className="journey-ink-box">{b.stat}</span></p>;
   if ("callout" in b) return <p><mark className="journey-highlight">{b.callout}</mark></p>;
-  if ("quote" in b) return <p className="text-center text-[20px] italic">“{b.quote}”</p>;
+  if ("quote" in b) return <p className="text-center text-[20px] font-semibold">“{b.quote}”</p>;
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   return null;
