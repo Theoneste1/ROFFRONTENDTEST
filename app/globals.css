@@ -164,17 +164,17 @@ html:focus-within { scroll-behavior: smooth; }
 }
 
 /* The journey book's notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey
-   ruled lines every 30px (the text sits on them: every element is whole 30px lines), a red margin, blue ink. */
+   ruled lines every 26px (the text sits on them: every element is whole 26px lines), a red margin, blue ink. */
 .journey-paper {
   color: #1c3f94;
   background-color: #f8f7f3;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 24px, rgb(71 85 105 / 0.32) 24px, rgb(71 85 105 / 0.32) 25px, transparent 25px, transparent 30px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 21px, rgb(71 85 105 / 0.3) 21px, rgb(71 85 105 / 0.3) 22px, transparent 22px, transparent 26px);
 }
 .journey-margin { position: absolute; top: 0; bottom: 0; left: 40px; width: 2px; background: rgb(220 38 38 / 0.6); pointer-events: none; }
 @media (min-width: 640px) { .journey-margin { left: 108px; } }
 /* A word circled in ink, a highlighter stroke, dotted leaders: all inside one line, so the lines stay aligned. */
 .journey-ink-box { border: 1.5px solid currentColor; border-radius: 9999px; padding: 0 0.6em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .journey-highlight { color: inherit; background: rgb(253 224 71 / 0.55); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-5px); }
+.journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-4px); }
 /* The notebook's titles are handwritten too (Playpen Sans): beats the site-wide Mulish heading rule above. */
 .journey-paper :is(h1, h2, h3) { font-family: inherit; font-weight: 600; letter-spacing: 0; }

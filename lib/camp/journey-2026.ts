@@ -309,7 +309,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp", photo: "summer-camp-group-2",
+    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp",
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },

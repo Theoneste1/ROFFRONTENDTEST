@@ -142,9 +142,9 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
       <div className="flex flex-col gap-5 p-5 sm:p-8">
         <div className="flex flex-col gap-2.5">
           <span className="w-fit rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">56,000+ Students Nationwide</span>
-          <h1 id="journey-title" className="text-[1.75rem] font-bold leading-tight text-brand-800 sm:text-4xl">{JOURNEY_TITLE}</h1>
-          <h2 className="text-base font-bold leading-snug text-slate-900 sm:text-lg">{JOURNEY_SUBTITLE}</h2>
-          <p className="text-sm leading-relaxed text-slate-600">{JOURNEY_TAGLINE}</p>
+          <h1 id="journey-title" className="text-2xl font-bold leading-tight text-brand-800 sm:text-3xl">{JOURNEY_TITLE}</h1>
+          <h2 className="text-sm font-bold leading-snug text-slate-900 sm:text-base">{JOURNEY_SUBTITLE}</h2>
+          <p className="text-[13px] leading-relaxed text-slate-600">{JOURNEY_TAGLINE}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={onRead} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
@@ -176,10 +176,10 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
 
 /**
  * The notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey ruled lines every
- * 30px, a red margin with the chapter written in it, and blue-ink handwriting (Playpen Sans) sitting on the lines. Everything is
- * built from whole 30px lines (globals.css: .journey-paper) so every word stays on a line.
+ * 26px, a red margin with the chapter written in it, and blue-ink handwriting (Playpen Sans) sitting on the lines. Everything is
+ * built from whole 26px lines (globals.css: .journey-paper) so every word stays on a line.
  */
-const LINE = "leading-[30px]";
+const LINE = "leading-[26px]";
 
 /** "Chapter 3 · Stage 1" → "Ch. 3" in the margin; "About" stays. */
 function marginLabel(kicker: string): string {
@@ -189,18 +189,18 @@ function marginLabel(kicker: string): string {
 
 function Paper({ label, labelledBy, children }: { label?: string; labelledBy: string; children: ReactNode }) {
   return (
-    <section className={`journey-paper relative py-[30px] pl-[52px] pr-5 sm:pl-[118px] sm:pr-12 ${hand.className}`} aria-labelledby={labelledBy}>
+    <section className={`journey-paper relative py-[26px] pl-[52px] pr-5 sm:pl-[118px] sm:pr-12 ${hand.className}`} aria-labelledby={labelledBy}>
       <div aria-hidden="true" className="journey-margin" />
       {/* Owner 2026-12-22: the ROF logo at the head of every page, on the first line. */}
-      <div className={`flex h-[30px] items-center justify-between gap-2 whitespace-nowrap text-[12px] opacity-90 ${LINE}`}>
+      <div className={`flex h-[26px] items-center justify-between gap-2 whitespace-nowrap text-[11px] opacity-90 ${LINE}`}>
         <span className="flex items-center gap-2">
-          <Image src="/logo.png" alt="" width={56} height={56} className="h-7 w-7 rounded-full object-cover ring-[1.5px] ring-current ring-offset-1 ring-offset-[#f8f7f3]" />
+          <Image src="/logo.png" alt="" width={56} height={56} className="h-6 w-6 rounded-full object-cover ring-[1.5px] ring-current ring-offset-1 ring-offset-[#f8f7f3]" />
           <span>Rwanda Olympiad Foundation</span>
         </span>
         <span className="hidden sm:inline">December Camp 2026</span>
       </div>
-      {label && <p aria-hidden="true" className={`absolute left-3 top-[90px] hidden w-[92px] text-right text-[14px] sm:block ${LINE}`}>{label}</p>}
-      <div className="mt-[30px]">{children}</div>
+      {label && <p aria-hidden="true" className={`absolute left-3 top-[78px] hidden w-[92px] text-right text-[13px] sm:block ${LINE}`}>{label}</p>}
+      <div className="mt-[26px]">{children}</div>
     </section>
   );
 }
@@ -208,12 +208,12 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
 function Contents({ onOpen }: { onOpen: (p: number) => void }) {
   return (
     <Paper labelledBy="journey-contents">
-      <p className={`text-[11px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
-      <h2 id="journey-contents" className={`text-[20px] font-semibold ${LINE}`}>Contents</h2>
-      <ol className="mt-[30px]">
+      <p className={`text-[10px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
+      <h2 id="journey-contents" className={`text-[18px] font-semibold ${LINE}`}>Contents</h2>
+      <ol className="mt-[26px]">
         {JOURNEY_PAGES.map((p, i) => (
           <li key={p.slug}>
-            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[14px] ${LINE}`}>
+            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[13px] ${LINE}`}>
               <span className="w-14 shrink-0 sm:w-16">{/^Chapter (\d+)/.exec(p.kicker)?.[1] ?? "–"}</span>
               <span className="flex-1 group-hover:underline">{p.title}</span>
               <span className="shrink-0 pl-2">{i + 3}</span>
@@ -231,9 +231,9 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
-      <p className={`text-[11px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
-      <h2 id={`journey-${p.slug}`} className={`text-[18px] font-semibold sm:text-[20px] ${LINE}`}>{p.title}</h2>
-      <div className={`mt-[30px] space-y-[30px] text-[14px] sm:text-[15px] ${LINE}`}>
+      <p className={`text-[10px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
+      <h2 id={`journey-${p.slug}`} className={`text-[15px] font-semibold sm:text-[18px] ${LINE}`}>{p.title}</h2>
+      <div className={`mt-[26px] space-y-[26px] text-[13px] sm:text-[14px] ${LINE}`}>
         {p.blocks.map((b, i) => (
           <Fragment key={i}>
             {p.photo && i === journeyPhotoSlot(p.blocks) && <ChapterPhoto photo={p.photo} />}
@@ -242,10 +242,10 @@ function Chapter({ index }: { index: number }) {
         ))}
       </div>
       {last && (
-        <div className={`mt-[30px] text-center text-[14px] ${LINE}`}>
+        <div className={`mt-[26px] text-center text-[13px] ${LINE}`}>
           <p>Rwanda Olympiad Foundation (ROF)</p>
           <p className="opacity-80">{JOURNEY_MOTTO}</p>
-          <p className="mt-[30px]"><Link href="/competitions/camp/december-2026" className="underline decoration-2 underline-offset-4 hover:opacity-80">See the December 2026 Camp List →</Link></p>
+          <p className="mt-[26px]"><Link href="/competitions/camp/december-2026" className="underline decoration-2 underline-offset-4 hover:opacity-80">See the December 2026 Camp List →</Link></p>
         </div>
       )}
     </Paper>
@@ -258,7 +258,7 @@ function Chapter({ index }: { index: number }) {
  */
 function PhotoCard({ photo, small = false }: { photo: JourneyPhoto; small?: boolean }) {
   return (
-    <figure className={`relative overflow-hidden rounded-xl shadow-sm ${small ? "h-[120px] sm:h-[150px]" : "h-[180px] sm:h-[210px]"}`}>
+    <figure className={`relative overflow-hidden rounded-xl shadow-sm ${small ? "h-[104px] sm:h-[130px]" : "h-[156px] sm:h-[182px]"}`}>
       <Image src={`/home/${photo}.jpg`} alt={JOURNEY_PHOTO_ALT[photo]} width={1478} height={831} sizes={small ? "(min-width: 768px) 320px, 50vw" : "(min-width: 768px) 640px, 100vw"} className="absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-40" />
       <figcaption className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-900/95 via-brand-800/85 to-brand-800/0 font-sans font-semibold leading-snug text-white ${small ? "px-2.5 pb-2 pt-6 text-[11px] sm:text-xs" : "px-4 pb-3 pt-8 text-[13px] sm:text-sm"}`}>
@@ -276,7 +276,7 @@ function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
 function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("p" in b) return <p>{b.p}</p>;
   if ("strong" in b) return <p className="font-bold">{b.strong}</p>;
-  if ("h" in b) return <h3 className="text-[16px] font-semibold">{b.h}</h3>;
+  if ("h" in b) return <h3 className="text-[15px] font-semibold">{b.h}</h3>;
   if ("list" in b) {
     return (
       <ul>
@@ -286,7 +286,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   }
   if ("stat" in b) return <p><span className="journey-ink-box">{b.stat}</span></p>;
   if ("callout" in b) return <p><mark className="journey-highlight">{b.callout}</mark></p>;
-  if ("quote" in b) return <p className="text-center text-[16px] font-semibold">“{b.quote}”</p>;
+  if ("quote" in b) return <p className="text-center text-[15px] font-semibold">“{b.quote}”</p>;
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
@@ -376,7 +376,7 @@ function Glance() {
           ) : (
             <>
               <p className="flex items-baseline gap-2"><span className="w-6 shrink-0">{i + 1}.</span><span>{s.stage}</span></p>
-              <p className="pl-8 text-[13px] opacity-85">→ {s.students}</p>
+              <p className="pl-8 text-[12px] opacity-85">→ {s.students}</p>
             </>
           )}
         </li>
@@ -392,7 +392,7 @@ function Flow() {
       {JOURNEY_PROGRESSION.map((s, i) => (
         <li key={s.stage}>
           <p><span className="font-bold underline decoration-1 underline-offset-[6px]">{s.stage}</span> — {s.focus}</p>
-          <p className="pl-4 text-[13px] opacity-90">{s.detail}</p>
+          <p className="pl-4 text-[12px] opacity-90">{s.detail}</p>
           {i < JOURNEY_PROGRESSION.length - 1 && <p aria-hidden="true" className="pl-4">↓</p>}
         </li>
       ))}

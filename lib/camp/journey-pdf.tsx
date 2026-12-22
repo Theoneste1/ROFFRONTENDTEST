@@ -15,18 +15,18 @@ import type { PublicCampStudent } from "../api/public-camp-list";
 /** A4 in points. Every line of text sits on a ruled line: lines every LINE points, text boxes LINE points tall. */
 const W = 595.28;
 const H = 841.89;
-const LINE = 22;
+const LINE = 20;
 const TOP = LINE * 3;            // where the writing starts (after the letterhead line)
 const BOTTOM = LINE * 3;
 const MARGIN_X = 62;             // the red margin
 const LEFT = MARGIN_X + 16;
 const RIGHT = 40;
 /** The ruled line sits just under the text's baseline: LINE_OFFSET points below the top of each line box. */
-const LINE_OFFSET = 17;
+const LINE_OFFSET = 15.5;
 
 const C = { ink: "#1c3f94", paper: "#f8f7f3", rule: "#b6bdc8", margin: "#e2898b", brand: "#114b9f", brand950: "#0b2545", amber: "#fcd34d", highlight: "#fde68a" };
 
-const BODY = 11.5;
+const BODY = 10.5;
 const lh = (size: number, lines = 1) => (LINE * lines) / size;
 
 let fontsReady = false;
@@ -90,7 +90,7 @@ function Cover({ origin }: { origin: string }) {
       <Image src={`${origin}/home/december-camp-cover.jpg`} style={{ width: W, height: 330, objectFit: "cover" }} />
       <View style={{ paddingHorizontal: 40, paddingTop: 30, flexGrow: 1 }}>
         <Text style={{ alignSelf: "flex-start", fontSize: 9, fontWeight: 600, color: C.brand950, backgroundColor: "#d9e2ff", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 }}>56,000+ Students Nationwide</Text>
-        <Text style={{ marginTop: 14, fontSize: 28, fontWeight: 600, lineHeight: 1.2, color: C.brand }}>{JOURNEY_TITLE}</Text>
+        <Text style={{ marginTop: 14, fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: C.brand }}>{JOURNEY_TITLE}</Text>
         <Text style={{ marginTop: 10, fontSize: 13, fontWeight: 600, lineHeight: 1.4 }}>{JOURNEY_SUBTITLE}</Text>
         <Text style={{ marginTop: 10, fontSize: 10.5, lineHeight: 1.6, color: "#434751" }}>{JOURNEY_TAGLINE}</Text>
       </View>
@@ -114,7 +114,7 @@ function Contents({ origin }: { origin: string }) {
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>THE JOURNEY TO THE ROF DECEMBER CAMP 2026</Text>
-      <Text style={{ fontSize: 18, fontWeight: 600, lineHeight: lh(18) }}>Contents</Text>
+      <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16) }}>Contents</Text>
       <View style={{ marginTop: LINE }}>
         {JOURNEY_PAGES.map((p) => (
           <View key={p.slug} style={{ flexDirection: "row" }}>
@@ -151,7 +151,7 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
   const text = { fontSize: BODY, lineHeight: lh(BODY), marginBottom: LINE } as const;
   if ("p" in b) return <Text style={text}>{b.p}</Text>;
   if ("strong" in b) return <Text style={{ ...text, fontWeight: 600 }}>{b.strong}</Text>;
-  if ("h" in b) return <Text style={{ fontSize: 13, fontWeight: 600, lineHeight: lh(13) }} minPresenceAhead={LINE * 2}>{b.h}</Text>;
+  if ("h" in b) return <Text style={{ fontSize: 12, fontWeight: 600, lineHeight: lh(12) }} minPresenceAhead={LINE * 2}>{b.h}</Text>;
   if ("list" in b) {
     return (
       <View style={{ marginBottom: LINE }}>
@@ -264,7 +264,7 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
-      <Text style={{ fontSize: 17, fontWeight: 600, lineHeight: lh(17), marginBottom: LINE }}>{page.title}</Text>
+      <Text style={{ fontSize: 15, fontWeight: 600, lineHeight: lh(15), marginBottom: LINE }}>{page.title}</Text>
       {page.blocks.map((b, i) => (
         <View key={i}>
           {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
