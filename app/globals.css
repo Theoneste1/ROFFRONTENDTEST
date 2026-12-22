@@ -173,7 +173,7 @@ html:focus-within { scroll-behavior: smooth; }
 .journey-margin { position: absolute; top: 0; bottom: 0; left: 40px; width: 2px; background: rgb(220 38 38 / 0.6); pointer-events: none; }
 @media (min-width: 640px) { .journey-margin { left: 108px; } }
 /* A word circled in ink, a highlighter stroke, dotted leaders: all inside one line, so the lines stay aligned. */
-.journey-ink-box { border: 2px solid currentColor; border-radius: 9999px; padding: 0 0.6em; }
+.journey-ink-box { border: 1.5px solid currentColor; border-radius: 9999px; padding: 0 0.6em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .journey-highlight { color: inherit; background: rgb(253 224 71 / 0.55); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-6px); }
 /* The notebook's titles are handwritten too (Playpen Sans): beats the site-wide Mulish heading rule above. */

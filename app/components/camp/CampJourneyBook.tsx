@@ -192,14 +192,14 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
     <section className={`journey-paper relative py-[34px] pl-[52px] pr-5 sm:pl-[118px] sm:pr-12 ${hand.className}`} aria-labelledby={labelledBy}>
       <div aria-hidden="true" className="journey-margin" />
       {/* Owner 2026-12-22: the ROF logo at the head of every page, on the first line. */}
-      <div className={`flex h-[34px] items-center justify-between gap-2 text-[15px] opacity-90 ${LINE}`}>
+      <div className={`flex h-[34px] items-center justify-between gap-2 whitespace-nowrap text-[13px] opacity-90 ${LINE}`}>
         <span className="flex items-center gap-2">
           <Image src="/logo.png" alt="" width={56} height={56} className="h-7 w-7 rounded-full object-cover ring-[1.5px] ring-current ring-offset-1 ring-offset-[#f8f7f3]" />
           <span>Rwanda Olympiad Foundation</span>
         </span>
         <span className="hidden sm:inline">December Camp 2026</span>
       </div>
-      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[17px] sm:block ${LINE}`}>{label}</p>}
+      {label && <p aria-hidden="true" className={`absolute left-3 top-[102px] hidden w-[92px] text-right text-[15px] sm:block ${LINE}`}>{label}</p>}
       <div className="mt-[34px]">{children}</div>
     </section>
   );
@@ -208,12 +208,12 @@ function Paper({ label, labelledBy, children }: { label?: string; labelledBy: st
 function Contents({ onOpen }: { onOpen: (p: number) => void }) {
   return (
     <Paper labelledBy="journey-contents">
-      <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
-      <h2 id="journey-contents" className={`text-[28px] font-semibold ${LINE}`}>Contents</h2>
+      <p className={`text-[12px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>The Journey to the ROF December Camp 2026</p>
+      <h2 id="journey-contents" className={`text-[22px] font-semibold ${LINE}`}>Contents</h2>
       <ol className="mt-[34px]">
         {JOURNEY_PAGES.map((p, i) => (
           <li key={p.slug}>
-            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[17px] ${LINE}`}>
+            <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[15px] ${LINE}`}>
               <span className="w-14 shrink-0 sm:w-16">{/^Chapter (\d+)/.exec(p.kicker)?.[1] ?? "–"}</span>
               <span className="flex-1 group-hover:underline">{p.title}</span>
               <span className="shrink-0 pl-2">{i + 3}</span>
@@ -231,9 +231,9 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
-      <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
-      <h2 id={`journey-${p.slug}`} className={`text-[24px] font-semibold sm:text-[28px] ${LINE}`}>{p.title}</h2>
-      <div className={`mt-[34px] space-y-[34px] text-[17px] sm:text-[18px] ${LINE}`}>
+      <p className={`text-[12px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
+      <h2 id={`journey-${p.slug}`} className={`text-[20px] font-semibold sm:text-[22px] ${LINE}`}>{p.title}</h2>
+      <div className={`mt-[34px] space-y-[34px] text-[15px] sm:text-[16px] ${LINE}`}>
         {p.blocks.map((b, i) => (
           <Fragment key={i}>
             {p.photo && i === journeyPhotoSlot(p.blocks) && <ChapterPhoto photo={p.photo} />}
@@ -242,7 +242,7 @@ function Chapter({ index }: { index: number }) {
         ))}
       </div>
       {last && (
-        <div className={`mt-[34px] text-center text-[17px] ${LINE}`}>
+        <div className={`mt-[34px] text-center text-[15px] ${LINE}`}>
           <p>Rwanda Olympiad Foundation (ROF)</p>
           <p className="opacity-80">{JOURNEY_MOTTO}</p>
           <p className="mt-[34px]"><Link href="/competitions/camp/december-2026" className="underline decoration-2 underline-offset-4 hover:opacity-80">See the December 2026 Camp List →</Link></p>
@@ -276,7 +276,7 @@ function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
 function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("p" in b) return <p>{b.p}</p>;
   if ("strong" in b) return <p className="font-bold">{b.strong}</p>;
-  if ("h" in b) return <h3 className="text-[20px] font-semibold">{b.h}</h3>;
+  if ("h" in b) return <h3 className="text-[17px] font-semibold">{b.h}</h3>;
   if ("list" in b) {
     return (
       <ul>
@@ -286,7 +286,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   }
   if ("stat" in b) return <p><span className="journey-ink-box">{b.stat}</span></p>;
   if ("callout" in b) return <p><mark className="journey-highlight">{b.callout}</mark></p>;
-  if ("quote" in b) return <p className="text-center text-[20px] font-semibold">“{b.quote}”</p>;
+  if ("quote" in b) return <p className="text-center text-[17px] font-semibold">“{b.quote}”</p>;
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
@@ -344,7 +344,7 @@ function Glance() {
           ) : (
             <>
               <p className="flex items-baseline gap-2"><span className="w-6 shrink-0">{i + 1}.</span><span>{s.stage}</span></p>
-              <p className="pl-8 text-[16px] opacity-85">→ {s.students}</p>
+              <p className="pl-8 text-[14px] opacity-85">→ {s.students}</p>
             </>
           )}
         </li>
@@ -360,7 +360,7 @@ function Flow() {
       {JOURNEY_PROGRESSION.map((s, i) => (
         <li key={s.stage}>
           <p><span className="font-bold underline decoration-1 underline-offset-[6px]">{s.stage}</span> — {s.focus}</p>
-          <p className="pl-4 text-[16px] opacity-90">{s.detail}</p>
+          <p className="pl-4 text-[14px] opacity-90">{s.detail}</p>
           {i < JOURNEY_PROGRESSION.length - 1 && <p aria-hidden="true" className="pl-4">↓</p>}
         </li>
       ))}
