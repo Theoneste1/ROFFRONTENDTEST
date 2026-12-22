@@ -290,6 +290,15 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
+  if ("signature" in b) {
+    return (
+      <div className="text-right">
+        <p className="text-[0.9em] opacity-80">With best wishes,</p>
+        <p className="text-[1.25em] font-semibold">{b.signature.name}</p>
+        <p className="text-[0.9em] opacity-80">{b.signature.org}</p>
+      </div>
+    );
+  }
   if ("links" in b) {
     return (
       <ul>

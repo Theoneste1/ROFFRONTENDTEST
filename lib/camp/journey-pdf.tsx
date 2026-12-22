@@ -217,6 +217,15 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
       </View>
     );
   }
+  if ("signature" in b) {
+    return (
+      <View style={{ marginBottom: LINE, alignItems: "flex-end" }} wrap={false}>
+        <Text style={{ fontSize: 10, lineHeight: lh(10) }}>With best wishes,</Text>
+        <Text style={{ fontSize: 14, fontWeight: 600, lineHeight: lh(14) }}>{b.signature.name}</Text>
+        <Text style={{ fontSize: 10, lineHeight: lh(10) }}>{b.signature.org}</Text>
+      </View>
+    );
+  }
   if ("links" in b) {
     return (
       <View style={{ marginBottom: LINE }}>

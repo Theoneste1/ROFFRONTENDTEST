@@ -20,7 +20,9 @@ export type JourneyBlock =
   /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
   | { figure: JourneyPhoto }
   /** The ROF useful links (owner 2026-12-23): the camp list, the registered schools, registration, the resources. */
-  | { links: true };
+  | { links: true }
+  /** A letter's signature (owner 2026-12-23: the message to the students is signed by Theoneste). */
+  | { signature: { name: string; org: string } };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
@@ -317,6 +319,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "The road ahead will require commitment, discipline, and determination. After December Camp, you will have another opportunity to demonstrate your abilities through the Team Selection Tests. For some of you, this journey may eventually lead to the opportunity to represent Rwanda at an international Olympiad." },
       { quote: "Remember where you started. Appreciate where you are. Prepare for where you are going." },
       { strong: "Congratulations, and welcome to the ROF December Camp 2026!" },
+      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
     ],
   },
   {
