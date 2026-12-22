@@ -161,12 +161,17 @@ export function visibleCompetitionChildren(
 }
 
 /** The home-page menu (public): the same for everyone, shown only on a backend with the feature. */
+/** The public December Camp list page (owner 2026-12-22). */
+export const PUBLIC_CAMP_LIST_HREF = "/competitions/camp/december-2026";
+
 export function homeCompetitionLinks(detection: BackendDetection | null | undefined): { href: string; label: string; group?: string }[] {
   if (!competitionsSupported(detection)) return [];
   return [
     { href: "/competitions/register", label: "Register your school" },
     { href: "/competitions/check", label: "Check registered schools" },
     ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: publicResourcesSupported(detection) ? "Resources" : "Resources (sign in required)" })),
+    // The public December Camp list (owner 2026-12-22), on a backend that has it.
+    ...(hasFeature(detection, "publicCampList") ? [{ href: PUBLIC_CAMP_LIST_HREF, label: "December 2026 List", group: "Camp" }] : []),
   ];
 }
 

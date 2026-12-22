@@ -16,6 +16,7 @@ import { campInvitationsAwaitingAnswer, campInvitationsMissingForm, campPromptHi
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useMyCampInvitations } from "@/lib/queries/camp-invitations";
 import { useSession } from "@/lib/auth/session";
+import { CampContact } from "@/app/components/camp-invitations/CampContact";
 
 // The look of the other "One more step" screens (GenderStep, DateOfBirthStep): the same card, title and button.
 const primary = "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-brand-dark hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
@@ -65,6 +66,7 @@ export default function CampAnswerPrompt() {
             ))}
           </ul>
           <p className="mt-4 text-xs text-slate-500">You can use the rest of the platform as soon as you have answered.</p>
+          <CampContact className="mt-3 !justify-start text-left" />
           <div className="mt-4 text-center">
             <button type="button" className="text-sm text-slate-600 underline hover:text-slate-700 disabled:opacity-60" disabled={signingOut}
               onClick={async () => { setSigningOut(true); await logout(); }}>

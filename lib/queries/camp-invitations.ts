@@ -3,7 +3,7 @@
 /** December Camp management (owner 2026-12-06/10/11): staff, student and school-representative queries. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  campInvitationsApi, type CampAnswer, type CampInput, type CandidateFilters, type InvitationFilters, type NotifyInput, type StudentInvitation,
+  campInvitationsApi, type CampAnswer, type CampInput, type CampInvitationRow, type CandidateFilters, type InvitationFilters, type NotifyInput, type StudentInvitation,
 } from "../api/camp-invitations";
 import { queryKeys } from "../query/keys";
 
@@ -125,3 +125,20 @@ export function useSchoolCampRemind() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (campId: string) => campInvitationsApi.schoolRemind(campId), onSuccess: () => qc.invalidateQueries({ queryKey: SCHOOL }) });
 }
+
+/** The December Camp list (owner 2026-12-22): every sent invitation, all pages (200 a page). Re-read every minute. */
+export const useCampList = (enabled = true) =>
+  useQuery({
+    queryKey: [...K.all, "camp-list"],
+    enabled,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const rows: CampInvitationRow[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const r = await campInvitationsApi.invitations({ status: "PUBLISHED", limit: 200, page });
+        rows.push(...r.invitations);
+        if (rows.length >= r.total || r.invitations.length === 0) break;
+      }
+      return rows;
+    },
+  });
