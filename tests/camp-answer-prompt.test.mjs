@@ -45,10 +45,11 @@ test("the prompt stays off the invitation page itself, and covers every other st
   assert.ok(prompt.includes('aria-modal="true"') && !/onClose|Close<|Later/.test(prompt), "the window cannot be closed (only Sign out, like the other steps)");
 });
 
-test("the invitation page: the answer and the parental form come before the letter", () => {
+test("the invitation page: the letter (hidden until the student opens it), then the answer, then the parental form", () => {
   const page = readFileSync(new URL("../app/components/camp-invitations/StudentCampInvitations.tsx", import.meta.url), "utf8");
-  assert.ok(page.indexOf('aria-label="Your answer"') < page.indexOf('aria-label="Your official letter">'));
-  assert.ok(page.indexOf("<ParentalFormSection inv={d} />") < page.indexOf('aria-label="Your official letter">'));
+  assert.ok(page.indexOf('aria-label="Your official letter">') < page.indexOf('aria-label="Your answer"'));
+  assert.ok(page.indexOf('aria-label="Your answer"') < page.indexOf("<ParentalFormSection inv={d} />"));
+  assert.ok(page.includes("useState(false);") && page.includes("View the letter"), "the letter starts hidden");
   assert.ok(page.includes('href="#answer"') && page.includes('href="#parental-form"'));
   // The list says what is left to do: accept the offer and upload the parental form.
   assert.ok(page.includes("Accept or decline the offer") && page.includes("Upload the Parental Release Form"));
