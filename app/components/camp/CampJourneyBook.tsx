@@ -253,6 +253,18 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
+  if ("gallery" in b) {
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {b.gallery.map((ph) => (
+          <figure key={ph} className="relative h-[102px] overflow-hidden rounded-lg shadow-sm sm:h-[170px]">
+            <Image src={`/home/${ph}.jpg`} alt={JOURNEY_PHOTO_ALT[ph]} width={1842} height={830} sizes="(min-width: 768px) 320px, 50vw" className="absolute inset-0 h-full w-full object-cover" />
+            <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
+          </figure>
+        ))}
+      </div>
+    );
+  }
   return null;
 }
 

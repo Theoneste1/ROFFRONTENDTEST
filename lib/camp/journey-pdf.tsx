@@ -129,7 +129,7 @@ function Photo({ origin, photo }: { origin: string; photo: JourneyPage["photo"] 
   );
 }
 
-function Block({ b, students }: { b: JourneyBlock; students: readonly PublicCampStudent[] | null }) {
+function Block({ b, students, origin }: { b: JourneyBlock; students: readonly PublicCampStudent[] | null; origin: string }) {
   const text = { fontSize: BODY, lineHeight: lh(BODY), marginBottom: LINE } as const;
   if ("p" in b) return <Text style={text}>{b.p}</Text>;
   if ("strong" in b) return <Text style={{ ...text, fontWeight: 600 }}>{b.strong}</Text>;
@@ -184,6 +184,19 @@ function Block({ b, students }: { b: JourneyBlock; students: readonly PublicCamp
       </View>
     );
   }
+  if ("gallery" in b) {
+    const h = LINE * 5;
+    return (
+      <View style={{ flexDirection: "row", marginBottom: LINE }} wrap={false}>
+        {b.gallery.map((ph, i) => (
+          <View key={ph} style={{ flex: 1, height: h, borderRadius: 6, overflow: "hidden", marginLeft: i ? 8 : 0 }}>
+            <Image src={`${origin}/home/${ph}.jpg`} style={{ width: "100%", height: h, objectFit: "cover" }} />
+            <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.4 }} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   if ("roster" in b) {
     if (!students) return <Text style={text}>The list is on the website: lms.rwandaolympiadfoundation.org/competitions/camp/december-2026</Text>;
     const rows = journeyRoster(students, b.roster);
@@ -210,7 +223,7 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
       <Photo origin={origin} photo={page.photo} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
       <Text style={{ fontSize: 17, fontWeight: 600, lineHeight: lh(17), marginBottom: LINE }}>{page.title}</Text>
-      {page.blocks.map((b, i) => <Block key={i} b={b} students={students} />)}
+      {page.blocks.map((b, i) => <Block key={i} b={b} students={students} origin={origin} />)}
       {last && (
         <View style={{ alignItems: "center" }} wrap={false}>
           <Image src={`${origin}/logo.png`} style={{ width: 30, height: 30, borderRadius: 15, marginBottom: 6 }} />

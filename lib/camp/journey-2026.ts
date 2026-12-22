@@ -14,7 +14,9 @@ export type JourneyBlock =
   | { glance: true }
   | { flow: true }
   /** The selected students of one camp, read live from the public camp list (owner 2026-12-22). */
-  | { roster: JourneySubject };
+  | { roster: JourneySubject }
+  /** More photos of the stage, side by side (owner 2026-12-22). */
+  | { gallery: JourneyPhoto[] };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
@@ -50,7 +52,8 @@ export interface JourneyPage {
 }
 
 export type JourneyPhoto =
-  | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop";
+  | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop"
+  | "round3-classroom" | "round3-hall" | "round3-dining-hall";
 
 /** What each photo shows (its alt text). */
 export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
@@ -63,6 +66,9 @@ export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
   "students-solving": "Students solving problems together at a training camp",
   "teacher-explaining": "A coach explaining a problem to students at a training camp",
   "teachers-workshop": "Coaches and teachers working together at a workshop",
+  "round3-classroom": "Round 3: students writing the competition in a classroom",
+  "round3-hall": "Round 3: students in a lecture hall before the competition",
+  "round3-dining-hall": "Round 3: students writing the competition in a large hall",
 };
 
 export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";
@@ -138,7 +144,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "round-3", kicker: "Chapter 3 · Stage 3", title: "Round 3 – Advancing Towards Excellence", photo: "students-solving",
+    slug: "round-3", kicker: "Chapter 3 · Stage 3", title: "Round 3 – Advancing Towards Excellence", photo: "round3-hall",
     blocks: [
       { stat: "600 students participated" },
       { p: "Round 3 brings together approximately 600 students who have progressed through the earlier competition stages." },
@@ -146,6 +152,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "This stage provides another opportunity to evaluate their academic abilities and identify students who demonstrate strong potential for intensive Olympiad training." },
       { p: "Reaching Round 3 is itself a significant achievement. These students have progressed from a national competition involving more than 56,000 participants." },
       { strong: "For many, this is where their journey towards advanced Olympiad training becomes more tangible." },
+      { gallery: ["round3-classroom", "round3-dining-hall"] },
     ],
   },
   {
