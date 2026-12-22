@@ -2,29 +2,35 @@
 
 /**
  * RWANDA OLYMPIAD FOUNDATION DECEMBER CAMP LIST (owner 2026-12-22): every invited student with their picture, camp
- * (Mathematics, Physics or Computing), school, level, gender, whether they confirmed, their arrival and whether the
- * signed parental form is uploaded. A table on computers, one card per student on phones. Re-read every minute.
+ * (Mathematics, Physics or Computing), school, level, gender, whether they confirmed and their arrival; the staff list
+ * also shows whether the signed parental form is uploaded. Layout from the owner's phone mockup (2026-12-22): a banner,
+ * four tappable totals that filter, search, camp and answer chips, a compact three-column list (student · camp ·
+ * status) and a WhatsApp contact card. Computers get the full table. Re-read every minute.
  */
 import { useMemo, useState } from "react";
-import { CalendarClock, CheckCircle2, Clock, FileCheck2, FileX2, Search, Users, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileCheck2, MessageCircle, Search, UserSearch, X, XCircle, CalendarDays } from "lucide-react";
 import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations";
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
-import { CONFIRMED_LABEL, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
+import { CAMP_CONTACT, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
 import { useCampList } from "@/lib/queries/camp-invitations";
 import { usePublicCampList } from "@/lib/queries/public-camp-list";
 import { AvatarBadge } from "@/app/components/account/UserAvatar";
 import { ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { CampContact } from "@/app/components/camp-invitations/CampContact";
 
-// Owner 2026-12-22: only the ROF logo colours (the brand blue and its shades) and greys.
-const SUBJECT_TONE: Readonly<Record<string, string>> = {};
-const CONFIRMED_TONE: Readonly<Record<CampResponse, string>> = {
-  ATTENDING: "bg-brand text-white ring-brand",
-  PENDING: "bg-brand-100 text-brand-700 ring-brand-200",
-  DECLINED: "bg-slate-100 text-slate-600 ring-slate-200",
+/** The owner's mockup: soft green / amber / red for the three answers; everything else is the ROF blue and greys. */
+const STATUS_TONE: Readonly<Record<CampResponse, string>> = {
+  ATTENDING: "bg-green-100 text-green-900",
+  PENDING: "bg-amber-100 text-amber-900",
+  DECLINED: "bg-red-100 text-red-900",
 };
-const pill = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 sm:px-2.5 sm:py-1 sm:text-xs";
+const STATUS_NUMBER: Readonly<Record<"ALL" | CampResponse, string>> = {
+  ALL: "text-brand-700", ATTENDING: "text-green-700", PENDING: "text-amber-700", DECLINED: "text-red-700",
+};
+const STATUS_TEXT: Readonly<Record<CampResponse, string>> = { ATTENDING: "Confirmed", PENDING: "Not yet", DECLINED: "Not coming" };
+const STATUS_ICON = { ATTENDING: CheckCircle2, PENDING: Clock, DECLINED: XCircle } as const;
 const GENDER: Readonly<Record<string, string>> = { FEMALE: "Female", MALE: "Male" };
+const GENDER_SHORT: Readonly<Record<string, string>> = { FEMALE: "F", MALE: "M" };
+const SUBJECT_SHORT: Readonly<Record<string, string>> = { Mathematics: "Math" };
 
 /** One line of the list, from the staff list or the public one. */
 export interface CampListItem {
@@ -54,42 +60,50 @@ function nameParts(name: string) {
   const [firstName, ...rest] = name.trim().split(/\s+/);
   return { firstName, lastName: rest.join(" ") };
 }
+function initials(name: string) {
+  const { firstName, lastName } = nameParts(name);
+  return `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase();
+}
 
-function Avatar({ r }: { r: CampListItem }) {
+function Avatar({ r, small = false }: { r: CampListItem; small?: boolean }) {
   const [broken, setBroken] = useState(false);
-  const person = { ...nameParts(r.studentName), username: r.username };
-  if (r.picture?.kind === "account") return <AvatarBadge user={{ ...person, id: r.picture.studentId, avatarUrl: `/api/v1/users/${r.picture.studentId}/avatar` }} size="md" light />;
+  const box = small ? "h-7 w-7 text-[10px]" : "h-10 w-10 text-xs";
+  if (r.picture?.kind === "account") {
+    return <AvatarBadge user={{ ...nameParts(r.studentName), username: r.username, id: r.picture.studentId, avatarUrl: `/api/v1/users/${r.picture.studentId}/avatar` }} size={small ? "xs" : "md"} light />;
+  }
   if (r.picture?.kind === "public" && !broken) {
     // eslint-disable-next-line @next/next/no-img-element -- a public picture served by the backend through the /api proxy
-    return <img src={r.picture.url} alt="" onError={() => setBroken(true)} className="h-10 w-10 flex-shrink-0 rounded-full bg-slate-200 object-cover" />;
+    return <img src={r.picture.url} alt="" onError={() => setBroken(true)} className={`${box} flex-shrink-0 rounded-full bg-slate-200 object-cover`} />;
   }
-  return <AvatarBadge user={person} size="md" light />;
+  return <span aria-hidden="true" className={`${box} inline-flex flex-shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700`}>{initials(r.studentName)}</span>;
 }
-function Subject({ r }: { r: CampListItem }) {
-  return <span className={`${pill} ${SUBJECT_TONE[r.subject] ?? "bg-white text-brand-700 ring-brand-300"}`}>{r.subject}</span>;
+
+function StatusBadge({ r }: { r: CampListItem }) {
+  const Icon = STATUS_ICON[r.response];
+  return (
+    <span role="status" className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold sm:text-xs ${STATUS_TONE[r.response]}`}>
+      <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />{STATUS_TEXT[r.response]}
+    </span>
+  );
 }
-function Confirmed({ r }: { r: CampListItem }) {
-  const Icon = r.response === "ATTENDING" ? CheckCircle2 : r.response === "DECLINED" ? XCircle : Clock;
-  return <span className={`${pill} ${CONFIRMED_TONE[r.response]}`}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{CONFIRMED_LABEL[r.response]}</span>;
-}
-function Form({ r }: { r: CampListItem }) {
+function FormBadge({ r }: { r: CampListItem }) {
   if (r.response === "DECLINED") return <span className="text-sm text-slate-400">—</span>;
   return r.formUploaded
-    ? <span className={`${pill} bg-brand-100 text-brand-700 ring-brand-200`}><FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />Uploaded</span>
-    : <span className={`${pill} bg-slate-100 text-slate-700 ring-slate-200`}>Not yet</span>;
+    ? <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700"><FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />Uploaded</span>
+    : <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Not yet</span>;
 }
-const PHONE_CONFIRMED: Readonly<Record<CampResponse, string>> = { ATTENDING: "Confirmed", PENDING: "Not answered yet", DECLINED: "Not coming" };
-function PhoneConfirmed({ r }: { r: CampListItem }) {
-  const Icon = r.response === "ATTENDING" ? CheckCircle2 : r.response === "DECLINED" ? XCircle : Clock;
-  return <span className={`${pill} ${CONFIRMED_TONE[r.response]}`}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{PHONE_CONFIRMED[r.response]}</span>;
+
+/** "26 Dec, 10:00" (or the arrival period); null unless the student will attend. */
+function arrivalShort(r: CampListItem): string | null {
+  if (r.response !== "ATTENDING" || !r.arrivalDate) return null;
+  const d = new Date(`${r.arrivalDate}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return arrivalOf(r);
+  const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const when = r.arrivalTime ?? r.arrivalPeriod;
+  return when ? `${day}, ${when}` : day;
 }
-function PhoneForm({ r }: { r: CampListItem }) {
-  return r.formUploaded
-    ? <span className={`${pill} bg-brand-100 text-brand-700 ring-brand-200`}><FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />Parental form uploaded</span>
-    : <span className={`${pill} bg-slate-100 text-slate-700 ring-slate-200`}><FileX2 className="h-3.5 w-3.5" aria-hidden="true" />Parental form not yet</span>;
-}
-/** "Sat 26 Dec, 10:00" (or the arrival period); "—" unless the student will attend. */
-function arrival(r: CampListItem): string {
+/** "Sat 26 Dec, 10:00" for the computer table; "—" unless the student will attend. */
+function arrivalLong(r: CampListItem): string {
   if (r.response !== "ATTENDING" || !r.arrivalDate) return "—";
   const d = new Date(`${r.arrivalDate}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return arrivalOf(r);
@@ -97,29 +111,50 @@ function arrival(r: CampListItem): string {
   const when = r.arrivalTime ?? r.arrivalPeriod;
   return when ? `${day}, ${when}` : day;
 }
+const UNDER_STATUS: Readonly<Record<CampResponse, string>> = { ATTENDING: "", PENDING: "Awaiting", DECLINED: "Declined" };
 
-function Stat({ label, value, icon: Icon, tone }: { label: string; value: number; icon: typeof Users; tone: string }) {
+function Stat({ label, value, active, tone, onClick }: { label: string; value: number; active: boolean; tone: string; onClick: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-xl bg-white px-1 py-2.5 text-center ring-1 ring-slate-200 sm:flex-row sm:gap-3 sm:p-4 sm:text-left">
-      <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:flex ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-      <div className="min-w-0">
-        <p className="text-base font-bold leading-none text-brand-700 tabular-nums sm:text-xl">{value}</p>
-        <p className="mt-1 text-[10px] font-medium leading-tight text-slate-600 sm:truncate sm:text-xs">{label}</p>
-      </div>
-    </div>
+    <button type="button" aria-pressed={active} onClick={onClick}
+      className={`flex h-full flex-col items-center justify-center gap-1 rounded-xl border bg-white px-1 py-2 text-center transition hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:py-4 ${active ? "border-brand" : "border-slate-200"}`}>
+      <span className={`text-xl font-bold leading-none tabular-nums sm:text-3xl ${tone}`}>{value}</span>
+      <span className="text-[11px] font-semibold leading-tight text-slate-600 sm:text-sm">{label}</span>
+    </button>
   );
 }
 
-function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+function Chips<T extends string>({ label, options, value, onChange, scroll = false }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; scroll?: boolean }) {
   return (
-    <div role="group" aria-label={label} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+    <div role="group" aria-label={label} className={`flex items-center gap-2 ${scroll ? "overflow-x-auto [scrollbar-width:none] sm:flex-wrap" : "flex-wrap"}`}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition sm:text-xs ${value === o.value ? "bg-brand text-white shadow-sm" : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"}`}>
+          className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${value === o.value ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
           {o.label}
         </button>
       ))}
     </div>
+  );
+}
+
+/** "Questions about the camp?" card with Theoneste's WhatsApp (owner 2026-12-22). */
+function CampContactCard() {
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="camp-contact">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><MessageCircle className="h-5 w-5" aria-hidden="true" /></span>
+        <div>
+          <h3 className="text-base font-bold text-slate-900">Questions about the camp?</h3>
+          <p className="mt-0.5 text-[13px] leading-snug text-slate-600">Contact {CAMP_CONTACT.name} on WhatsApp for arrival or invitation questions.</p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <span className="text-sm font-semibold text-slate-900">{CAMP_CONTACT.phone}</span>
+        <a href={CAMP_CONTACT.whatsapp} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-100 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp
+        </a>
+      </div>
+    </article>
   );
 }
 
@@ -150,56 +185,83 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
   const subjects = useMemo(() => [...new Set(all.map((r) => r.subject))].sort(), [all]);
   const rows = useMemo(() => campListRows(all, { subject, answer, search }), [all, subject, answer, search]);
   const totals = campListTotals(subject === "ALL" ? all : all.filter((r) => r.subject === subject));
+  const filtered = subject !== "ALL" || answer !== "ALL" || search.trim() !== "";
+  const reset = () => { setSubject("ALL"); setAnswer("ALL"); setSearch(""); };
 
   return (
     <div className="space-y-4" data-testid="camp-list">
-      <header className="overflow-hidden rounded-2xl bg-brand px-4 py-5 text-center text-white shadow-sm sm:px-8 sm:py-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70 sm:text-xs">December 2026</p>
-        <h2 className="mt-1.5 text-sm font-extrabold uppercase leading-snug tracking-wide sm:mt-2 sm:text-2xl">Rwanda Olympiad Foundation December Camp List</h2>
-        <p className="mt-1.5 text-xs text-white/80 sm:mt-2 sm:text-sm">Mathematics · Physics · Computing</p>
+      <header className="overflow-hidden rounded-2xl bg-brand p-5 text-white shadow-sm sm:p-8">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide">
+            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />December 2026
+          </span>
+          <span className="text-xs font-semibold text-brand-100">{totals.confirmed} / {totals.invited} Confirmed</span>
+        </div>
+        <h2 className="mt-3 text-xl font-bold leading-tight sm:text-3xl">
+          <span className="sm:hidden">December Camp List</span>
+          <span className="hidden uppercase tracking-wide sm:inline">Rwanda Olympiad Foundation December Camp List</span>
+        </h2>
+        <p className="mt-1 text-[13px] text-brand-100 sm:text-sm">
+          <span className="sm:hidden">Rwanda Olympiad Foundation · </span>Mathematics, Physics &amp; Computing
+        </p>
       </header>
 
-      <div className={`grid gap-2 sm:gap-3 ${showForms ? "grid-cols-4" : "grid-cols-3"}`}>
-        <Stat label="Invited" value={totals.invited} icon={Users} tone="bg-brand-100 text-brand" />
-        <Stat label="Confirmed" value={totals.confirmed} icon={CheckCircle2} tone="bg-brand-100 text-brand" />
-        <Stat label="Not answered yet" value={totals.notYet} icon={Clock} tone="bg-brand-100 text-brand" />
-        {showForms && <Stat label="Forms uploaded" value={totals.forms} icon={FileCheck2} tone="bg-brand-100 text-brand" />}
-      </div>
+      <section aria-label="Camp attendance summary" className="grid grid-cols-4 gap-2 sm:gap-3">
+        <Stat label="Invited" value={totals.invited} active={answer === "ALL"} tone={STATUS_NUMBER.ALL} onClick={() => setAnswer("ALL")} />
+        <Stat label="Confirmed" value={totals.confirmed} active={answer === "ATTENDING"} tone={STATUS_NUMBER.ATTENDING} onClick={() => setAnswer("ATTENDING")} />
+        <Stat label="Pending" value={totals.notYet} active={answer === "PENDING"} tone={STATUS_NUMBER.PENDING} onClick={() => setAnswer("PENDING")} />
+        <Stat label="Declined" value={totals.declined} active={answer === "DECLINED"} tone={STATUS_NUMBER.DECLINED} onClick={() => setAnswer("DECLINED")} />
+      </section>
 
-      <div className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200 sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <Choice label="Camp" value={subject} onChange={setSubject} options={[{ value: "ALL", label: "All camps" }, ...subjects.map((s) => ({ value: s, label: s }))]} />
-          <Choice label="Confirmed" value={answer} onChange={setAnswer} options={[
-            { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" }, { value: "DECLINED", label: "Not coming" },
-          ]} />
-        </div>
-        <label className="relative block">
+      <section aria-label="Search and filter students" className="space-y-3">
+        <label className="relative flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
           <span className="sr-only">Search by name or school</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or school"
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-[13px] sm:text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" />
+          <Search className="ml-3 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or school..."
+            className="w-full border-0 bg-transparent px-2 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden" />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")} className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </label>
-        <p className="text-xs text-slate-500">{rows.length} of {all.length} students</p>
-      </div>
+        <Chips label="Filter by camp" value={subject} onChange={setSubject} options={[{ value: "ALL", label: "All camps" }, ...subjects.map((s) => ({ value: s, label: s }))]} />
+        <Chips label="Filter by answer" scroll value={answer} onChange={setAnswer} options={[
+          { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" }, { value: "DECLINED", label: "Not coming" },
+        ]} />
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13px] text-slate-600">
+            Showing {rows.length} of {all.length} students{showForms && <> · {totals.forms} parental forms uploaded</>}
+          </p>
+          {filtered && <button type="button" onClick={reset} className="text-xs font-semibold text-brand hover:underline">Reset filters</button>}
+        </div>
+      </section>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-white px-4 py-10 text-center text-sm text-slate-500 ring-1 ring-slate-200">No student matches these choices.</p>
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><UserSearch className="h-6 w-6" aria-hidden="true" /></span>
+          <div>
+            <h3 className="text-base font-bold text-slate-900">No matching students</h3>
+            <p className="mt-1 text-[13px] text-slate-600">Try clearing your search or choosing another camp or answer.</p>
+          </div>
+          <button type="button" onClick={reset} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-slate-50">Reset all filters</button>
+        </section>
       ) : (
         <>
-          {/* Computers and tablets: the table. */}
-          <div className="hidden overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 md:block">
+          {/* Computers and tablets: the full table. */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm" data-testid="camp-list-table">
                 <thead>
-                  <tr className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                  <tr className="bg-brand-100 text-[11px] font-semibold uppercase tracking-wide text-brand-900">
                     {["#", "Student", "Camp", "School", "Level", "Gender", "Confirmed", "Arrival", ...(showForms ? ["Parental form"] : [])].map((h) => (
                       <th key={h} scope="col" className="whitespace-nowrap border-b border-slate-200 px-3 py-3">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {rows.map((r, i) => (
-                    <tr key={r.id} className="align-middle odd:bg-white even:bg-slate-50/60 hover:bg-brand-50">
+                    <tr key={r.id} className="align-middle odd:bg-white even:bg-slate-50 hover:bg-brand-50">
                       <td className="px-3 py-3 text-xs tabular-nums text-slate-400">{i + 1}</td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
@@ -210,13 +272,13 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3"><Subject r={r} /></td>
-                      <td className="max-w-[16rem] px-3 py-3 text-slate-700">{r.schoolName ?? "—"}</td>
+                      <td className="px-3 py-3 font-semibold text-brand-700">{r.subject}</td>
+                      <td className="max-w-[16rem] px-3 py-3 text-slate-700">{r.schoolName ?? <span className="italic text-slate-500">School not listed</span>}</td>
                       <td className="whitespace-nowrap px-3 py-3 text-slate-700">{levelText(r)}</td>
                       <td className="px-3 py-3 text-slate-700">{r.gender ? GENDER[r.gender] : "—"}</td>
-                      <td className="px-3 py-3"><Confirmed r={r} /></td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-700">{arrival(r)}</td>
-                      {showForms && <td className="px-3 py-3"><Form r={r} /></td>}
+                      <td className="px-3 py-3"><StatusBadge r={r} /></td>
+                      <td className="whitespace-nowrap px-3 py-3 text-slate-700">{arrivalLong(r)}</td>
+                      {showForms && <td className="px-3 py-3"><FormBadge r={r} /></td>}
                     </tr>
                   ))}
                 </tbody>
@@ -224,38 +286,56 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
             </div>
           </div>
 
-          {/* Phones: one card per student. */}
-          <ul className="space-y-2.5 md:hidden" data-testid="camp-list-cards">
-            {rows.map((r) => (
-              <li key={r.id} className="rounded-xl bg-white p-3.5 ring-1 ring-slate-200">
-                <div className="flex items-start gap-3">
-                  <Avatar r={r} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-snug text-slate-900">{r.studentName}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{r.schoolName ?? "No school"}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <Subject r={r} />
-                      <span className={`${pill} bg-slate-50 text-slate-700 ring-slate-200`}>{levelText(r)}</span>
-                      {r.gender && <span className={`${pill} bg-slate-50 text-slate-700 ring-slate-200`}>{GENDER[r.gender]}</span>}
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
-                  <PhoneConfirmed r={r} />
-                  {showForms && r.response !== "DECLINED" && <PhoneForm r={r} />}
-                </div>
-                {r.response === "ATTENDING" && r.arrivalDate && (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-700">
-                    <CalendarClock className="h-3.5 w-3.5 text-brand-400" aria-hidden="true" />
-                    <span>Arrives <span className="font-semibold text-slate-900">{arrival(r)}</span></span>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+          {/* Phones (owner mockup 2026-12-22): student · camp · status, one compact row each. */}
+          <section aria-label="Invited students" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:hidden">
+            <table className="w-full border-collapse text-left" data-testid="camp-list-cards">
+              <thead className="border-b border-slate-200 bg-brand-100">
+                <tr className="text-[11px] font-semibold uppercase tracking-wide text-brand-900">
+                  <th scope="col" className="py-3 pl-3 pr-1">Student</th>
+                  <th scope="col" className="px-1 py-3">Camp</th>
+                  <th scope="col" className="py-3 pl-1 pr-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {rows.map((r) => {
+                  const when = arrivalShort(r);
+                  return (
+                    <tr key={r.id} className="align-middle odd:bg-white even:bg-slate-50">
+                      <td className="py-3 pl-3 pr-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Avatar r={r} small />
+                          <div className="flex min-w-0 flex-col">
+                            <span className="text-xs font-semibold leading-snug text-slate-900">{r.studentName}</span>
+                            {r.schoolName
+                              ? <span className="text-[11px] leading-snug text-slate-500">{r.schoolName}</span>
+                              : <span className="text-[11px] italic leading-snug text-slate-500">School not listed</span>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-1 py-3">
+                        <div className="flex flex-col">
+                          <span className="text-[11px] font-semibold text-brand-700">{SUBJECT_SHORT[r.subject] ?? r.subject}</span>
+                          <span className="text-[11px] text-slate-500">{levelText(r)}{r.gender ? ` · ${GENDER_SHORT[r.gender]}` : ""}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap py-3 pl-1 pr-3 text-right">
+                        <div className="flex flex-col items-end gap-1">
+                          <StatusBadge r={r} />
+                          <span className={`text-[11px] text-slate-500 ${when ? "font-medium text-slate-700" : ""}`}>{when ?? UNDER_STATUS[r.response]}</span>
+                          {showForms && r.response !== "DECLINED" && (
+                            <span className={`text-[10px] font-semibold ${r.formUploaded ? "text-brand-700" : "text-slate-500"}`}>{r.formUploaded ? "Form uploaded" : "Form not yet"}</span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
         </>
       )}
-      <CampContact className="pt-2" />
+      <CampContactCard />
     </div>
   );
 }

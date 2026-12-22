@@ -58,3 +58,10 @@ test("the public list shows nothing about the parental form (owner 2026-12-22)",
   const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
   assert.ok(view.includes("showForms={false}") && view.includes('...(showForms ? ["Parental form"] : [])'));
 });
+
+test("the camp list follows the owner's phone mockup (2026-12-22): tappable totals, student · camp · status rows, contact card", () => {
+  const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  for (const s of ['label="Invited"', 'label="Confirmed"', 'label="Pending"', 'label="Declined"', "Questions about the camp?", "No matching students", "Reset filters", ">Student<", ">Camp<", ">Status<"]) {
+    assert.ok(view.includes(s), s);
+  }
+});
