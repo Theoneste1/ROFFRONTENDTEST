@@ -35,6 +35,7 @@ import {
   parseRecipients, toKigaliInput, type CampTab,
 } from "@/lib/camp-invitations/rules";
 import { NoticesTab, NotifyDialog } from "@/app/components/camp-invitations/CampNotices";
+import CampListTab from "@/app/components/camp-invitations/CampListTab";
 import { formatDateTime } from "@/lib/format";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -988,6 +989,7 @@ export default function CampInvitationsPage() {
         <>
           {tabs.length > 1 && <div className="mb-4"><FilterPills label="Section" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={current} onChange={setTab} /></div>}
           {current === "dashboard" && <DashboardTab options={options.data} />}
+          {current === "list" && <CampListTab />}
           {current === "select" && <SelectTab options={options.data} manage={manage} />}
           {current === "publish" && <PublishTab options={options.data} manage={manage} />}
           {current === "invitations" && <InvitationsTab options={options.data} canManage={manage} />}

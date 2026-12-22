@@ -23,9 +23,9 @@ test("the features are known; the menu items exist in every portal", () => {
 });
 
 test("tabs follow the two permissions: senders Dashboard, Select, Review & publish, Invitations; managers Camps, Letter text, Access", () => {
-  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["dashboard", "select", "publish", "invitations", "notices"]);
+  assert.deepEqual(campTabs(NEW, new Set([SEND])), ["dashboard", "list", "select", "publish", "invitations", "notices"]);
   assert.deepEqual(campTabs(NEW, new Set([MANAGE])), ["camps", "template", "access"]);
-  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["dashboard", "select", "publish", "invitations", "notices", "camps", "template", "access"]);
+  assert.deepEqual(campTabs(NEW, new Set([MANAGE, SEND])), ["dashboard", "list", "select", "publish", "invitations", "notices", "camps", "template", "access"]);
   // Nothing without a permission, while permissions are unknown, or on an older backend (without campManagement).
   assert.deepEqual(campTabs(NEW, new Set(["users.manage"])), []);
   assert.deepEqual(campTabs(NEW, null), []);

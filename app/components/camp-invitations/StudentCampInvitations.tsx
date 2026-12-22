@@ -20,6 +20,7 @@ import { arrivalOf } from "@/lib/camp-invitations/rules";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useAnswerMyCampInvitation, useMyCampInvitation, useMyCampInvitations, useMyCampLetter, useUploadMyParentalForm } from "@/lib/queries/camp-invitations";
 import { CampAnswerForm, CampAnswerSummary } from "@/app/components/camp-invitations/CampAnswer";
+import { CampContact } from "@/app/components/camp-invitations/CampContact";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -188,6 +189,7 @@ export function StudentCampConfirmation({ id }: { id: string }) {
           {d.answer?.response === "ATTENDING" && <p className="text-xs text-slate-500">Expected arrival on record: {arrivalOf(d.answer)}.</p>}
         </section>
         {d.parentalForm && <ParentalFormSection inv={d} />}
+        <CampContact className="rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200" />
         <p><Link href="/student/camp-invitations" className="text-sm font-semibold text-brand hover:underline">All my camp invitations</Link></p>
       </div>
     </PageFrame>

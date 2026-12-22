@@ -219,6 +219,8 @@ export const KNOWN_FEATURES = [
    * in the portal (/student/camp-invitations), and the in-app notice with each invitation. Without it: the e-mail link only.
    */
   "studentCampInvitations",
+  // The public December Camp list (owner 2026-12-22): GET /public/camp-list, no sign-in.
+  "publicCampList",
   /**
    * December Camp management (owner 2026-12-11): camps (optionally one subject's), assignments, review and background
    * publication, one e-mail per school, the teachers' school camp page, designed letters, arrival periods, corrections,
