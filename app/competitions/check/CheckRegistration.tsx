@@ -2,7 +2,7 @@
 
 /**
  * Registered Schools (public, no sign-in; owner 2026-12-22: the camp list's look). A banner with "Register your school"
- * (the site's red) and "Check one school", the searchable list of registered schools (no status), a "not on the list?
+ * and "Check one school", the searchable list of registered schools (no status), a "not on the list?
  * register it" card and the WhatsApp line for questions only. "Check one school" (amendment A) opens the checker: by the
  * school picker or by its exact 6-digit code; the answer shows only whether it is registered and the date — never the
  * status, the reference, names, contacts, numbers of students or bank details.
@@ -30,8 +30,9 @@ type Mode = "school" | "code";
 /** Owner 2026-12-09: "Rwanda Olympiad Competitions 2027 Registered Schools" (the current edition's year; none yet: no year). */
 const registeredSchoolsTitle = (year?: number | null) => `Rwanda Olympiad Competitions ${year ? `${year} ` : ""}Registered Schools`;
 
-/** The site's red (the homepage Subscribe button): "Register your school" (owner 2026-12-22). */
-const REGISTER_BUTTON = "inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300";
+/** "Register your school": white on the blue banner, ROF blue in the card (owner 2026-12-22: not red). */
+const REGISTER_ON_BANNER = "inline-flex min-h-10 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold text-brand shadow-sm transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
+const REGISTER_BUTTON = "inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 export default function CheckRegistration() {
   const { detection, loading, waking, retry } = useBackendCapabilities();
@@ -73,7 +74,7 @@ function Banner({ year, checking, onCheck }: { year?: number | null; checking?: 
         <span className="sm:hidden">Rwanda Olympiad Competitions{year ? ` ${year}` : ""} · </span>Is your school on the list? Search by school name or code.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/competitions/register" className={REGISTER_BUTTON}>Register your school</Link>
+        <Link href="/competitions/register" className={REGISTER_ON_BANNER}>Register your school</Link>
         {onCheck && (
           <button type="button" onClick={onCheck} aria-expanded={!!checking} aria-controls="check-one-school"
             className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${checking ? "border-white bg-white text-brand" : "border-white/40 text-white hover:bg-white/10"}`}>

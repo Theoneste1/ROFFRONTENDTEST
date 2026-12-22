@@ -27,7 +27,7 @@ test("the 'Showing' line", async () => {
   assert.equal(registeredSchoolsShowing({ total: 0, page: 1, limit: 20 }, 0, true), "No schools found");
 });
 
-test("registered schools (owner 2026-12-22): no status in the list or the check answer; red Register button; WhatsApp for questions only", () => {
+test("registered schools (owner 2026-12-22): no status in the list or the check answer; Register button not red; WhatsApp for questions only", () => {
   const list = read("app/components/competitions/RegisteredSchools.tsx");
   const listPart = list.slice(list.indexOf("export function RegisteredSchoolsList"));
   assert.ok(!/REGISTRATION_STATUS|s.status|>Status</.test(listPart), "the list never shows a status");
@@ -35,7 +35,7 @@ test("registered schools (owner 2026-12-22): no status in the list or the check 
   const page = read("app/competitions/check/CheckRegistration.tsx");
   const result = page.slice(page.indexOf("function CheckResult"));
   assert.ok(!/REGISTRATION_STATUS_LABEL|>Status</.test(result), "the check answer shows no status");
-  assert.ok(page.includes("bg-red-600") && page.includes("hover:bg-red-700"), "the site's red");
+  assert.ok(!/bg-red-/.test(page), "Register your school is not red (owner 2026-12-22)");
   assert.ok(page.includes("Your school is not on the list?") && page.includes("Any question? Contact"));
   const card = page.slice(page.lastIndexOf("<article", page.indexOf("Your school is not on the list?")), page.indexOf("</article>", page.indexOf("Your school is not on the list?")));
   assert.ok(card.includes('href="/competitions/register"') && !/whatsapp/i.test(card), "the not-on-the-list card sends to registration, not WhatsApp");
