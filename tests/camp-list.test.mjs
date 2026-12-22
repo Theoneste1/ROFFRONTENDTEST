@@ -71,3 +71,14 @@ test("the camp list filters are hidden until Filters is tapped; chosen filters s
   assert.ok(view.includes("useState(false)") && view.includes("{showFilters && (") && view.includes("aria-expanded={showFilters}"));
   assert.ok(view.includes("Remove the filter"));
 });
+
+test("the public camp list shows no numbers; the totals are for Admins and Super Admins (owner 2026-12-22)", () => {
+  const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes("showForms={false} showTotals={false}"));
+  assert.ok(view.includes("{showTotals && (") && view.includes("{showTotals && <span") && view.includes("{showTotals ? ("));
+});
+
+test("on the staff Camp list only Administrators and Super Administrators see the totals (owner 2026-12-22)", () => {
+  const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes('const showTotals = role === "ADMIN" || role === "SUPER_ADMIN";') && view.includes("showTotals={showTotals}"));
+});

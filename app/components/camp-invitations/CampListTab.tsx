@@ -13,6 +13,7 @@ import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
 import { CAMP_CONTACT, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
 import { useCampList } from "@/lib/queries/camp-invitations";
+import { useSession } from "@/lib/auth/session";
 import { usePublicCampList } from "@/lib/queries/public-camp-list";
 import { AvatarBadge } from "@/app/components/account/UserAvatar";
 import { ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -161,10 +162,13 @@ function CampContactCard() {
 /** The staff Camp list (Camps → Camp list). */
 export default function CampListTab() {
   const list = useCampList();
+  // Owner 2026-12-22: the totals are for Administrators and Super Administrators only.
+  const { role } = useSession();
+  const showTotals = role === "ADMIN" || role === "SUPER_ADMIN";
   const items = useMemo(() => list.data?.map(fromStaffRow), [list.data]);
   if (list.isPending) return <LoadingBlock label="Loading the camp list…" />;
   if (list.isError) return <ErrorState error={list.error} title="Couldn't load the camp list" onRetry={() => list.refetch()} />;
-  return <CampListView items={items ?? []} />;
+  return <CampListView items={items ?? []} showTotals={showTotals} />;
 }
 
 /** The public December Camp list (Competitions → Camp → December 2026 List), no sign-in. */
@@ -173,11 +177,14 @@ export function PublicCampListView() {
   const items = useMemo(() => list.data?.students.map(fromPublicRow), [list.data]);
   if (list.isPending) return <LoadingBlock label="Loading the camp list…" />;
   if (list.isError) return <ErrorState error={list.error} title="Couldn't load the camp list" onRetry={() => list.refetch()} />;
-  return <CampListView items={items ?? []} showForms={false} />;
+  return <CampListView items={items ?? []} showForms={false} showTotals={false} />;
 }
 
-/** showForms false (the public list, owner 2026-12-22): nothing about the parental form. */
-export function CampListView({ items, showForms = true }: { items: CampListItem[]; showForms?: boolean }) {
+/**
+ * showForms false (the public list, owner 2026-12-22): nothing about the parental form.
+ * showTotals false (the public list, owner 2026-12-22): no numbers — the totals are for Admins and Super Admins only.
+ */
+export function CampListView({ items, showForms = true, showTotals = true }: { items: CampListItem[]; showForms?: boolean; showTotals?: boolean }) {
   const [subject, setSubject] = useState("ALL");
   const [answer, setAnswer] = useState<CampListAnswer>("ALL");
   const [search, setSearch] = useState("");
@@ -202,7 +209,7 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide">
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />December 2026
           </span>
-          <span className="text-xs font-semibold text-brand-100">{totals.confirmed} / {totals.invited} Confirmed</span>
+          {showTotals && <span className="text-xs font-semibold text-brand-100">{totals.confirmed} / {totals.invited} Confirmed</span>}
         </div>
         <h2 className="mt-3 text-xl font-bold leading-tight sm:text-3xl">
           <span className="sm:hidden">December Camp List</span>
@@ -213,12 +220,14 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
         </p>
       </header>
 
-      <section aria-label="Camp attendance summary" className="grid grid-cols-4 gap-2 sm:gap-3">
-        <Stat label="Invited" value={totals.invited} active={answer === "ALL"} tone={STATUS_NUMBER.ALL} onClick={() => setAnswer("ALL")} />
-        <Stat label="Confirmed" value={totals.confirmed} active={answer === "ATTENDING"} tone={STATUS_NUMBER.ATTENDING} onClick={() => setAnswer("ATTENDING")} />
-        <Stat label="Pending" value={totals.notYet} active={answer === "PENDING"} tone={STATUS_NUMBER.PENDING} onClick={() => setAnswer("PENDING")} />
-        <Stat label="Declined" value={totals.declined} active={answer === "DECLINED"} tone={STATUS_NUMBER.DECLINED} onClick={() => setAnswer("DECLINED")} />
-      </section>
+      {showTotals && (
+        <section aria-label="Camp attendance summary" className="grid grid-cols-4 gap-2 sm:gap-3">
+          <Stat label="Invited" value={totals.invited} active={answer === "ALL"} tone={STATUS_NUMBER.ALL} onClick={() => setAnswer("ALL")} />
+          <Stat label="Confirmed" value={totals.confirmed} active={answer === "ATTENDING"} tone={STATUS_NUMBER.ATTENDING} onClick={() => setAnswer("ATTENDING")} />
+          <Stat label="Pending" value={totals.notYet} active={answer === "PENDING"} tone={STATUS_NUMBER.PENDING} onClick={() => setAnswer("PENDING")} />
+          <Stat label="Declined" value={totals.declined} active={answer === "DECLINED"} tone={STATUS_NUMBER.DECLINED} onClick={() => setAnswer("DECLINED")} />
+        </section>
+      )}
 
       <section aria-label="Search and filter students" className="space-y-3">
         <div className="flex items-stretch gap-2">
@@ -264,9 +273,11 @@ export function CampListView({ items, showForms = true }: { items: CampListItem[
           </div>
         )}
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] text-slate-600">
-            Showing {rows.length} of {all.length} students{showForms && <> · {totals.forms} parental forms uploaded</>}
-          </p>
+          {showTotals ? (
+            <p className="text-[13px] text-slate-600">
+              Showing {rows.length} of {all.length} students{showForms && <> · {totals.forms} parental {totals.forms === 1 ? "form" : "forms"} uploaded</>}
+            </p>
+          ) : <span />}
           {filtered && <button type="button" onClick={reset} className="text-xs font-semibold text-brand hover:underline">Reset filters</button>}
         </div>
       </section>
