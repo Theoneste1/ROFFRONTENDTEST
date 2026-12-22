@@ -18,7 +18,9 @@ export type JourneyBlock =
   /** More photos of the stage, side by side (owner 2026-12-22). */
   | { gallery: JourneyPhoto[] }
   /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
-  | { figure: JourneyPhoto };
+  | { figure: JourneyPhoto }
+  /** The ROF useful links (owner 2026-12-23): the camp list, the registered schools, registration, the resources. */
+  | { links: true };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
@@ -362,6 +364,20 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       ] },
     ],
   },
+  {
+    slug: "useful-links", kicker: "More", title: "Useful Links and Information",
+    blocks: [
+      { p: "Everything you need about the December Camp and the Rwanda Olympiad Competitions, in one place." },
+      { h: "Useful links" },
+      { links: true },
+      { h: "Questions about the camp?" },
+      { list: [
+        "Contact Theoneste on WhatsApp: +250 780 850 611",
+        "Website: lms.rwandaolympiadfoundation.org",
+      ] },
+      { p: "Students already selected can open their invitation, confirm their attendance and upload the parental consent form by signing in to ROF LMS." },
+    ],
+  },
 ];
 
 /**
@@ -401,3 +417,19 @@ export function journeyHashOf(page: number): string {
 }
 
 export const JOURNEY_HREF = "/competitions/camp/journey-2026";
+
+/** The public site, for the links printed in the PDF. */
+export const JOURNEY_SITE = "https://lms.rwandaolympiadfoundation.org";
+
+/** Useful links in the book (owner 2026-12-23). */
+export const JOURNEY_LINKS: readonly { label: string; href: string }[] = [
+  { label: "The December 2026 Camp List", href: "/competitions/camp/december-2026" },
+  { label: "Rwanda Olympiad Competitions 2027: Registered Schools", href: "/competitions/check" },
+  { label: "Register your school for the Competitions 2027", href: "/competitions/register" },
+  { label: "Competition resources: Primary School", href: "/competitions/resources/primary" },
+  { label: "Competition resources: Juniors", href: "/competitions/resources/juniors" },
+  { label: "Competition resources: Seniors", href: "/competitions/resources/seniors" },
+];
+
+/** Lists show at most this many rows at a time, with Previous / Next (owner 2026-12-23). */
+export const LIST_PAGE_SIZE = 15;

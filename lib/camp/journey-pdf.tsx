@@ -5,10 +5,10 @@
  * a red margin, the ROF logo at the head of every page, blue-ink handwriting in Playpen Sans) with each chapter's photo
  * in ROF blue. Rendered on the server (app/competitions/camp/journey-2026-pdf/route.tsx), like the help guides.
  */
-import { Document, Font, Image, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PHOTO_ALT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
+  JOURNEY_LINKS, JOURNEY_SITE, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
 } from "./journey-2026";
 import type { PublicCampStudent } from "../api/public-camp-list";
 
@@ -217,6 +217,17 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
       </View>
     );
   }
+  if ("links" in b) {
+    return (
+      <View style={{ marginBottom: LINE }}>
+        {JOURNEY_LINKS.map((l) => (
+          <Text key={l.href} style={{ fontSize: BODY, lineHeight: lh(BODY) }}>
+            →  <Link src={`${JOURNEY_SITE}${l.href}`} style={{ color: C.ink }}>{l.label}</Link>
+          </Text>
+        ))}
+      </View>
+    );
+  }
   if ("roster" in b) {
     if (!students) return <Text style={text}>The list is on the website: lms.rwandaolympiadfoundation.org/competitions/camp/december-2026</Text>;
     const rows = journeyRoster(students, b.roster);
@@ -230,6 +241,9 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
             </Text>
           </View>
         ))}
+        <Text style={{ fontSize: BODY, lineHeight: lh(BODY), fontWeight: 600 }}>
+          <Link src={`${JOURNEY_SITE}/competitions/camp/december-2026`} style={{ color: C.ink }}>See the full December 2026 Camp List → {JOURNEY_SITE.replace("https://", "")}/competitions/camp/december-2026</Link>
+        </Text>
       </View>
     );
   }

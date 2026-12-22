@@ -8,9 +8,10 @@
  * status) and a WhatsApp contact card. Computers get the full table. Re-read every minute.
  */
 import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, FileCheck2, MessageCircle, Search, SlidersHorizontal, UserSearch, X, XCircle, CalendarDays } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileCheck2, MessageCircle, Search, SlidersHorizontal, UserSearch, X, XCircle } from "lucide-react";
 import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations";
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
+import { LIST_PAGE_SIZE } from "@/lib/camp/journey-2026";
 import { CAMP_CONTACT, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
 import { useCampList } from "@/lib/queries/camp-invitations";
 import { useSession } from "@/lib/auth/session";
@@ -193,6 +194,15 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
   const all = items;
   const subjects = useMemo(() => [...new Set(all.map((r) => r.subject))].sort(), [all]);
   const rows = useMemo(() => campListRows(all, { subject, answer, search }), [all, subject, answer, search]);
+  // Owner 2026-12-23: at most 15 students at a time, with Previous / Next; back to the first page when the filters change.
+  const [page, setPage] = useState(0);
+  const filterKey = `${subject}|${answer}|${search}`;
+  const [pageKey, setPageKey] = useState(filterKey);
+  if (pageKey !== filterKey) { setPageKey(filterKey); setPage(0); }
+  const pages = Math.max(1, Math.ceil(rows.length / LIST_PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const start = current * LIST_PAGE_SIZE;
+  const pageRows = rows.slice(start, start + LIST_PAGE_SIZE);
   const totals = campListTotals(subject === "ALL" ? all : all.filter((r) => r.subject === subject));
   const filtered = subject !== "ALL" || answer !== "ALL" || search.trim() !== "";
   const reset = () => { setSubject("ALL"); setAnswer("ALL"); setSearch(""); };
@@ -305,9 +315,9 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {rows.map((r, i) => (
+                  {pageRows.map((r, i) => (
                     <tr key={r.id} className="align-middle odd:bg-white even:bg-slate-50 hover:bg-brand-50">
-                      <td className="px-3 py-3 text-xs tabular-nums text-slate-400">{i + 1}</td>
+                      <td className="px-3 py-3 text-xs tabular-nums text-slate-400">{start + i + 1}</td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar r={r} />
@@ -342,7 +352,7 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {rows.map((r) => {
+                {pageRows.map((r) => {
                   const when = arrivalShort(r);
                   return (
                     <tr key={r.id} className="align-middle odd:bg-white even:bg-slate-50">
@@ -378,6 +388,19 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
               </tbody>
             </table>
           </section>
+          {pages > 1 && (
+            <nav className="flex items-center justify-between gap-2" aria-label="Pages">
+              <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-brand disabled:border-slate-200 disabled:text-slate-400">
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />Previous
+              </button>
+              <span className="text-[13px] text-slate-600">Page {current + 1} of {pages}</span>
+              <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-brand disabled:border-slate-200 disabled:text-slate-400">
+                Next<ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
         </>
       )}
       <CampContactCard />

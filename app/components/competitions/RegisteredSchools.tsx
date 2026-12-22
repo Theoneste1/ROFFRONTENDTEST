@@ -16,7 +16,8 @@ import type { JustRegistered } from "@/lib/competitions/just-registered";
 import { useSchoolLocations } from "@/lib/queries/school-directory";
 import { Alert, LoadingBlock } from "@/app/components/ui/feedback";
 
-const PAGE_SIZE = 20;
+/** Owner 2026-12-23: at most 15 schools at a time, with Previous / Next. */
+const PAGE_SIZE = 15;
 
 export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegistered; onClose: () => void }) {
   const c = receipt.counts;

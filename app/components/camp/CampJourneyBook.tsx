@@ -13,7 +13,7 @@ import { Newsreader, Playpen_Sans } from "next/font/google";
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  JOURNEY_PHOTO_ALT, journeyHashOf, journeyPageFromHash, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
+  JOURNEY_PHOTO_ALT, JOURNEY_LINKS, LIST_PAGE_SIZE, journeyHashOf, journeyPageFromHash, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
 } from "@/lib/camp/journey-2026";
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
 import { usePublicCampList } from "@/lib/queries/public-camp-list";
@@ -290,6 +290,15 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
+  if ("links" in b) {
+    return (
+      <ul>
+        {JOURNEY_LINKS.map((l) => (
+          <li key={l.href} className="flex gap-2"><span aria-hidden="true">→</span><Link href={l.href} className="underline underline-offset-4 hover:opacity-80">{l.label}</Link></li>
+        ))}
+      </ul>
+    );
+  }
   if ("figure" in b) return <PhotoCard photo={b.figure} />;
   if ("gallery" in b) {
     return (
@@ -301,30 +310,44 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   return null;
 }
 
-/** One camp's selected students, live from the public camp list: "1. Name — School · S4", one per line. */
+/** One camp's selected students, live from the public camp list, 15 at a time with Previous / Next (owner 2026-12-23). */
 function Roster({ subject }: { subject: JourneySubject }) {
   const list = usePublicCampList(2026);
+  const [page, setPage] = useState(0);
   if (list.isPending) return <p className="opacity-70">Loading the students…</p>;
   if (list.isError) return <p>The list could not be loaded just now. You can also see it on the <Link href="/competitions/camp/december-2026" className="underline">December 2026 Camp List</Link>.</p>;
   const rows = journeyRoster(list.data.students, subject);
   if (rows.length === 0) return <p className="opacity-70">The list will appear here once the students are announced.</p>;
+  const pages = Math.ceil(rows.length / LIST_PAGE_SIZE);
+  const current = Math.min(page, pages - 1);
+  const start = current * LIST_PAGE_SIZE;
   return (
-    <ol data-testid={`journey-roster-${subject.toLowerCase()}`}>
-      {rows.map((r, i) => (
-        <li key={r.name} className="flex gap-2">
-          <span className="w-8 shrink-0 text-right">{i + 1}.</span>
-          {/* Phones: the school on the next line; computers: on the same line. */}
-          <span className="min-w-0">
-            <span className="font-semibold">{r.name}</span>
-            {(r.school || r.level) && (
-              <span className="block text-[0.9em] opacity-80 sm:inline">
-                <span className="hidden sm:inline"> — </span>{[r.school, r.level].filter(Boolean).join(" · ")}
-              </span>
-            )}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div>
+      <ol data-testid={`journey-roster-${subject.toLowerCase()}`}>
+        {rows.slice(start, start + LIST_PAGE_SIZE).map((r, i) => (
+          <li key={r.name} className="flex gap-2">
+            <span className="w-8 shrink-0 text-right">{start + i + 1}.</span>
+            {/* Phones: the school on the next line; computers: on the same line. */}
+            <span className="min-w-0">
+              <span className="font-semibold">{r.name}</span>
+              {(r.school || r.level) && (
+                <span className="block text-[0.9em] opacity-80 sm:inline">
+                  <span className="hidden sm:inline"> — </span>{[r.school, r.level].filter(Boolean).join(" · ")}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {pages > 1 && (
+        <p className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => setPage(current - 1)} disabled={current === 0} className="underline underline-offset-4 disabled:no-underline disabled:opacity-30">‹ Previous</button>
+          <span className="text-[0.9em] opacity-75">Students {start + 1}–{Math.min(start + LIST_PAGE_SIZE, rows.length)} of {rows.length}</span>
+          <button type="button" onClick={() => setPage(current + 1)} disabled={current >= pages - 1} className="underline underline-offset-4 disabled:no-underline disabled:opacity-30">Next ›</button>
+        </p>
+      )}
+      <p><Link href="/competitions/camp/december-2026" className="font-semibold underline underline-offset-4">See the full December 2026 Camp List →</Link></p>
+    </div>
   );
 }
 

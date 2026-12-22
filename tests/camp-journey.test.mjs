@@ -43,3 +43,13 @@ test("photos go in the middle of a page, never first or last, never right after 
     assert.ok(!("gallery" in last || "figure" in last), `${p.slug} ends with a photo`);
   }
 });
+
+test("lists show at most 15 rows with Previous / Next; the book ends with useful links (owner 2026-12-23)", async () => {
+  const { LIST_PAGE_SIZE, JOURNEY_LINKS, JOURNEY_PAGES } = await import("../lib/camp/journey-2026.ts");
+  assert.equal(LIST_PAGE_SIZE, 15);
+  assert.deepEqual(JOURNEY_LINKS.map((l) => l.href), ["/competitions/camp/december-2026", "/competitions/check", "/competitions/register", "/competitions/resources/primary", "/competitions/resources/juniors", "/competitions/resources/seniors"]);
+  assert.equal(JOURNEY_PAGES.at(-1).slug, "useful-links");
+  const list = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.ok(list.includes("rows.slice(start, start + LIST_PAGE_SIZE)") && list.includes("Previous") && list.includes("Next"));
+  assert.ok(readFileSync(new URL("../app/components/competitions/RegisteredSchools.tsx", import.meta.url), "utf8").includes("const PAGE_SIZE = 15;"));
+});
