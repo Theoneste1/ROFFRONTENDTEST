@@ -231,11 +231,11 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
 
       <section aria-label="Search and filter students" className="space-y-3">
         <div className="flex items-stretch gap-2">
-        <label className="relative flex min-w-0 flex-1 items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
+        <label className="relative flex min-w-0 flex-1 items-center rounded-xl sm:max-w-sm sm:flex-initial sm:basis-80 border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
           <span className="sr-only">Search by name or school</span>
           <Search className="ml-3 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or school..."
-            className="w-full border-0 bg-transparent px-2 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden" />
+            className="w-full border-0 bg-transparent px-2 py-2 text-sm text-slate-900 placeholder:text-slate-500 sm:py-1.5 focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden" />
           {search && (
             <button type="button" aria-label="Clear search" onClick={() => setSearch("")} className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
               <X className="h-4 w-4" aria-hidden="true" />
