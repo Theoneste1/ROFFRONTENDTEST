@@ -164,11 +164,11 @@ html:focus-within { scroll-behavior: smooth; }
 }
 
 /* The journey book's notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey
-   ruled lines every 26px (the text sits on them: every element is whole 26px lines), a red margin, blue ink. */
+   ruled lines every 28px (the text sits on them: every element is whole 28px lines), a red margin, blue ink. */
 .journey-paper {
   color: #1c3f94;
   background-color: #f8f7f3;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 21px, rgb(71 85 105 / 0.3) 21px, rgb(71 85 105 / 0.3) 22px, transparent 22px, transparent 26px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 22.5px, rgb(71 85 105 / 0.3) 22.5px, rgb(71 85 105 / 0.3) 23.5px, transparent 23.5px, transparent 28px);
 }
 .journey-margin { position: absolute; top: 0; bottom: 0; left: 40px; width: 2px; background: rgb(220 38 38 / 0.6); pointer-events: none; }
 @media (min-width: 640px) { .journey-margin { left: 108px; } }

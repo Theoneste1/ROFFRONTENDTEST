@@ -15,18 +15,18 @@ import type { PublicCampStudent } from "../api/public-camp-list";
 /** A4 in points. Every line of text sits on a ruled line: lines every LINE points, text boxes LINE points tall. */
 const W = 595.28;
 const H = 841.89;
-const LINE = 20;
+const LINE = 21;
 const TOP = LINE * 3;            // where the writing starts (after the letterhead line)
 const BOTTOM = LINE * 3;
 const MARGIN_X = 62;             // the red margin
 const LEFT = MARGIN_X + 16;
 const RIGHT = 40;
 /** The ruled line sits just under the text's baseline: LINE_OFFSET points below the top of each line box. */
-const LINE_OFFSET = 15.5;
+const LINE_OFFSET = 16.2;
 
 const C = { ink: "#1c3f94", paper: "#f8f7f3", rule: "#b6bdc8", margin: "#e2898b", brand: "#114b9f", brand950: "#0b2545", amber: "#fcd34d", highlight: "#fde68a" };
 
-const BODY = 10.5;
+const BODY = 11;
 const lh = (size: number, lines = 1) => (LINE * lines) / size;
 
 let fontsReady = false;
@@ -264,7 +264,7 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
-      <Text style={{ fontSize: 15, fontWeight: 600, lineHeight: lh(15), marginBottom: LINE }}>{page.title}</Text>
+      <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16), marginBottom: LINE }}>{page.title}</Text>
       {page.blocks.map((b, i) => (
         <View key={i}>
           {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
