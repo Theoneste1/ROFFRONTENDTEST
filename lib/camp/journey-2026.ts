@@ -1,0 +1,403 @@
+/**
+ * "The Journey to the ROF December Camp 2026" (owner 2026-12-22): the owner's text, read as a book, one page at a time.
+ * Pages are plain data so the reader stays simple and the wording stays exactly as written.
+ */
+
+export type JourneyBlock =
+  | { p: string }
+  | { strong: string }
+  | { h: string }
+  | { list: string[] }
+  | { stat: string }
+  | { callout: string }
+  | { quote: string }
+  | { glance: true }
+  | { flow: true }
+  /** The selected students of one camp, read live from the public camp list (owner 2026-12-22). */
+  | { roster: JourneySubject }
+  /** More photos of the stage, side by side (owner 2026-12-22). */
+  | { gallery: JourneyPhoto[] }
+  /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
+  | { figure: JourneyPhoto };
+
+export type JourneySubject = "Computing" | "Mathematics" | "Physics";
+
+/** One line of a camp's student list. */
+export interface JourneyStudent { name: string; school: string | null; level: string | null }
+
+/**
+ * The students of one camp from the public camp list: every selected student once (a student invited twice to the same
+ * camp is listed once), by name. The list says nothing about answers, forms or arrival.
+ */
+export function journeyRoster(students: readonly { studentName: string; subject: string; schoolName: string | null; gradeLevel: string | null }[], subject: JourneySubject): JourneyStudent[] {
+  const seen = new Set<string>();
+  const out: JourneyStudent[] = [];
+  for (const s of students) {
+    if (s.subject !== subject) continue;
+    const key = s.studentName.trim().toLowerCase().replace(/\s+/g, " ");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name: s.studentName.trim(), school: s.schoolName, level: s.gradeLevel });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+}
+
+export interface JourneyPage {
+  /** The address of the page (#slug). */
+  slug: string;
+  /** Small line above the title ("Chapter 3 · Stage 1"). */
+  kicker: string;
+  title: string;
+  /** A photo at the top of the page, in ROF blue (owner 2026-12-22): a file in public/home; none when the page has its photos in the text. */
+  photo?: JourneyPhoto;
+  blocks: JourneyBlock[];
+}
+
+export type JourneyPhoto =
+  | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop"
+  | "round3-classroom" | "round3-hall" | "round3-dining-hall"
+  | "summer-camp-group" | "summer-camp-group-2" | "summer-camp-computing" | "summer-camp-maths"
+  | "december-camp-cover" | "december-camp-flag"
+  | "round1-hall" | "round1-classroom" | "round1-long-hall" | "round2-classroom";
+
+/** The caption written on each photo, in a band of ROF blue (owner 2026-12-22); also its alt text. */
+export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
+  "exam-hall": "Competition day: students writing in an exam hall",
+  "pamo-flags": "Representing Rwanda at an international Olympiad",
+  "pamo-stage": "Teams from many countries at an international Olympiad",
+  "pamo-team": "A Rwandan Olympiad team with their medals",
+  "roc-classroom": "Students writing a competition round",
+  "roc-exam-hall": "Concentration during a competition round",
+  "students-solving": "Solving problems together at a training camp",
+  "teacher-explaining": "A coach explaining a problem at a training camp",
+  "teachers-workshop": "Coaches and teachers working together",
+  "round3-classroom": "Round 3: students at one of the schools",
+  "round3-hall": "Round 3: students in a lecture hall, ready to start",
+  "round3-dining-hall": "Round 3: writing the competition in a large hall",
+  "summer-camp-group": "Summer Camp: students in their camp T-shirts",
+  "summer-camp-group-2": "Summer Camp: one big Olympiad family",
+  "summer-camp-computing": "Summer Camp: a Computing session",
+  "summer-camp-maths": "Summer Camp: a Mathematics session",
+  "december-camp-cover": "ROF students holding the flag of Rwanda",
+  "december-camp-flag": "Proudly Rwandan: ROF students with the flag",
+  "round1-hall": "Round 1: students writing at one of the schools",
+  "round1-classroom": "Round 1: concentrating on the paper",
+  "round1-long-hall": "Round 1: another school, another exam hall",
+  "round2-classroom": "Round 2: students writing with their invigilator",
+};
+
+export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";
+export const JOURNEY_SUBTITLE = "From 56,000+ Students to Rwanda's Next Generation of International Olympiad Representatives";
+export const JOURNEY_TAGLINE = "Understanding the selection journey, celebrating student achievement, and preparing the next generation of Olympiad talent.";
+export const JOURNEY_MOTTO = "Identifying Talent. Nurturing Excellence. Representing Rwanda.";
+
+/** Round 1 → National Olympiad Teams (chapter 2). */
+export const JOURNEY_STAGES: readonly { stage: string; students: string }[] = [
+  { stage: "Round 1", students: "56,000+" },
+  { stage: "Round 2", students: "13,000+" },
+  { stage: "Round 3", students: "600" },
+  { stage: "Summer Camp", students: "150" },
+  { stage: "Invitation Selection Test (IST)", students: "200" },
+  { stage: "December Camp", students: "Students selected from the IST" },
+  { stage: "Team Selection Tests (TSTs)", students: "Selected December Camp students" },
+  { stage: "National Olympiad Teams", students: "Final team selections" },
+];
+
+/** Summer Camp → National Olympiad Teams (chapter 6). */
+export const JOURNEY_PROGRESSION: readonly { stage: string; focus: string; detail: string }[] = [
+  { stage: "Summer Camp", focus: "All three disciplines", detail: "Mathematics + Physics + Computing. All 150 students receive training across the three disciplines." },
+  { stage: "Invitation Selection Test (IST)", focus: "Mathematics + one additional discipline", detail: "Mathematics + Physics, or Mathematics + Computing. Approximately 200 students are considered for the assessment process, including Summer Camp participants and additional recommended students." },
+  { stage: "December Camp", focus: "One specialized discipline", detail: "Mathematics, or Physics, or Computing. Each selected student focuses on one discipline and receives dedicated training." },
+  { stage: "Team Selection Tests (TSTs)", focus: "Discipline-specific assessments", detail: "Students sit for the relevant Team Selection Test in their chosen Olympiad discipline." },
+  { stage: "National Olympiad Teams", focus: "Selection to represent Rwanda", detail: "ROF selects students who will represent Rwanda in the respective international Olympiad competitions." },
+];
+
+export const JOURNEY_PAGES: readonly JourneyPage[] = [
+  {
+    slug: "introduction", kicker: "Chapter 1", title: "Introduction", photo: "pamo-flags",
+    blocks: [
+      { strong: "Every great achievement begins with a journey." },
+      { p: "For the students selected to participate in the Rwanda Olympiad Foundation (ROF) December Camp 2026, that journey began alongside more than 56,000 students from across Rwanda." },
+      { p: "The December Camp is not an ordinary academic gathering, nor is participation based simply on registration or interest. It is the result of a structured and competitive process through which ROF identifies, develops, trains, and selects talented students in Mathematics, Physics, and Computing." },
+      { p: "From national Olympiad competitions to intensive training camps and additional selection assessments, students progressively demonstrate their abilities, dedication, problem-solving skills, and potential." },
+      { p: "Thousands of students begin this journey, but only a select group progresses through the different stages." },
+      { p: "As ROF announces the students selected for the December Camp, it is important for everyone to understand the journey behind their achievement: where they started, what they went through, where they are now, and what opportunities lie ahead." },
+      { p: "This document explains the complete selection pathway, the academic progression at each stage, and what it means to earn a place at the ROF December Camp." },
+    ],
+  },
+  {
+    slug: "at-a-glance", kicker: "Chapter 2", title: "The ROF Olympiad Selection Journey at a Glance", photo: "exam-hall",
+    blocks: [
+      { p: "The ROF Olympiad programme follows a progressive selection pathway designed to identify promising students, strengthen their academic abilities, and prepare outstanding candidates for international Olympiad competitions." },
+      { p: "The journey involves several stages:" },
+      { glance: true },
+      { p: "These figures illustrate the scale of the programme and the competitive nature of the selection process. Each stage serves a specific purpose, from identifying talent at the national level to preparing students for the opportunity to represent Rwanda internationally." },
+      { callout: "An important distinction: the 200 students considered for the Invitation Selection Test included the 150 Summer Camp participants and a few additional students recommended for consideration. They were not 200 additional students on top of the Summer Camp participants." },
+    ],
+  },
+  {
+    slug: "round-1", kicker: "Chapter 3 · Stage 1", title: "Round 1 – Where the Journey Begins",
+    blocks: [
+      { stat: "56,000+ students participated" },
+      { p: "The journey towards the ROF December Camp begins with Round 1 of the Olympiad competitions." },
+      { p: "This stage brings together students from different schools and backgrounds across Rwanda, giving them an opportunity to participate in academic competitions and demonstrate their abilities." },
+      { figure: "round1-hall" },
+      { p: "With more than 56,000 students participating, Round 1 represents the broad foundation of ROF's national talent identification programme. For many students, this is their first experience with the Olympiad competition pathway." },
+      { p: "It is where curiosity, mathematical reasoning, scientific thinking, and computational problem-solving begin to translate into competitive performance. At this stage, thousands of young learners get an opportunity to discover their potential and take their first steps towards more advanced academic challenges." },
+      { gallery: ["round1-classroom", "round1-long-hall"] },
+      { p: "For some, it is the beginning of a journey that may eventually lead to representing Rwanda on the international stage." },
+      { strong: "The journey starts here, but only a portion of participants will progress to the next stage." },
+    ],
+  },
+  {
+    slug: "round-2", kicker: "Chapter 3 · Stage 2", title: "Round 2 – The First Major Progression", photo: "round2-classroom",
+    blocks: [
+      { stat: "13,000+ students participated" },
+      { p: "Following Round 1, more than 13,000 students participated in Round 2." },
+      { p: "This stage brings together students who have progressed through the initial competition and provides another opportunity to demonstrate their academic abilities." },
+      { p: "The competition pathway becomes increasingly selective as students continue to demonstrate their potential." },
+      { p: "For those who progress, reaching Round 2 represents an important achievement. They have already moved beyond the initial stage and are competing among a smaller group of students." },
+      { strong: "It is another step towards more advanced Olympiad challenges." },
+    ],
+  },
+  {
+    slug: "round-3", kicker: "Chapter 3 · Stage 3", title: "Round 3 – Advancing Towards Excellence",
+    blocks: [
+      { stat: "600 students participated" },
+      { p: "Round 3 brings together approximately 600 students who have progressed through the earlier competition stages." },
+      { figure: "round3-hall" },
+      { p: "At this point, students are part of a considerably smaller and more competitive group." },
+      { p: "This stage provides another opportunity to evaluate their academic abilities and identify students who demonstrate strong potential for intensive Olympiad training." },
+      { gallery: ["round3-classroom", "round3-dining-hall"] },
+      { p: "Reaching Round 3 is itself a significant achievement. These students have progressed from a national competition involving more than 56,000 participants." },
+      { strong: "For many, this is where their journey towards advanced Olympiad training becomes more tangible." },
+    ],
+  },
+  {
+    slug: "summer-camp", kicker: "Chapter 3 · Stage 4", title: "Summer Camp – Developing Broad Olympiad Skills", photo: "summer-camp-group",
+    blocks: [
+      { stat: "150 students attended" },
+      { p: "Following the competition rounds, 150 selected students attended the ROF Summer Camp." },
+      { p: "Unlike a specialized training programme, the Summer Camp provides students with exposure to all three Olympiad disciplines:" },
+      { list: ["Mathematics", "Physics", "Computing"] },
+      { gallery: ["summer-camp-computing", "summer-camp-maths"] },
+      { p: "All participating students receive training in these three areas. This approach gives students an opportunity to explore different fields, develop a broader understanding of scientific and mathematical thinking, and strengthen their problem-solving abilities." },
+      { h: "Why study all three disciplines?" },
+      { p: "The Summer Camp is an important stage of academic development. By studying Mathematics, Physics, and Computing, students are exposed to different approaches to solving complex problems." },
+      { p: "Mathematics develops logical reasoning, abstraction, and proof-based thinking. Physics introduces students to scientific principles, analytical reasoning, and the application of mathematical concepts to real-world phenomena. Computing develops algorithmic thinking, programming abilities, and computational problem-solving." },
+      { p: "Exposure to all three disciplines helps students develop a strong academic foundation before progressing towards more focused Olympiad preparation." },
+      { p: "The Summer Camp is therefore not only about identifying talented students. It is also about developing their abilities and preparing them for the next stage." },
+      { callout: "Attending the Summer Camp does not automatically guarantee selection for the December Camp. Students must go through an additional selection process." },
+    ],
+  },
+  {
+    slug: "ist", kicker: "Chapter 4", title: "Invitation Selection Test (IST) – The Next Selection Stage", photo: "exam-hall",
+    blocks: [
+      { stat: "200 students considered for the selection process" },
+      { p: "Following the Summer Camp, ROF conducts an additional selection process known as the Invitation Selection Test (IST). This stage brings together approximately 200 students, consisting of:" },
+      { list: ["Students who participated in the ROF Summer Camp.", "A few additional students recommended for consideration based on their demonstrated potential."] },
+      { p: "The IST introduces a more focused academic assessment structure. Unlike the Summer Camp, where all students study Mathematics, Physics, and Computing, students undertaking the IST are assessed in Mathematics + Physics or Mathematics + Computing." },
+      { p: "Every student undertakes Mathematics alongside either Physics or Computing. This structure allows ROF to evaluate students' abilities in Mathematics and their respective second discipline." },
+      { h: "Why is the IST important?" },
+      { p: "The IST provides another opportunity to evaluate students before they progress to the December Camp. It helps ROF identify students who demonstrate strong potential in their respective Olympiad disciplines and who are ready for more specialized training." },
+      { p: "It also marks a transition from broad academic exposure to a more focused Olympiad preparation pathway." },
+      { p: "Students who attended the Summer Camp are not automatically guaranteed a place at December Camp. They must demonstrate their abilities through this additional assessment. Following the IST, the strongest candidates are selected to participate in the ROF December Camp." },
+      { callout: "The December Camp invitation is therefore earned through another competitive stage, not simply through previous participation." },
+    ],
+  },
+  {
+    slug: "december-camp", kicker: "Chapter 5", title: "December Camp 2026 – From Broad Exposure to Specialization", photo: "students-solving",
+    blocks: [
+      { p: "The December Camp represents an important milestone in the ROF Olympiad development pathway. The students selected for this camp have progressed through several stages of competition, training, and assessment." },
+      { p: "Their journey began in a national competition involving more than 56,000 participants. They continued through progressively more competitive stages, attended training opportunities, and demonstrated their abilities through additional selection assessments." },
+      { p: "At this stage, the academic structure becomes more specialized. Unlike the Summer Camp, where all students study Mathematics, Physics, and Computing, each December Camp student will focus on only ONE Olympiad discipline." },
+      { h: "Mathematics" },
+      { p: "Students specializing in Mathematics will receive dedicated training in advanced mathematical concepts, mathematical reasoning, proof techniques, and challenging Olympiad problem-solving." },
+      { h: "Physics" },
+      { p: "Students specializing in Physics will strengthen their theoretical understanding, analytical thinking, and ability to apply physical principles to complex scientific problems." },
+      { h: "Computing" },
+      { p: "Students specializing in Computing will develop algorithmic thinking, programming skills, computational reasoning, and the ability to solve challenging computational problems." },
+    ],
+  },
+  {
+    slug: "specialization", kicker: "Chapter 5 · continued", title: "Why Specialize, and What Reaching December Camp Means", photo: "teacher-explaining",
+    blocks: [
+      { h: "Why does specialization begin at December Camp?" },
+      { p: "The transition to one discipline allows students to focus their efforts and develop deeper knowledge in their chosen Olympiad field." },
+      { p: "International Olympiad competitions require a high level of subject-specific preparation. Students need time to master advanced concepts, develop effective problem-solving strategies, and become familiar with the nature and expectations of their respective competitions." },
+      { p: "The December Camp therefore provides an opportunity for more intensive and targeted academic preparation." },
+      { h: "What does reaching December Camp mean?" },
+      { p: "Being selected for the December Camp is a significant achievement. It means that a student has:" },
+      { list: [
+        "Participated in a competitive national Olympiad programme.",
+        "Progressed through several competition and selection stages.",
+        "Demonstrated strong academic ability and Olympiad potential.",
+        "Participated in or qualified through the relevant training and assessment pathway.",
+        "Earned an opportunity to receive advanced, specialized training.",
+        "Reached another important stage towards potential national team selection.",
+      ] },
+      { callout: "December Camp selection is not the same as national team selection. The students still have another important stage ahead: the Team Selection Tests." },
+    ],
+  },
+  ...(["Computing", "Mathematics", "Physics"] as const).map((subject): JourneyPage => ({
+    slug: `students-${subject.toLowerCase()}`, kicker: "Chapter 5 · The students", title: `The December Camp 2026 Students: ${subject}`,
+    photo: subject === "Computing" ? "students-solving" : subject === "Mathematics" ? "roc-classroom" : "teacher-explaining",
+    blocks: [
+      { p: `These are the students selected for the ${subject} camp of the ROF December Camp 2026. Each of them has come a long way to earn this place — congratulations!` },
+      { roster: subject },
+    ],
+  })),
+  {
+    slug: "progression", kicker: "Chapter 6", title: "Understanding the Academic Progression", photo: "pamo-stage",
+    blocks: [
+      { p: "One of the most important aspects of the ROF selection pathway is the progressive approach to academic training and specialization. As students advance through the programme, their learning moves from exposure to all three Olympiad disciplines towards focused preparation in one specific discipline." },
+      { flow: true },
+      { p: "This progression demonstrates how ROF moves students from broad academic exposure to focused specialization and ultimately towards international competition." },
+    ],
+  },
+  {
+    slug: "after-december-camp", kicker: "Chapter 7", title: "What Comes After December Camp?", photo: "pamo-team",
+    blocks: [
+      { p: "Reaching December Camp is a major achievement, but it is not the final destination. The journey continues towards the selection of Rwanda's national Olympiad teams." },
+      { h: "Team Selection Tests (TSTs)" },
+      { p: "Following the December Camp, ROF will conduct the Team Selection Tests. Students will sit for discipline-specific tests according to their respective Olympiad fields:" },
+      { list: ["Mathematics Team Selection Test.", "Physics Team Selection Test.", "Computing Team Selection Test."] },
+      { p: "The TSTs are designed to assess students' subject knowledge, problem-solving abilities, technical skills, and readiness for international Olympiad competitions. Students will compete within their respective disciplines for an opportunity to progress to the national teams." },
+      { callout: "Being selected for December Camp does not automatically guarantee a place on a national team. Students must continue demonstrating their abilities through these further assessments." },
+      { h: "Selecting Rwanda's National Olympiad Teams" },
+      { p: "Following the Team Selection Tests, the Rwanda Olympiad Foundation will select students who will represent Rwanda in the respective international Olympiad competitions, forming Rwanda's national teams in Mathematics, Physics, and Computing." },
+      { p: "This is one of the most significant milestones in the entire journey. Representing Rwanda at an international Olympiad is an honour and a responsibility. These students will compete with talented young people from other countries, demonstrate their knowledge and abilities, and represent their schools and country on the international academic stage." },
+      { p: "Their participation will also contribute to Rwanda's continued development and visibility in international academic competitions. The journey from Round 1 to international representation therefore reflects a long-term commitment to identifying and nurturing academic talent." },
+    ],
+  },
+  {
+    slug: "why-it-matters", kicker: "Chapter 8", title: "Why This Selection Process Matters", photo: "pamo-stage",
+    blocks: [
+      { p: "The ROF selection pathway is designed to ensure that opportunities to represent Rwanda internationally are earned through demonstrated ability, commitment, and performance." },
+      { p: "It is not simply about selecting students who perform well in a single competition. It is about identifying promising students, giving them opportunities to develop, evaluating their progress, and preparing those who demonstrate the potential to compete at the highest levels." },
+      { p: "The process reflects ROF's commitment to several important objectives:" },
+      { h: "Identifying talent across Rwanda" },
+      { p: "Providing students from different schools and backgrounds with opportunities to participate in national Olympiad competitions." },
+      { h: "Promoting academic excellence" },
+      { p: "Encouraging high standards in Mathematics, Physics, and Computing." },
+      { h: "Developing problem-solving abilities" },
+      { p: "Equipping students with analytical thinking, creativity, logical reasoning, and advanced problem-solving skills." },
+      { h: "Providing structured training opportunities" },
+      { p: "Supporting students through progressive training and assessment stages." },
+      { h: "Building strong national teams" },
+      { p: "Identifying and preparing students who can represent Rwanda in international Olympiad competitions." },
+      { h: "Investing in Rwanda's future" },
+      { p: "Developing young people who may become future scientists, mathematicians, engineers, computer scientists, researchers, and innovators." },
+    ],
+  },
+  {
+    slug: "what-it-means", kicker: "Chapter 9", title: "What This Achievement Means to Students, Parents, and Schools", photo: "teachers-workshop",
+    blocks: [
+      { p: "The selection of students for December Camp is an achievement that deserves recognition beyond the individual students." },
+      { h: "For students" },
+      { p: "It is a moment to appreciate how far they have come. They started alongside thousands of students across Rwanda and progressed through several stages to earn their place at this camp. It is also an opportunity to challenge themselves further, deepen their knowledge, and prepare for future opportunities." },
+      { h: "For parents and guardians" },
+      { p: "It is a moment of pride and an opportunity to continue supporting their children's academic development. The journey requires commitment, practice, determination, and encouragement." },
+      { h: "For schools and teachers" },
+      { p: "It demonstrates the importance of nurturing academic talent and encouraging students to participate in challenging academic programmes. The achievements of these students also reflect the value of creating learning environments that support curiosity, critical thinking, and academic excellence." },
+      { h: "For partners and stakeholders" },
+      { p: "The selection pathway demonstrates the importance of sustained investment in young talent. Supporting Olympiad programmes means contributing to the development of a generation of young people equipped with the knowledge and skills needed to contribute to Rwanda's future." },
+    ],
+  },
+  {
+    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp", photo: "summer-camp-group-2",
+    blocks: [
+      { strong: "To all the students selected for the ROF December Camp 2026:" },
+      { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
+      { p: "You progressed through different competition stages, training opportunities, and additional selection assessments to earn your place at this camp. You have every reason to be proud of this achievement." },
+      { p: "However, remember that this is not the end of the journey. The December Camp is another opportunity to learn, challenge yourself, improve, and prepare for the next stage." },
+      { p: "You are now entering a more specialized phase of your Olympiad journey. Make the most of every training session. Learn from your coaches and fellow students. Be curious, ask questions, work hard, and support one another." },
+      { p: "The road ahead will require commitment, discipline, and determination. After December Camp, you will have another opportunity to demonstrate your abilities through the Team Selection Tests. For some of you, this journey may eventually lead to the opportunity to represent Rwanda at an international Olympiad." },
+      { quote: "Remember where you started. Appreciate where you are. Prepare for where you are going." },
+      { strong: "Congratulations, and welcome to the ROF December Camp 2026!" },
+    ],
+  },
+  {
+    slug: "bigger-picture", kicker: "Chapter 11", title: "The Bigger Picture: Building Rwanda's Next Generation of Olympiad Talent", photo: "pamo-flags",
+    blocks: [
+      { p: "The ROF Olympiad programme is about more than selecting students for international competitions. It is about creating opportunities for young people across Rwanda to discover their abilities, develop their intellectual potential, and pursue academic excellence." },
+      { p: "Through Mathematics, Physics, and Computing, students develop valuable skills such as:" },
+      { list: [
+        "Critical and analytical thinking.",
+        "Logical reasoning.",
+        "Creativity and innovation.",
+        "Independent problem-solving.",
+        "Persistence when facing difficult challenges.",
+        "Confidence in tackling complex academic problems.",
+        "Collaboration and intellectual curiosity.",
+      ] },
+      { p: "These skills extend beyond Olympiad competitions and contribute to the development of future scientists, mathematicians, engineers, computer scientists, researchers, and innovators." },
+      { p: "By creating a structured pathway from national participation to international competition, ROF continues to invest in Rwanda's future generation of scientific and technological talent. The ambition is not only to prepare students for competitions but also to inspire them to pursue excellence and make meaningful contributions to society." },
+    ],
+  },
+  {
+    slug: "conclusion", kicker: "Chapter 12", title: "Conclusion", photo: "december-camp-flag",
+    blocks: [
+      { p: "The journey to the ROF December Camp is a demonstration of what can be achieved through structured competition, talent identification, training, and continuous assessment." },
+      { p: "From more than 56,000 students in Round 1 to the students selected for the December Camp, each stage has played an important role in identifying and developing promising young talents." },
+      { p: "Students have progressed from national competition to broad academic training, from broad exposure to more focused assessment, and finally to specialized Olympiad preparation. The journey will continue through the Team Selection Tests and ultimately the selection of students who will represent Rwanda at international Olympiad competitions." },
+      { strong: "Every stage matters. Every opportunity to learn matters. Every achievement represents progress." },
+      { p: "As the selected students prepare for December Camp, the Rwanda Olympiad Foundation celebrates not only those who have reached this stage but also the thousands of students who have participated in the programme." },
+      { p: "The ambition is clear: to identify, nurture, and develop exceptional young talent and provide them with opportunities to excel on the international stage." },
+      { quote: "From national participation to international representation, the journey continues." },
+    ],
+  },
+  {
+    slug: "about-rof", kicker: "About", title: "About the Rwanda Olympiad Foundation", photo: "teachers-workshop",
+    blocks: [
+      { p: "The Rwanda Olympiad Foundation is committed to identifying, nurturing, and developing talented students in Mathematics, Physics, and Computing." },
+      { p: "Through Olympiad competitions, training programmes, and structured selection processes, ROF provides students with opportunities to develop their academic abilities and progress towards representing Rwanda in international Olympiad competitions." },
+      { quote: "Identifying Talent. Nurturing Excellence. Representing Rwanda." },
+      { h: "Publication information" },
+      { list: [
+        "Title: The Journey to the ROF December Camp 2026",
+        "Organization: Rwanda Olympiad Foundation",
+        "Academic disciplines: Mathematics, Physics, and Computing",
+        "Purpose: To explain the student selection pathway, celebrate the achievements of students selected for December Camp, and provide context for the journey towards international Olympiad representation.",
+      ] },
+    ],
+  },
+];
+
+/**
+ * Where a page's photo goes (owner 2026-12-22: "in the middle, not at the top or the end"): the block index it is
+ * shown before — about halfway, never first or last, never right after a heading or a figure, never next to another photo.
+ */
+export function journeyPhotoSlot(blocks: readonly JourneyBlock[]): number {
+  const n = blocks.length;
+  if (n < 2) return n;
+  const isPhoto = (b: JourneyBlock | undefined) => !!b && ("gallery" in b || "figure" in b);
+  const ok = (k: number) => {
+    const prev = blocks[k - 1];
+    return !!prev && !("h" in prev) && !("stat" in prev) && !isPhoto(prev) && !isPhoto(blocks[k]);
+  };
+  const mid = Math.max(1, Math.floor(n / 2));
+  for (let k = mid; k < n; k++) if (ok(k)) return k;
+  for (let k = mid - 1; k >= 1; k--) if (ok(k)) return k;
+  return mid;
+}
+
+/** Page 0 is the cover, page 1 the contents, then the chapters. */
+export const JOURNEY_PAGE_COUNT = JOURNEY_PAGES.length + 2;
+
+/** "#round-1" → its page number (cover 0, contents 1); unknown → 0. */
+export function journeyPageFromHash(hash: string): number {
+  const slug = hash.replace(/^#/, "");
+  if (slug === "contents") return 1;
+  const i = JOURNEY_PAGES.findIndex((p) => p.slug === slug);
+  return i < 0 ? 0 : i + 2;
+}
+
+/** The page's address: "" for the cover, "#contents", "#round-1"… */
+export function journeyHashOf(page: number): string {
+  if (page <= 0) return "";
+  if (page === 1) return "#contents";
+  return `#${JOURNEY_PAGES[page - 2]?.slug ?? ""}`;
+}
+
+export const JOURNEY_HREF = "/competitions/camp/journey-2026";

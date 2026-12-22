@@ -153,3 +153,28 @@ html:focus-within { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .wizard-step:not([hidden]) { animation: none; }
 }
+
+/* ─── The December Camp 2026 journey book (app/components/camp/CampJourneyBook.tsx): the page turn ─── */
+@keyframes journey-flip-next { from { transform: perspective(1600px) rotateY(-28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
+@keyframes journey-flip-prev { from { transform: perspective(1600px) rotateY(28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
+.journey-flip-next { transform-origin: left center; animation: journey-flip-next 420ms cubic-bezier(.2, .7, .2, 1) both; }
+.journey-flip-prev { transform-origin: right center; animation: journey-flip-prev 420ms cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .journey-flip-next, .journey-flip-prev { animation: none; }
+}
+
+/* The journey book's notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey
+   ruled lines every 34px (the text sits on them: every element is whole 34px lines), a red margin, blue ink. */
+.journey-paper {
+  color: #1c3f94;
+  background-color: #f8f7f3;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgb(71 85 105 / 0.32) 27px, rgb(71 85 105 / 0.32) 28px, transparent 28px, transparent 34px);
+}
+.journey-margin { position: absolute; top: 0; bottom: 0; left: 40px; width: 2px; background: rgb(220 38 38 / 0.6); pointer-events: none; }
+@media (min-width: 640px) { .journey-margin { left: 108px; } }
+/* A word circled in ink, a highlighter stroke, dotted leaders: all inside one line, so the lines stay aligned. */
+.journey-ink-box { border: 2px solid currentColor; border-radius: 9999px; padding: 0 0.6em; }
+.journey-highlight { color: inherit; background: rgb(253 224 71 / 0.55); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-6px); }
+/* The notebook's titles are handwritten too (Playpen Sans): beats the site-wide Mulish heading rule above. */
+.journey-paper :is(h1, h2, h3) { font-family: inherit; font-weight: 600; letter-spacing: 0; }
