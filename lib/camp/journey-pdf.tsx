@@ -83,7 +83,7 @@ function Cover({ origin }: { origin: string }) {
         <Text style={{ fontSize: 10, fontWeight: 600, letterSpacing: 2, lineHeight: 1.4 }}>RWANDA OLYMPIAD{"\n"}FOUNDATION</Text>
       </View>
       <View style={{ marginTop: 28, height: 290, borderRadius: 12, overflow: "hidden" }}>
-        <Image src={`${origin}/home/pamo-team.jpg`} style={{ width: "100%", height: 290, objectFit: "cover" }} />
+        <Image src={`${origin}/home/december-camp-cover.jpg`} style={{ width: "100%", height: 290, objectFit: "cover" }} />
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.35 }} />
       </View>
       <Text style={{ marginTop: 30, fontSize: 9.5, fontWeight: 600, letterSpacing: 3, color: C.amber }}>DECEMBER CAMP 2026</Text>

@@ -123,8 +123,8 @@ function PageTurner({ page, onGo }: { page: number; onGo: (p: number) => void })
 function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => void }) {
   return (
     <section className="relative isolate flex min-h-[560px] flex-col justify-between overflow-hidden px-6 py-8 text-white sm:min-h-[640px] sm:px-12 sm:py-12" aria-labelledby="journey-title">
-      <Image src="/home/pamo-team.jpg" alt="" width={1920} height={1080} priority sizes="(min-width: 768px) 768px, 100vw" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-950/80 via-brand/80 to-brand-950/95" />
+      <Image src="/home/december-camp-cover.jpg" alt="" width={1478} height={831} priority sizes="(min-width: 768px) 768px, 100vw" className="absolute inset-0 -z-20 h-full w-full object-cover object-top" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-950/50 via-brand/60 to-brand-950/95" />
       <div className="flex items-center gap-3 font-sans">
         <Image src="/logo.png" alt="" width={80} height={80} className="h-12 w-12 rounded-full object-cover ring-2 ring-white" />
         <span className="text-xs font-bold uppercase leading-tight tracking-[0.18em] text-white/90">Rwanda Olympiad<br />Foundation</span>

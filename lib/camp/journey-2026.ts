@@ -54,7 +54,8 @@ export interface JourneyPage {
 export type JourneyPhoto =
   | "exam-hall" | "pamo-flags" | "pamo-stage" | "pamo-team" | "roc-classroom" | "roc-exam-hall" | "students-solving" | "teacher-explaining" | "teachers-workshop"
   | "round3-classroom" | "round3-hall" | "round3-dining-hall"
-  | "summer-camp-group" | "summer-camp-group-2" | "summer-camp-computing" | "summer-camp-maths";
+  | "summer-camp-group" | "summer-camp-group-2" | "summer-camp-computing" | "summer-camp-maths"
+  | "december-camp-cover" | "december-camp-flag";
 
 /** What each photo shows (its alt text). */
 export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
@@ -74,6 +75,8 @@ export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
   "summer-camp-group-2": "Summer Camp students together in their camp T-shirts",
   "summer-camp-computing": "Summer Camp: students working on laptops in a Computing session",
   "summer-camp-maths": "Summer Camp: students solving Mathematics problems with a coach",
+  "december-camp-cover": "ROF students holding the flag of Rwanda",
+  "december-camp-flag": "ROF students holding the flag of Rwanda",
 };
 
 export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";
@@ -323,7 +326,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "conclusion", kicker: "Chapter 12", title: "Conclusion", photo: "pamo-stage",
+    slug: "conclusion", kicker: "Chapter 12", title: "Conclusion", photo: "december-camp-flag",
     blocks: [
       { p: "The journey to the ROF December Camp is a demonstration of what can be achieved through structured competition, talent identification, training, and continuous assessment." },
       { p: "From more than 56,000 students in Round 1 to the students selected for the December Camp, each stage has played an important role in identifying and developing promising young talents." },
