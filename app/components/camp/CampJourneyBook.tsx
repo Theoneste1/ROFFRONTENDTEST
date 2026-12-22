@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
 import { Newsreader, Playpen_Sans } from "next/font/google";
-import { BookOpen, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
   JOURNEY_PHOTO_ALT, journeyHashOf, journeyPageFromHash, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
@@ -120,32 +120,55 @@ function PageTurner({ page, onGo }: { page: number; onGo: (p: number) => void })
   );
 }
 
+/** The cover (owner's design 2026-12-22): a white header with the ROF logo, the team photo in full colour, the title and the ROF pillars. */
 function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => void }) {
   return (
-    <section className="relative isolate flex min-h-[560px] flex-col justify-between overflow-hidden px-6 py-8 text-white sm:min-h-[640px] sm:px-12 sm:py-12" aria-labelledby="journey-title">
-      <Image src="/home/december-camp-cover.jpg" alt="" width={1478} height={831} priority sizes="(min-width: 768px) 768px, 100vw" className="absolute inset-0 -z-20 h-full w-full object-cover object-top" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-950/50 via-brand/60 to-brand-950/95" />
-      <div className="flex items-center gap-3 font-sans">
-        <Image src="/logo.png" alt="" width={80} height={80} className="h-12 w-12 rounded-full object-cover ring-2 ring-white" />
-        <span className="text-xs font-bold uppercase leading-tight tracking-[0.18em] text-white/90">Rwanda Olympiad<br />Foundation</span>
+    <section className="bg-white font-sans" aria-labelledby="journey-title">
+      <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-8">
+        <div className="flex items-center gap-2.5">
+          <Image src="/logo.png" alt="" width={80} height={80} className="h-9 w-9 rounded-full object-cover" />
+          <div className="leading-tight">
+            <p className="text-sm font-bold uppercase tracking-wide text-brand-800">Rwanda Olympiad</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">Foundation</p>
+          </div>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">
+          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />December Camp 2026
+        </span>
+      </header>
+      <div className="overflow-hidden border-b border-slate-200 bg-slate-100">
+        <Image src="/home/december-camp-cover.jpg" alt="Rwanda Olympiad Foundation students holding the flag of Rwanda" width={1478} height={831} priority sizes="(min-width: 768px) 768px, 100vw" className="h-60 w-full scale-[1.03] object-cover sm:h-80" />
       </div>
-      <div>
-        <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300">December Camp 2026</p>
-        <h1 id="journey-title" className="mt-3 text-[2rem] font-semibold leading-[1.1] sm:text-5xl">{JOURNEY_TITLE}</h1>
-        <p className="mt-4 text-lg italic leading-snug text-white/90 sm:text-xl">{JOURNEY_SUBTITLE}</p>
-        <p className="mt-4 max-w-xl font-sans text-sm leading-relaxed text-white/75">{JOURNEY_TAGLINE}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 font-sans">
-        <button type="button" onClick={onRead} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-brand shadow-sm hover:bg-brand-50">
-          <BookOpen className="h-4 w-4" aria-hidden="true" />Start reading
-        </button>
-        <button type="button" onClick={onContents} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">
-          <List className="h-4 w-4" aria-hidden="true" />Contents
-        </button>
-        {/* Owner 2026-12-22: the whole book as a PDF, for anyone who wants to keep or print it. */}
-        <a href={JOURNEY_PDF_HREF} download className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white underline-offset-4 hover:underline">
-          <Download className="h-4 w-4" aria-hidden="true" />Download PDF
-        </a>
+      <div className="flex flex-col gap-5 p-5 sm:p-8">
+        <div className="flex flex-col gap-2.5">
+          <span className="w-fit rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">56,000+ Students Nationwide</span>
+          <h1 id="journey-title" className="text-[1.75rem] font-bold leading-tight text-brand-800 sm:text-4xl">{JOURNEY_TITLE}</h1>
+          <h2 className="text-base font-bold leading-snug text-slate-900 sm:text-lg">{JOURNEY_SUBTITLE}</h2>
+          <p className="text-sm leading-relaxed text-slate-600">{JOURNEY_TAGLINE}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onRead} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
+            <BookOpen className="h-4 w-4" aria-hidden="true" />Start reading
+          </button>
+          <button type="button" onClick={onContents} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-brand hover:bg-brand-50">
+            <List className="h-4 w-4" aria-hidden="true" />Contents
+          </button>
+          {/* Owner 2026-12-22: the whole book as a PDF, for anyone who wants to keep or print it. */}
+          <a href={JOURNEY_PDF_HREF} download className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            <Download className="h-4 w-4" aria-hidden="true" />Download PDF
+          </a>
+        </div>
+        <footer className="flex flex-col gap-3 border-t border-slate-200 pt-4">
+          <div className="grid grid-cols-3 gap-2">
+            {["Identifying Talent", "Nurturing Excellence", "Representing Rwanda"].map((p) => (
+              <span key={p} className="rounded-md bg-slate-50 px-2 py-2 text-center text-[11px] font-semibold leading-tight text-brand-800 sm:text-xs">{p}</span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-900">Rwanda Olympiad Foundation (ROF)</span>
+            <span className="text-slate-500">Math · Physics · Computing</span>
+          </div>
+        </footer>
       </div>
     </section>
   );

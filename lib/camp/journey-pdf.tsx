@@ -72,28 +72,38 @@ function Paper({ origin }: { origin: string }) {
 
 const pageStyle = { fontFamily: "Playpen", fontSize: BODY, color: C.ink, paddingTop: TOP, paddingBottom: BOTTOM, paddingLeft: LEFT, paddingRight: RIGHT } as const;
 
-/** The cover: ROF blue, the logo, the team photo in ROF blue, the title (laid out top to bottom). */
+/** The cover (owner's design 2026-12-22): a white header with the ROF logo, the team photo in full colour, the title and the ROF pillars. */
 function Cover({ origin }: { origin: string }) {
+  const pillar = { flex: 1, backgroundColor: "#f3f5fa", borderRadius: 5, paddingVertical: 8, textAlign: "center", fontSize: 9, fontWeight: 600, color: C.brand950 } as const;
   return (
-    <Page size="A4" style={{ fontFamily: "Playpen", color: "#ffffff", backgroundColor: C.brand, padding: 48 }}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", marginRight: 12 }}>
-          <Image src={`${origin}/logo.png`} style={{ width: 40, height: 40, borderRadius: 20 }} />
+    <Page size="A4" style={{ fontFamily: "Playpen", color: "#1a1b21", backgroundColor: "#ffffff" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 40, paddingVertical: 22, borderBottomWidth: 0.8, borderBottomColor: "#d1d5e2" }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Image src={`${origin}/logo.png`} style={{ width: 32, height: 32, borderRadius: 16, marginRight: 9 }} />
+          <View>
+            <Text style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1, color: C.brand950 }}>RWANDA OLYMPIAD</Text>
+            <Text style={{ fontSize: 8, letterSpacing: 2, color: "#64748b" }}>FOUNDATION</Text>
+          </View>
         </View>
-        <Text style={{ fontSize: 10, fontWeight: 600, letterSpacing: 2, lineHeight: 1.4 }}>RWANDA OLYMPIAD{"\n"}FOUNDATION</Text>
+        <Text style={{ fontSize: 9, fontWeight: 600, color: C.brand950, backgroundColor: "#d9e2ff", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 }}>December Camp 2026</Text>
       </View>
-      <View style={{ marginTop: 28, height: 290, borderRadius: 12, overflow: "hidden" }}>
-        <Image src={`${origin}/home/december-camp-cover.jpg`} style={{ width: "100%", height: 290, objectFit: "cover" }} />
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.35 }} />
+      <Image src={`${origin}/home/december-camp-cover.jpg`} style={{ width: W, height: 330, objectFit: "cover" }} />
+      <View style={{ paddingHorizontal: 40, paddingTop: 30, flexGrow: 1 }}>
+        <Text style={{ alignSelf: "flex-start", fontSize: 9, fontWeight: 600, color: C.brand950, backgroundColor: "#d9e2ff", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 }}>56,000+ Students Nationwide</Text>
+        <Text style={{ marginTop: 14, fontSize: 28, fontWeight: 600, lineHeight: 1.2, color: C.brand }}>{JOURNEY_TITLE}</Text>
+        <Text style={{ marginTop: 10, fontSize: 13, fontWeight: 600, lineHeight: 1.4 }}>{JOURNEY_SUBTITLE}</Text>
+        <Text style={{ marginTop: 10, fontSize: 10.5, lineHeight: 1.6, color: "#434751" }}>{JOURNEY_TAGLINE}</Text>
       </View>
-      <Text style={{ marginTop: 30, fontSize: 9.5, fontWeight: 600, letterSpacing: 3, color: C.amber }}>DECEMBER CAMP 2026</Text>
-      <Text style={{ marginTop: 10, fontSize: 30, fontWeight: 600, lineHeight: 1.15 }}>{JOURNEY_TITLE}</Text>
-      <Text style={{ marginTop: 14, fontFamily: "Newsreader", fontWeight: 500, fontSize: 16, lineHeight: 1.35 }}>{JOURNEY_SUBTITLE}</Text>
-      <Text style={{ marginTop: 12, fontSize: 10, lineHeight: 1.6, opacity: 0.85 }}>{JOURNEY_TAGLINE}</Text>
-      <View style={{ flexGrow: 1 }} />
-      <View style={{ borderTopWidth: 0.8, borderTopColor: "#ffffff", paddingTop: 10, flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 9.5, fontWeight: 600 }}>Rwanda Olympiad Foundation (ROF)</Text>
-        <Text style={{ fontSize: 9, opacity: 0.85 }}>{JOURNEY_MOTTO}</Text>
+      <View style={{ marginHorizontal: 40, marginBottom: 36, paddingTop: 14, borderTopWidth: 0.8, borderTopColor: "#d1d5e2" }}>
+        <View style={{ flexDirection: "row" }}>
+          <Text style={pillar}>Identifying Talent</Text>
+          <Text style={{ ...pillar, marginHorizontal: 8 }}>Nurturing Excellence</Text>
+          <Text style={pillar}>Representing Rwanda</Text>
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12 }}>
+          <Text style={{ fontSize: 9.5, fontWeight: 600 }}>Rwanda Olympiad Foundation (ROF)</Text>
+          <Text style={{ fontSize: 9, color: "#64748b" }}>Math · Physics · Computing</Text>
+        </View>
       </View>
     </Page>
   );
