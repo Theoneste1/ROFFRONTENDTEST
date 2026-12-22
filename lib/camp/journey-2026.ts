@@ -16,7 +16,9 @@ export type JourneyBlock =
   /** The selected students of one camp, read live from the public camp list (owner 2026-12-22). */
   | { roster: JourneySubject }
   /** More photos of the stage, side by side (owner 2026-12-22). */
-  | { gallery: JourneyPhoto[] };
+  | { gallery: JourneyPhoto[] }
+  /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
+  | { figure: JourneyPhoto };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
@@ -46,8 +48,8 @@ export interface JourneyPage {
   /** Small line above the title ("Chapter 3 · Stage 1"). */
   kicker: string;
   title: string;
-  /** A photo at the top of the page, in ROF blue (owner 2026-12-22): a file in public/home. */
-  photo: JourneyPhoto;
+  /** A photo at the top of the page, in ROF blue (owner 2026-12-22): a file in public/home; none when the page has its photos in the text. */
+  photo?: JourneyPhoto;
   blocks: JourneyBlock[];
 }
 
@@ -134,16 +136,17 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "round-1", kicker: "Chapter 3 · Stage 1", title: "Round 1 – Where the Journey Begins", photo: "round1-hall",
+    slug: "round-1", kicker: "Chapter 3 · Stage 1", title: "Round 1 – Where the Journey Begins",
     blocks: [
       { stat: "56,000+ students participated" },
       { p: "The journey towards the ROF December Camp begins with Round 1 of the Olympiad competitions." },
       { p: "This stage brings together students from different schools and backgrounds across Rwanda, giving them an opportunity to participate in academic competitions and demonstrate their abilities." },
+      { figure: "round1-hall" },
       { p: "With more than 56,000 students participating, Round 1 represents the broad foundation of ROF's national talent identification programme. For many students, this is their first experience with the Olympiad competition pathway." },
       { p: "It is where curiosity, mathematical reasoning, scientific thinking, and computational problem-solving begin to translate into competitive performance. At this stage, thousands of young learners get an opportunity to discover their potential and take their first steps towards more advanced academic challenges." },
+      { gallery: ["round1-classroom", "round1-long-hall"] },
       { p: "For some, it is the beginning of a journey that may eventually lead to representing Rwanda on the international stage." },
       { strong: "The journey starts here, but only a portion of participants will progress to the next stage." },
-      { gallery: ["round1-classroom", "round1-long-hall"] },
     ],
   },
   {
@@ -158,15 +161,16 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "round-3", kicker: "Chapter 3 · Stage 3", title: "Round 3 – Advancing Towards Excellence", photo: "round3-hall",
+    slug: "round-3", kicker: "Chapter 3 · Stage 3", title: "Round 3 – Advancing Towards Excellence",
     blocks: [
       { stat: "600 students participated" },
       { p: "Round 3 brings together approximately 600 students who have progressed through the earlier competition stages." },
+      { figure: "round3-hall" },
       { p: "At this point, students are part of a considerably smaller and more competitive group." },
       { p: "This stage provides another opportunity to evaluate their academic abilities and identify students who demonstrate strong potential for intensive Olympiad training." },
+      { gallery: ["round3-classroom", "round3-dining-hall"] },
       { p: "Reaching Round 3 is itself a significant achievement. These students have progressed from a national competition involving more than 56,000 participants." },
       { strong: "For many, this is where their journey towards advanced Olympiad training becomes more tangible." },
-      { gallery: ["round3-classroom", "round3-dining-hall"] },
     ],
   },
   {
@@ -359,6 +363,24 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
 ];
+
+/**
+ * Where a page's photo goes (owner 2026-12-22: "in the middle, not at the top or the end"): the block index it is
+ * shown before — about halfway, never first or last, never right after a heading or a figure, never next to another photo.
+ */
+export function journeyPhotoSlot(blocks: readonly JourneyBlock[]): number {
+  const n = blocks.length;
+  if (n < 2) return n;
+  const isPhoto = (b: JourneyBlock | undefined) => !!b && ("gallery" in b || "figure" in b);
+  const ok = (k: number) => {
+    const prev = blocks[k - 1];
+    return !!prev && !("h" in prev) && !("stat" in prev) && !isPhoto(prev) && !isPhoto(blocks[k]);
+  };
+  const mid = Math.max(1, Math.floor(n / 2));
+  for (let k = mid; k < n; k++) if (ok(k)) return k;
+  for (let k = mid - 1; k >= 1; k--) if (ok(k)) return k;
+  return mid;
+}
 
 /** Page 0 is the cover, page 1 the contents, then the chapters. */
 export const JOURNEY_PAGE_COUNT = JOURNEY_PAGES.length + 2;

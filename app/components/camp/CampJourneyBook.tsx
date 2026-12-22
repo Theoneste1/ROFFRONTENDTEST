@@ -6,14 +6,14 @@
  * (#round-1…) so a chapter can be shared. The page turn is a short flip (globals.css: .journey-flip-*; the site's CSP
  * blocks inline styles), off when the reader asks for less motion.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
 import { Newsreader, Playpen_Sans } from "next/font/google";
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  JOURNEY_PHOTO_ALT, journeyHashOf, journeyPageFromHash, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
+  JOURNEY_PHOTO_ALT, journeyHashOf, journeyPageFromHash, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
 } from "@/lib/camp/journey-2026";
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
 import { usePublicCampList } from "@/lib/queries/public-camp-list";
@@ -231,11 +231,15 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
-      <ChapterPhoto photo={p.photo} />
       <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
       <h2 id={`journey-${p.slug}`} className={`text-[24px] font-semibold sm:text-[28px] ${LINE}`}>{p.title}</h2>
       <div className={`mt-[34px] space-y-[34px] text-[17px] sm:text-[18px] ${LINE}`}>
-        {p.blocks.map((b, i) => <Block key={i} b={b} />)}
+        {p.blocks.map((b, i) => (
+          <Fragment key={i}>
+            {p.photo && i === journeyPhotoSlot(p.blocks) && <ChapterPhoto photo={p.photo} />}
+            <Block b={b} />
+          </Fragment>
+        ))}
       </div>
       {last && (
         <div className={`mt-[34px] text-center text-[17px] ${LINE}`}>
@@ -251,7 +255,7 @@ function Chapter({ index }: { index: number }) {
 /** The chapter's photo in ROF blue (owner 2026-12-22): whole ruled lines tall (5 on phones, 7 on computers). */
 function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
   return (
-    <figure className="relative mb-[34px] h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
+    <figure className="relative h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
       <Image src={`/home/${photo}.jpg`} alt={JOURNEY_PHOTO_ALT[photo]} width={1920} height={1080} sizes="(min-width: 768px) 640px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-950/30 to-transparent" />
@@ -276,6 +280,14 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
+  if ("figure" in b) {
+    return (
+      <figure className="relative h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
+        <Image src={`/home/${b.figure}.jpg`} alt={JOURNEY_PHOTO_ALT[b.figure]} width={1478} height={831} sizes="(min-width: 768px) 640px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
+      </figure>
+    );
+  }
   if ("gallery" in b) {
     return (
       <div className="grid grid-cols-2 gap-2 sm:gap-3">

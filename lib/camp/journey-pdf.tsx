@@ -8,7 +8,7 @@
 import { Document, Font, Image, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PHOTO_ALT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  journeyRoster, type JourneyBlock, type JourneyPage,
+  journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
 } from "./journey-2026";
 import type { PublicCampStudent } from "../api/public-camp-list";
 
@@ -127,7 +127,7 @@ function Contents({ origin }: { origin: string }) {
   );
 }
 
-function Photo({ origin, photo }: { origin: string; photo: JourneyPage["photo"] }) {
+function Photo({ origin, photo }: { origin: string; photo: JourneyPhoto }) {
   const h = LINE * 7;
   return (
     <View style={{ height: h, marginBottom: LINE, borderRadius: 8, overflow: "hidden", position: "relative" }}>
@@ -194,6 +194,7 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
       </View>
     );
   }
+  if ("figure" in b) return <Photo origin={origin} photo={b.figure} />;
   if ("gallery" in b) {
     const h = LINE * 5;
     return (
@@ -230,10 +231,14 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
   return (
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
-      <Photo origin={origin} photo={page.photo} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
       <Text style={{ fontSize: 17, fontWeight: 600, lineHeight: lh(17), marginBottom: LINE }}>{page.title}</Text>
-      {page.blocks.map((b, i) => <Block key={i} b={b} students={students} origin={origin} />)}
+      {page.blocks.map((b, i) => (
+        <View key={i}>
+          {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
+          <Block b={b} students={students} origin={origin} />
+        </View>
+      ))}
       {last && (
         <View style={{ alignItems: "center" }} wrap={false}>
           <Image src={`${origin}/logo.png`} style={{ width: 30, height: 30, borderRadius: 15, marginBottom: 6 }} />

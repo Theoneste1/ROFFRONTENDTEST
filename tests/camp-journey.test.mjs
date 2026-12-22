@@ -28,3 +28,18 @@ test("each camp's student list: by name, each student once, nothing about answer
   assert.deepEqual(rows.map((r) => r.name), ["agakiza eden", "Zawadi B"]);
   assert.deepEqual(JOURNEY_PAGES.filter((p) => p.blocks.some((b) => "roster" in b)).map((p) => p.slug), ["students-computing", "students-mathematics", "students-physics"]);
 });
+
+test("photos go in the middle of a page, never first or last, never right after a heading (owner 2026-12-22)", async () => {
+  const { JOURNEY_PAGES, journeyPhotoSlot } = await import("../lib/camp/journey-2026.ts");
+  for (const p of JOURNEY_PAGES) {
+    const n = p.blocks.length;
+    if (p.photo) {
+      const k = journeyPhotoSlot(p.blocks);
+      assert.ok(k >= 1 && (n < 2 || k < n), `${p.slug}: slot ${k} of ${n}`);
+      assert.ok(!("h" in p.blocks[k - 1]), `${p.slug}: not right after a heading`);
+    }
+    const first = p.blocks[0], last = p.blocks[n - 1];
+    assert.ok(!("gallery" in first || "figure" in first), `${p.slug} starts with a photo`);
+    assert.ok(!("gallery" in last || "figure" in last), `${p.slug} ends with a photo`);
+  }
+});
