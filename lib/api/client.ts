@@ -251,6 +251,15 @@ export function refreshesOnUnauthorized(opts: Pick<RequestOptions, "auth" | "ref
   return (opts.auth ?? true) && (opts.refresh ?? true);
 }
 
+/**
+ * A direct upload (to the backend's own address) that got no answer at all is sent again through the /api proxy
+ * (owner 2026-12-22). Never after the person cancelled it, and never for an answer from the server.
+ */
+export function uploadFallsBackToProxy(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return false;
+  return error instanceof ApiError && error.code === "NETWORK_ERROR";
+}
+
 export function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
   if (!query) return url;
@@ -285,7 +294,18 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
   const cookies = !direct && !viewing;
 
   if (body instanceof FormData && typeof XMLHttpRequest !== "undefined") {
-    return sendMultipart(url, init.method ?? "POST", headers, body, cookies, init.signal ?? undefined);
+    const method = init.method ?? "POST";
+    const signal = init.signal ?? undefined;
+    if (!direct) return sendMultipart(url, method, headers, body, cookies, signal);
+    // Owner 2026-12-22: some mobile networks cannot reach the backend's own address, so the direct upload fails with
+    // "Cannot reach the server" while every other page works (through the /api proxy). Then the same upload is sent
+    // once more through the proxy, like every other request.
+    try {
+      return await sendMultipart(url, method, headers, body, cookies, signal);
+    } catch (e) {
+      if (!uploadFallsBackToProxy(e, signal)) throw e;
+      return sendMultipart(buildUrl(path, query), method, headers, body, !viewing, signal);
+    }
   }
 
   // A request that gets no answer at all stops after REQUEST_TIMEOUT_MS (a hung connection would otherwise leave the
