@@ -100,8 +100,9 @@ test("registration: sections fit the phone, then review; after submitting, the s
   await expectFits(page);
 });
 
-test("check: by code, status only", async ({ page }) => {
+test("check: by code, registered or not and the date only", async ({ page }) => {
   await page.goto("/competitions/check");
+  await page.getByRole("button", { name: "Check one school" }).click();
   await page.getByRole("tab", { name: "School code" }).click();
   await page.getByLabel("School code").fill("110101");
   await page.getByRole("button", { name: "Check" }).click();
