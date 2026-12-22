@@ -16,3 +16,15 @@ test("the homepage footer links to the journey (owner 2026-12-22)", async () => 
   const { JOURNEY_HREF } = await import("../lib/camp/journey-2026.ts");
   assert.ok(readFileSync(new URL("../app/components/home/HomeFooter.tsx", import.meta.url), "utf8").includes(`href: "${JOURNEY_HREF}"`));
 });
+
+test("each camp's student list: by name, each student once, nothing about answers (owner 2026-12-22)", async () => {
+  const { journeyRoster, JOURNEY_PAGES } = await import("../lib/camp/journey-2026.ts");
+  const rows = journeyRoster([
+    { studentName: "Zawadi B", subject: "Computing", schoolName: "GS A", gradeLevel: "S4" },
+    { studentName: "agakiza eden", subject: "Computing", schoolName: "AOA", gradeLevel: "S4" },
+    { studentName: "Agakiza  Eden", subject: "Computing", schoolName: "AOA", gradeLevel: "S4" },
+    { studentName: "Agakiza Eden", subject: "Mathematics", schoolName: "AOA", gradeLevel: "S4" },
+  ], "Computing");
+  assert.deepEqual(rows.map((r) => r.name), ["agakiza eden", "Zawadi B"]);
+  assert.deepEqual(JOURNEY_PAGES.filter((p) => p.blocks.some((b) => "roster" in b)).map((p) => p.slug), ["students-computing", "students-mathematics", "students-physics"]);
+});

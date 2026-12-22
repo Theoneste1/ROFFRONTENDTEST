@@ -10,12 +10,15 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
 import { Newsreader, Playpen_Sans } from "next/font/google";
-import { BookOpen, ChevronLeft, ChevronRight, List } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  journeyHashOf, journeyPageFromHash, type JourneyBlock,
+  JOURNEY_PHOTO_ALT, journeyHashOf, journeyPageFromHash, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
 } from "@/lib/camp/journey-2026";
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
+import { usePublicCampList } from "@/lib/queries/public-camp-list";
+/** The PDF route (lib/camp/journey-pdf.tsx renders it on the server). */
+const JOURNEY_PDF_HREF = "/competitions/camp/journey-2026-pdf";
 
 const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], display: "swap" });
 /** The notebook pages' writing: Playpen Sans, a neat and easy-to-read handwriting (owner 2026-12-22). */
@@ -84,6 +87,11 @@ export default function CampJourneyBook() {
           </div>
           <PageTurner page={page} onGo={go} />
         </div>
+        <p className="mt-4 text-center font-sans">
+          <a href={JOURNEY_PDF_HREF} download className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-brand shadow-sm hover:bg-brand-50">
+            <Download className="h-4 w-4" aria-hidden="true" />Download the book as a PDF
+          </a>
+        </p>
         <p className="mt-3 text-center font-sans text-xs text-slate-500">Tip: swipe left or right to turn the page<span className="hidden sm:inline">, or use the ← → keys</span>.</p>
       </main>
     </div>
@@ -134,6 +142,10 @@ function Cover({ onRead, onContents }: { onRead: () => void; onContents: () => v
         <button type="button" onClick={onContents} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">
           <List className="h-4 w-4" aria-hidden="true" />Contents
         </button>
+        {/* Owner 2026-12-22: the whole book as a PDF, for anyone who wants to keep or print it. */}
+        <a href={JOURNEY_PDF_HREF} download className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white underline-offset-4 hover:underline">
+          <Download className="h-4 w-4" aria-hidden="true" />Download PDF
+        </a>
       </div>
     </section>
   );
@@ -196,6 +208,7 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
+      <ChapterPhoto photo={p.photo} />
       <p className={`text-[14px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
       <h2 id={`journey-${p.slug}`} className={`text-[24px] font-semibold sm:text-[28px] ${LINE}`}>{p.title}</h2>
       <div className={`mt-[34px] space-y-[34px] text-[17px] sm:text-[18px] ${LINE}`}>
@@ -209,6 +222,17 @@ function Chapter({ index }: { index: number }) {
         </div>
       )}
     </Paper>
+  );
+}
+
+/** The chapter's photo in ROF blue (owner 2026-12-22): whole ruled lines tall (5 on phones, 7 on computers). */
+function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
+  return (
+    <figure className="relative mb-[34px] h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
+      <Image src={`/home/${photo}.jpg`} alt={JOURNEY_PHOTO_ALT[photo]} width={1920} height={1080} sizes="(min-width: 768px) 640px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
+      <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-950/30 to-transparent" />
+    </figure>
   );
 }
 
@@ -228,7 +252,35 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("quote" in b) return <p className="text-center text-[20px] font-semibold">“{b.quote}”</p>;
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
+  if ("roster" in b) return <Roster subject={b.roster} />;
   return null;
+}
+
+/** One camp's selected students, live from the public camp list: "1. Name — School · S4", one per line. */
+function Roster({ subject }: { subject: JourneySubject }) {
+  const list = usePublicCampList(2026);
+  if (list.isPending) return <p className="opacity-70">Loading the students…</p>;
+  if (list.isError) return <p>The list could not be loaded just now. You can also see it on the <Link href="/competitions/camp/december-2026" className="underline">December 2026 Camp List</Link>.</p>;
+  const rows = journeyRoster(list.data.students, subject);
+  if (rows.length === 0) return <p className="opacity-70">The list will appear here once the students are announced.</p>;
+  return (
+    <ol data-testid={`journey-roster-${subject.toLowerCase()}`}>
+      {rows.map((r, i) => (
+        <li key={r.name} className="flex gap-2">
+          <span className="w-8 shrink-0 text-right">{i + 1}.</span>
+          {/* Phones: the school on the next line; computers: on the same line. */}
+          <span className="min-w-0">
+            <span className="font-semibold">{r.name}</span>
+            {(r.school || r.level) && (
+              <span className="block text-[0.9em] opacity-80 sm:inline">
+                <span className="hidden sm:inline"> — </span>{[r.school, r.level].filter(Boolean).join(" · ")}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 /** Chapter 2: written as numbered lines with dotted leaders to the number of students. */
