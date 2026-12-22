@@ -231,7 +231,7 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
 
       <section aria-label="Search and filter students" className="space-y-3">
         <div className="flex items-stretch gap-2">
-        <label className="relative flex min-w-0 flex-1 items-center rounded-xl sm:max-w-sm sm:flex-initial sm:basis-80 border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
+        <label className="relative flex min-w-0 flex-1 items-center rounded-xl sm:max-w-xl sm:flex-initial sm:basis-[36rem] border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
           <span className="sr-only">Search by name or school</span>
           <Search className="ml-3 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or school..."
