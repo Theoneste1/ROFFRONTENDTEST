@@ -60,30 +60,30 @@ export type JourneyPhoto =
   | "december-camp-cover" | "december-camp-flag"
   | "round1-hall" | "round1-classroom" | "round1-long-hall" | "round2-classroom";
 
-/** What each photo shows (its alt text). */
+/** The caption written on each photo, in a band of ROF blue (owner 2026-12-22); also its alt text. */
 export const JOURNEY_PHOTO_ALT: Readonly<Record<JourneyPhoto, string>> = {
-  "exam-hall": "Students writing an Olympiad round in a large exam hall",
-  "pamo-flags": "Rwandan students holding the flag of Rwanda at an international Olympiad",
-  "pamo-stage": "Olympiad teams from many countries on stage with their flags",
+  "exam-hall": "Competition day: students writing in an exam hall",
+  "pamo-flags": "Representing Rwanda at an international Olympiad",
+  "pamo-stage": "Teams from many countries at an international Olympiad",
   "pamo-team": "A Rwandan Olympiad team with their medals",
-  "roc-classroom": "Students writing a competition round in a classroom",
-  "roc-exam-hall": "Students concentrating during a competition round",
-  "students-solving": "Students solving problems together at a training camp",
-  "teacher-explaining": "A coach explaining a problem to students at a training camp",
-  "teachers-workshop": "Coaches and teachers working together at a workshop",
-  "round3-classroom": "Round 3: students writing the competition in a classroom",
-  "round3-hall": "Round 3: students in a lecture hall before the competition",
-  "round3-dining-hall": "Round 3: students writing the competition in a large hall",
-  "summer-camp-group": "Summer Camp students together in their camp T-shirts",
-  "summer-camp-group-2": "Summer Camp students together in their camp T-shirts",
-  "summer-camp-computing": "Summer Camp: students working on laptops in a Computing session",
-  "summer-camp-maths": "Summer Camp: students solving Mathematics problems with a coach",
+  "roc-classroom": "Students writing a competition round",
+  "roc-exam-hall": "Concentration during a competition round",
+  "students-solving": "Solving problems together at a training camp",
+  "teacher-explaining": "A coach explaining a problem at a training camp",
+  "teachers-workshop": "Coaches and teachers working together",
+  "round3-classroom": "Round 3: students at one of the schools",
+  "round3-hall": "Round 3: students in a lecture hall, ready to start",
+  "round3-dining-hall": "Round 3: writing the competition in a large hall",
+  "summer-camp-group": "Summer Camp: students in their camp T-shirts",
+  "summer-camp-group-2": "Summer Camp: one big Olympiad family",
+  "summer-camp-computing": "Summer Camp: a Computing session",
+  "summer-camp-maths": "Summer Camp: a Mathematics session",
   "december-camp-cover": "ROF students holding the flag of Rwanda",
-  "december-camp-flag": "ROF students holding the flag of Rwanda",
-  "round1-hall": "Round 1: students writing the competition in a school hall",
-  "round1-classroom": "Round 1: students concentrating on their papers",
-  "round1-long-hall": "Round 1: students writing the competition in a long hall",
-  "round2-classroom": "Round 2: students writing the competition with their invigilator",
+  "december-camp-flag": "Proudly Rwandan: ROF students with the flag",
+  "round1-hall": "Round 1: students writing at one of the schools",
+  "round1-classroom": "Round 1: concentrating on the paper",
+  "round1-long-hall": "Round 1: another school, another exam hall",
+  "round2-classroom": "Round 2: students writing with their invigilator",
 };
 
 export const JOURNEY_TITLE = "The Journey to the ROF December Camp 2026";

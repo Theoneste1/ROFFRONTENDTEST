@@ -252,15 +252,25 @@ function Chapter({ index }: { index: number }) {
   );
 }
 
-/** The chapter's photo in ROF blue (owner 2026-12-22): whole ruled lines tall (5 on phones, 7 on computers). */
-function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
+/**
+ * A photo in ROF blue with its caption (owner 2026-12-22): a blue cover over the photo and a band of ROF blue across the
+ * bottom with a short line ("Round 1: students writing at one of the schools"). Whole ruled lines tall.
+ */
+function PhotoCard({ photo, small = false }: { photo: JourneyPhoto; small?: boolean }) {
   return (
-    <figure className="relative h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
-      <Image src={`/home/${photo}.jpg`} alt={JOURNEY_PHOTO_ALT[photo]} width={1920} height={1080} sizes="(min-width: 768px) 640px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
-      <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-950/30 to-transparent" />
+    <figure className={`relative overflow-hidden rounded-xl shadow-sm ${small ? "h-[136px] sm:h-[170px]" : "h-[204px] sm:h-[238px]"}`}>
+      <Image src={`/home/${photo}.jpg`} alt={JOURNEY_PHOTO_ALT[photo]} width={1478} height={831} sizes={small ? "(min-width: 768px) 320px, 50vw" : "(min-width: 768px) 640px, 100vw"} className="absolute inset-0 h-full w-full object-cover" />
+      <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-40" />
+      <figcaption className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-900/95 via-brand-800/85 to-brand-800/0 font-sans font-semibold leading-snug text-white ${small ? "px-2.5 pb-2 pt-6 text-[11px] sm:text-xs" : "px-4 pb-3 pt-8 text-[13px] sm:text-sm"}`}>
+        <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle" />
+        {JOURNEY_PHOTO_ALT[photo]}
+      </figcaption>
     </figure>
   );
+}
+
+function ChapterPhoto({ photo }: { photo: JourneyPhoto }) {
+  return <PhotoCard photo={photo} />;
 }
 
 function Block({ b }: { b: JourneyBlock }): ReactNode {
@@ -280,23 +290,11 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("glance" in b) return <Glance />;
   if ("flow" in b) return <Flow />;
   if ("roster" in b) return <Roster subject={b.roster} />;
-  if ("figure" in b) {
-    return (
-      <figure className="relative h-[170px] overflow-hidden rounded-xl shadow-sm sm:h-[238px]">
-        <Image src={`/home/${b.figure}.jpg`} alt={JOURNEY_PHOTO_ALT[b.figure]} width={1478} height={831} sizes="(min-width: 768px) 640px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
-        <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
-      </figure>
-    );
-  }
+  if ("figure" in b) return <PhotoCard photo={b.figure} />;
   if ("gallery" in b) {
     return (
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
-        {b.gallery.map((ph) => (
-          <figure key={ph} className="relative h-[102px] overflow-hidden rounded-lg shadow-sm sm:h-[170px]">
-            <Image src={`/home/${ph}.jpg`} alt={JOURNEY_PHOTO_ALT[ph]} width={1842} height={830} sizes="(min-width: 768px) 320px, 50vw" className="absolute inset-0 h-full w-full object-cover" />
-            <div aria-hidden="true" className="absolute inset-0 bg-brand mix-blend-multiply opacity-50" />
-          </figure>
-        ))}
+        {b.gallery.map((ph) => <PhotoCard key={ph} photo={ph} small />)}
       </div>
     );
   }

@@ -127,14 +127,22 @@ function Contents({ origin }: { origin: string }) {
   );
 }
 
+/** The caption band across the bottom of a photo, in ROF blue (owner 2026-12-22). */
+function Caption({ text, size }: { text: string; size: number }) {
+  return (
+    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "rgba(11, 37, 69, 0.85)", paddingHorizontal: 8, paddingVertical: 5 }}>
+      <Text style={{ fontSize: size, fontWeight: 600, color: "#ffffff", lineHeight: 1.3 }}>{text}</Text>
+    </View>
+  );
+}
+
 function Photo({ origin, photo }: { origin: string; photo: JourneyPhoto }) {
   const h = LINE * 7;
   return (
     <View style={{ height: h, marginBottom: LINE, borderRadius: 8, overflow: "hidden", position: "relative" }}>
       <Image src={`${origin}/home/${photo}.jpg`} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: h, objectFit: "cover" }} />
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.45 }} />
-      {/* What the photo shows, for readers who cannot see it. */}
-      <Text style={{ position: "absolute", bottom: 4, right: 8, fontSize: 6.5, color: "#ffffff", opacity: 0.85 }}>{JOURNEY_PHOTO_ALT[photo]}</Text>
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.35 }} />
+      <Caption text={JOURNEY_PHOTO_ALT[photo]} size={10} />
     </View>
   );
 }
@@ -202,7 +210,8 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
         {b.gallery.map((ph, i) => (
           <View key={ph} style={{ flex: 1, height: h, borderRadius: 6, overflow: "hidden", marginLeft: i ? 8 : 0 }}>
             <Image src={`${origin}/home/${ph}.jpg`} style={{ width: "100%", height: h, objectFit: "cover" }} />
-            <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.4 }} />
+            <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.brand, opacity: 0.35 }} />
+            <Caption text={JOURNEY_PHOTO_ALT[ph]} size={8} />
           </View>
         ))}
       </View>
