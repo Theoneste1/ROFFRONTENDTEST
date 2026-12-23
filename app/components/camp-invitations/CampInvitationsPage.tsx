@@ -13,7 +13,7 @@
  */
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Bell, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Archive, Bell, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import {
@@ -28,7 +28,7 @@ import { useSchoolLocations } from "@/lib/queries/school-directory";
 import {
   useAssignCampers, useCampCamps, useCampCandidates, useCampCorrections, useCampDashboard, useCampEmails, useCampInvitations, useCampOptions,
   useCampPublication, useCampReview, useCampSchools, useCampSenders, useCampTemplate, useCorrectCampResponse, useDeleteCamp, useGrantSender,
-  usePublishCamp, useRemindCampSchools, useRemindCampStudents, useResendCampInvitation, useRestoreCampTemplate, useRetryCampEmails, useRevokeSender,
+  useMoveCampInvitation, usePublishCamp, useRemindCampSchools, useRemindCampStudents, useResendCampInvitation, useRestoreCampTemplate, useRetryCampEmails, useRevokeSender,
   useSaveCamp, useSaveCampTemplate, useUnassignCamper, useUpdateCampInvitation,
 } from "@/lib/queries/camp-invitations";
 import {
@@ -93,6 +93,54 @@ function ReasonDialog({ title, body, confirmLabel, onClose, onConfirm }: { title
           setBusy(true); setError(null);
           try { await onConfirm(reason.trim()); onClose(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
         }}>{busy && <Spinner className="h-3.5 w-3.5 !text-white" />}{confirmLabel}</button>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Move a student to another camp of the same year, e.g. from Mathematics to Computing (owner 2026-12-23), even after
+ * they accepted. Their answer, arrival and parental form stay; a sent invitation gets the new camp's letter and the
+ * student is e-mailed it.
+ */
+function MoveDialog({ inv, camps, onClose, onMoved }: { inv: CampInvitationRow; camps: CampListItem[]; onClose: () => void; onMoved: (text: string) => void }) {
+  const current = camps.find((c) => c.id === inv.campId);
+  const others = camps.filter((c) => c.id !== inv.campId && (!current || c.year === current.year));
+  const [campId, setCampId] = useState(others[0]?.id ?? "");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const move = useMoveCampInvitation();
+  const sent = inv.status === "PUBLISHED";
+  const target = others.find((c) => c.id === campId);
+  return (
+    <Modal title={`Move ${inv.studentName} to another camp`} onClose={onClose}>
+      <p className="text-sm text-gray-700">
+        Now in <span className="font-semibold">{inv.campName}</span> ({inv.subject}).
+        {sent ? " The student's answer, arrival and parental form are kept. They get the new camp's letter and reference number, and an e-mail telling them about the change." : " This invitation has not been sent yet: it simply moves to the other camp."}
+      </p>
+      {others.length === 0 ? (
+        <div className="mt-3"><Alert tone="info">There is no other camp this year to move the student to.</Alert></div>
+      ) : (
+        <>
+          <label className={`mt-3 block ${label}`}>Move to
+            <select className={field} value={campId} onChange={(e) => setCampId(e.target.value)} data-testid="move-camp-select">
+              {others.map((c) => <option key={c.id} value={c.id}>{c.campName}{c.subject ? ` (${c.subject})` : ""}</option>)}
+            </select>
+          </label>
+          <label className={`mt-3 block ${label}`}>Reason<textarea className={field} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="For example: the student will do Computing instead of Mathematics." /></label>
+        </>
+      )}
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={btnSecondary} onClick={onClose}>Cancel</button>
+        <button type="button" className={btnPrimary} disabled={!target || reason.trim().length < 3 || move.isPending} data-testid="move-camp-confirm" onClick={async () => {
+          setError(null);
+          try {
+            const r = await move.mutateAsync({ id: inv.id, campId, reason: reason.trim() });
+            onMoved(`${inv.studentName} is moved to ${r.campName} (${r.subject}).${r.emailed ? " The student is e-mailed the new letter." : ""}`);
+            onClose();
+          } catch (e) { setError(errorMessage(e)); }
+        }}>{move.isPending && <Spinner className="h-3.5 w-3.5 !text-white" />}Move to {target?.subject ?? "the camp"}</button>
       </div>
     </Modal>
   );
@@ -584,6 +632,7 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
   const [historyOf, setHistoryOf] = useState<CampInvitationRow | null>(null);
   const [resendOf, setResendOf] = useState<CampInvitationRow | null>(null);
   const [correctOf, setCorrectOf] = useState<CampInvitationRow | null>(null);
+  const [moveOf, setMoveOf] = useState<CampInvitationRow | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   // Ticked students, across pages (owner 2026-12-11): notify chosen people about them, or download their letters.
   const [ticked, setTicked] = useState<Map<string, CampInvitationRow>>(new Map());
@@ -684,6 +733,7 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
                         {i.status === "PUBLISHED" && i.emailState === "FAILED" && <button type="button" className={btnSecondary} onClick={() => run(async () => { const r = await retry.mutateAsync({ invitationId: i.id }); return `${plural(r.retried, "failed e-mail")} of ${i.studentName} queued again.`; })}><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry</button>}
                         {i.status === "PUBLISHED" && <button type="button" className={btnSecondary} onClick={() => setResendOf(i)}><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Resend</button>}
                         {i.status === "PUBLISHED" && canManage && <button type="button" className={btnSecondary} onClick={() => setCorrectOf(i)}><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Correct</button>}
+                        {i.status !== "QUEUED" && <button type="button" className={btnSecondary} onClick={() => setMoveOf(i)} data-testid={`move-camp-${i.id}`}><ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" /> Move camp</button>}
                       </div>
                     </td>
                   </tr>
@@ -707,6 +757,7 @@ function InvitationsTab({ options, canManage }: { options: CampOptions; canManag
         <NotifyDialog invitationIds={notifyOf.ids} camp={options.camps.find((c) => c.id === f.campId) ?? null} count={notifyOf.ids ? notifyOf.count : data?.total ?? 0}
           onClose={() => setNotifyOf(null)} onDone={(text) => { setMsg({ tone: "success", text }); if (notifyOf.ids) setTicked(new Map()); }} />
       )}
+      {moveOf && <MoveDialog inv={moveOf} camps={options.camps} onClose={() => setMoveOf(null)} onMoved={(text) => setMsg({ tone: "success", text })} />}
       {resendOf && (
         <ReasonDialog title={`Send the invitation again to ${resendOf.studentName}?`} body="The student receives the invitation e-mail again, with the link to their letter. The letter, the reference number and any answer are unchanged." confirmLabel="Send again"
           onClose={() => setResendOf(null)} onConfirm={async (reason) => { await resend.mutateAsync({ id: resendOf.id, reason }); setMsg({ tone: "success", text: `The invitation is sent again to ${resendOf.studentName}.` }); }} />

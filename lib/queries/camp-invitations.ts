@@ -75,6 +75,7 @@ export const useNotifyCamp = () => useStaffMutation((input: NotifyInput) => camp
 export const useWithdrawCampNotice = () => useStaffMutation((recipientId: string) => campInvitationsApi.withdrawNotice(recipientId));
 export const useRetryCampEmails = () => useStaffMutation((q: { campId?: string; schoolId?: string; invitationId?: string }) => campInvitationsApi.retry(q));
 export const useResendCampInvitation = () => useStaffMutation((r: { id: string; reason: string }) => campInvitationsApi.resend(r.id, r.reason));
+export const useMoveCampInvitation = () => useStaffMutation((m: { id: string; campId: string; reason: string }) => campInvitationsApi.move(m.id, m.campId, m.reason));
 export const useRemindCampStudents = () => useStaffMutation((q: { campId: string; schoolId?: string; invitationIds?: string[]; missingForm?: boolean }) => campInvitationsApi.remindStudents(q));
 export const useRemindCampSchools = () => useStaffMutation((q: { campId: string; schoolIds?: string[] }) => campInvitationsApi.remindSchools(q));
 export const useCorrectCampResponse = () => useStaffMutation((c: { id: string; answer: CampAnswer & { reason: string } }) => campInvitationsApi.correctResponse(c.id, c.answer));

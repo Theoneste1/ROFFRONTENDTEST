@@ -384,6 +384,9 @@ export const campInvitationsApi = {
   emails: (q: { campId?: string; invitationId?: string }) => api<CampEmailRow[]>(`${A}/emails`, { query: { ...q } }),
   retry: (q: { campId?: string; schoolId?: string; invitationId?: string }) => api<{ retried: number }>(`${A}/retry`, { method: "POST", body: q }),
   resend: (id: string, reason: string) => api<{ resent: boolean }>(`${A}/invitations/${id_(id)}/resend`, { method: "POST", body: { reason } }),
+  /** Move an invitation to another camp of the same year (owner 2026-12-23); the student is e-mailed the new letter. */
+  move: (id: string, campId: string, reason: string) =>
+    api<{ id: string; campId: string; campName: string; subject: string; emailed: boolean }>(`${A}/invitations/${id_(id)}/move`, { method: "POST", body: { campId, reason } }),
   remindStudents: (q: { campId: string; schoolId?: string; invitationIds?: string[]; missingForm?: boolean }) => api<{ reminded: number; skipped: number }>(`${A}/reminders/students`, { method: "POST", body: q }),
   remindSchools: (q: { campId: string; schoolIds?: string[] }) => api<{ schools: number; skipped: { schoolId: string; reason: string }[] }>(`${A}/reminders/schools`, { method: "POST", body: q }),
   // Notices (owner 2026-12-11).
