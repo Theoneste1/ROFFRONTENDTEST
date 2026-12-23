@@ -256,12 +256,20 @@ function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
   return null;
 }
 
-function Chapter({ origin, page, last }: { origin: string; page: JourneyPage; last: boolean }) {
+/**
+ * One chapter, flowing on from the one before (owner 2026-12-23: no empty pages, as little empty space as possible, "a
+ * serious book"): a chapter starts two lines below the previous one, never as a lone title at the foot of a page; the
+ * letters (no chapter label) each start on a fresh page.
+ */
+function Chapter({ origin, page, first, last }: { origin: string; page: JourneyPage; first: boolean; last: boolean }) {
+  const letter = !page.kicker;
   return (
-    <Page size="A4" style={pageStyle}>
-      <Paper origin={origin} />
-      {page.kicker ? <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text> : null}
-      <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16), marginBottom: LINE }}>{page.title}</Text>
+    <View break={letter && !first} style={{ marginTop: first || letter ? 0 : LINE * 2 }}>
+      {/* The heading keeps at least four lines of text under it on the same page. */}
+      <View minPresenceAhead={LINE * 4} wrap={false}>
+        {page.kicker ? <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text> : null}
+        <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16), marginBottom: LINE }}>{page.title}</Text>
+      </View>
       {page.blocks.map((b, i) => (
         <View key={i}>
           {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
@@ -275,7 +283,7 @@ function Chapter({ origin, page, last }: { origin: string; page: JourneyPage; la
           <Text style={{ fontSize: 10, lineHeight: lh(10) }}>{JOURNEY_MOTTO}</Text>
         </View>
       )}
-    </Page>
+    </View>
   );
 }
 
@@ -285,7 +293,11 @@ function JourneyDocument({ origin }: { origin: string }) {
     <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en" pageLayout="twoPageRight" pageMode="useNone">
       <Cover origin={origin} />
       <Contents origin={origin} />
-      {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} />)}
+      {/* The chapters flow one after another on the notebook pages (one page run, no empty pages). */}
+      <Page size="A4" style={pageStyle} wrap>
+        <Paper origin={origin} />
+        {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} first={i === 0} last={i === JOURNEY_PAGES.length - 1} />)}
+      </Page>
     </Document>
   );
 }
