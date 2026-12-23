@@ -123,6 +123,8 @@ const STATUS_FILTERS: Record<string, { label: string; flags: Partial<UserFilters
   suspended: { label: "Suspended", flags: { isActive: false } },
   "awaiting-setup": { label: "Awaiting setup", flags: { isActive: true, isActivated: false } },
   "awaiting-approval": { label: "Awaiting approval", flags: { isActive: true, isApproved: false } },
+  // Owner 2026-12-23: archived accounts appear nowhere else; this is where to find them.
+  archived: { label: "Archived", flags: { accountStatus: "ARCHIVED" } },
 };
 
 /** Banking information filter (capability bankingDetails): URL value → backend ?banking=. */
