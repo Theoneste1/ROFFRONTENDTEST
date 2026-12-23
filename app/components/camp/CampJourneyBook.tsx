@@ -14,10 +14,9 @@ import { Newsreader, Playpen_Sans } from "next/font/google";
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Download, List } from "lucide-react";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PAGE_COUNT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  JOURNEY_PHOTO_ALT, JOURNEY_LINKS, LIST_PAGE_SIZE, journeyHashOf, journeyPageFromHash, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
+  JOURNEY_CAMP_STUDENTS, JOURNEY_PHOTO_ALT, JOURNEY_LINKS, LIST_PAGE_SIZE, journeyHashOf, journeyPageFromHash, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPhoto, type JourneySubject,
 } from "@/lib/camp/journey-2026";
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
-import { usePublicCampList } from "@/lib/queries/public-camp-list";
 /** The PDF route (lib/camp/journey-pdf.tsx renders it on the server). */
 const JOURNEY_PDF_HREF = "/competitions/camp/journey-2026-pdf";
 
@@ -342,14 +341,10 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   return null;
 }
 
-/** One camp's selected students, live from the public camp list, 15 at a time with Previous / Next (owner 2026-12-23). */
+/** One camp's selected students, written in the book, 15 at a time with Previous / Next (owner 2026-12-23). */
 function Roster({ subject }: { subject: JourneySubject }) {
-  const list = usePublicCampList(2026);
   const [page, setPage] = useState(0);
-  if (list.isPending) return <p className="opacity-70">Loading the students…</p>;
-  if (list.isError) return <p>The list could not be loaded just now. You can also see it on the <Link href="/competitions/camp/december-2026" className="underline">December 2026 Camp List</Link>.</p>;
-  const rows = journeyRoster(list.data.students, subject);
-  if (rows.length === 0) return <p className="opacity-70">The list will appear here once the students are announced.</p>;
+  const rows = journeyRoster(JOURNEY_CAMP_STUDENTS, subject);
   const pages = Math.ceil(rows.length / LIST_PAGE_SIZE);
   const current = Math.min(page, pages - 1);
   const start = current * LIST_PAGE_SIZE;

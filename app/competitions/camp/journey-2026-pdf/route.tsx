@@ -3,24 +3,13 @@
  * Public, like the book page; rendered on the server (the site's CSP forbids the PDF engine's WebAssembly in the browser).
  */
 import { JOURNEY_PDF_FILE, renderJourneyPdf } from "@/lib/camp/journey-pdf";
-import type { PublicCampStudent } from "@/lib/api/public-camp-list";
 
 export const runtime = "nodejs";
-
-/** The students of each camp (the public camp list, through the site's /api proxy); null if it cannot be read now. */
-async function campStudents(origin: string): Promise<PublicCampStudent[] | null> {
-  try {
-    const res = await fetch(`${origin}/api/v1/public/camp-list?year=2026`, { signal: AbortSignal.timeout(8_000), cache: "no-store" });
-    return res.ok ? ((await res.json()) as { students: PublicCampStudent[] }).students : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(request: Request) {
   try {
     const origin = new URL(request.url).origin;
-    const bytes = await renderJourneyPdf(origin, await campStudents(origin));
+    const bytes = await renderJourneyPdf(origin);
     return new Response(new Uint8Array(bytes), {
       headers: {
         "Content-Type": "application/pdf",

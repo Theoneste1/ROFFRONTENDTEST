@@ -8,9 +8,8 @@
 import { Document, Font, Image, Link, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PHOTO_ALT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  JOURNEY_LINKS, JOURNEY_SITE, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
+  JOURNEY_CAMP_STUDENTS, JOURNEY_LINKS, JOURNEY_SITE, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
 } from "./journey-2026";
-import type { PublicCampStudent } from "../api/public-camp-list";
 
 /** A4 in points. Every line of text sits on a ruled line: lines every LINE points, text boxes LINE points tall. */
 const W = 595.28;
@@ -147,7 +146,7 @@ function Photo({ origin, photo }: { origin: string; photo: JourneyPhoto }) {
   );
 }
 
-function Block({ b, students, origin }: { b: JourneyBlock; students: readonly PublicCampStudent[] | null; origin: string }) {
+function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
   const text = { fontSize: BODY, lineHeight: lh(BODY), marginBottom: LINE } as const;
   if ("p" in b) return <Text style={text}>{b.p}</Text>;
   if ("strong" in b) return <Text style={{ ...text, fontWeight: 600 }}>{b.strong}</Text>;
@@ -238,8 +237,7 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
     );
   }
   if ("roster" in b) {
-    if (!students) return <Text style={text}>The list is on the website: lms.rwandaolympiadfoundation.org/competitions/camp/december-2026</Text>;
-    const rows = journeyRoster(students, b.roster);
+    const rows = journeyRoster(JOURNEY_CAMP_STUDENTS, b.roster);
     return (
       <View style={{ marginBottom: LINE }}>
         {rows.map((r, i) => (
@@ -259,7 +257,7 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
   return null;
 }
 
-function Chapter({ origin, page, last, students }: { origin: string; page: JourneyPage; last: boolean; students: readonly PublicCampStudent[] | null }) {
+function Chapter({ origin, page, last }: { origin: string; page: JourneyPage; last: boolean }) {
   return (
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
@@ -268,7 +266,7 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
       {page.blocks.map((b, i) => (
         <View key={i}>
           {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
-          <Block b={b} students={students} origin={origin} />
+          <Block b={b} origin={origin} />
         </View>
       ))}
       {last && (
@@ -282,13 +280,13 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
   );
 }
 
-function JourneyDocument({ origin, students }: { origin: string; students: readonly PublicCampStudent[] | null }) {
+function JourneyDocument({ origin }: { origin: string }) {
   // Owner 2026-12-23: read like a book — PDF readers that follow it open the cover alone, then two pages side by side.
   return (
     <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en" pageLayout="twoPageRight" pageMode="useNone">
       <Cover origin={origin} />
       <Contents origin={origin} />
-      {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} students={students} />)}
+      {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} />)}
     </Document>
   );
 }
@@ -296,8 +294,7 @@ function JourneyDocument({ origin, students }: { origin: string; students: reado
 export const JOURNEY_PDF_HREF = "/competitions/camp/journey-2026-pdf";
 export const JOURNEY_PDF_FILE = "The Journey to the ROF December Camp 2026.pdf";
 
-/** `students`: the public camp list (GET /public/camp-list), or null when it could not be read (the PDF points to the website). */
-export async function renderJourneyPdf(origin: string, students: readonly PublicCampStudent[] | null): Promise<Buffer> {
+export async function renderJourneyPdf(origin: string): Promise<Buffer> {
   registerFonts(origin);
-  return renderToBuffer(<JourneyDocument origin={origin} students={students} />);
+  return renderToBuffer(<JourneyDocument origin={origin} />);
 }
