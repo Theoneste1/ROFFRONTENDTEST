@@ -155,26 +155,36 @@ html:focus-within { scroll-behavior: smooth; }
 }
 
 /* ─── The December Camp 2026 journey book (app/components/camp/CampJourneyBook.tsx): the page turn ─── */
-@keyframes journey-flip-next { from { transform: perspective(1600px) rotateY(-28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
-@keyframes journey-flip-prev { from { transform: perspective(1600px) rotateY(28deg); opacity: 0; } to { transform: perspective(1600px) rotateY(0); opacity: 1; } }
-.journey-flip-next { transform-origin: left center; animation: journey-flip-next 420ms cubic-bezier(.2, .7, .2, 1) both; }
-.journey-flip-prev { transform-origin: right center; animation: journey-flip-prev 420ms cubic-bezier(.2, .7, .2, 1) both; }
+/* Owner 2026-12-23: "open like a book". The page turns on the spine (its left edge): Next lifts the current page and turns
+   it over, uncovering the next page beneath; Previous turns the page before back in. A shadow deepens as the page lifts. */
+@keyframes journey-turn-next { from { transform: rotateY(0deg); } to { transform: rotateY(-92deg); } }
+@keyframes journey-turn-prev { from { transform: rotateY(-92deg); } to { transform: rotateY(0deg); } }
+@keyframes journey-turn-shade-next { from { opacity: 0; } to { opacity: 1; } }
+@keyframes journey-turn-shade-prev { from { opacity: 1; } to { opacity: 0; } }
+/* The reader's eye is at the top of the book (what is on screen), not the middle of a long page, so the turn does not slant. */
+.journey-stage { perspective: 2000px; perspective-origin: 50% 360px; }
+.journey-turn { position: absolute; top: 0; left: 0; right: 0; z-index: 5; transform-origin: left center; backface-visibility: hidden; will-change: transform; box-shadow: 8px 0 24px -8px rgb(15 23 42 / 0.35); }
+.journey-turn::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to left, rgb(15 23 42 / 0.28), rgb(15 23 42 / 0) 70%); }
+.journey-turn-next { animation: journey-turn-next 700ms cubic-bezier(.45, .05, .55, .95) both; }
+.journey-turn-prev { animation: journey-turn-prev 700ms cubic-bezier(.45, .05, .55, .95) both; }
+.journey-turn-next::after { animation: journey-turn-shade-next 700ms ease-in both; }
+.journey-turn-prev::after { animation: journey-turn-shade-prev 700ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .journey-flip-next, .journey-flip-prev { animation: none; }
+  .journey-turn { display: none; }
 }
 
 /* The journey book's notebook pages (owner 2026-12-22, from a photo of a handwritten page): off-white paper, grey
-   ruled lines every 30px (the text sits on them: every element is whole 30px lines), a red margin, blue ink. */
+   ruled lines every 28px (the text sits on them: every element is whole 28px lines), a red margin, blue ink. */
 .journey-paper {
   color: #1c3f94;
   background-color: #f8f7f3;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 24px, rgb(71 85 105 / 0.32) 24px, rgb(71 85 105 / 0.32) 25px, transparent 25px, transparent 30px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 22.5px, rgb(71 85 105 / 0.3) 22.5px, rgb(71 85 105 / 0.3) 23.5px, transparent 23.5px, transparent 28px);
 }
 .journey-margin { position: absolute; top: 0; bottom: 0; left: 40px; width: 2px; background: rgb(220 38 38 / 0.6); pointer-events: none; }
 @media (min-width: 640px) { .journey-margin { left: 108px; } }
 /* A word circled in ink, a highlighter stroke, dotted leaders: all inside one line, so the lines stay aligned. */
 .journey-ink-box { border: 1.5px solid currentColor; border-radius: 9999px; padding: 0 0.6em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .journey-highlight { color: inherit; background: rgb(253 224 71 / 0.55); padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-5px); }
+.journey-leader { border-bottom: 2px dotted rgb(28 63 148 / 0.45); transform: translateY(-4px); }
 /* The notebook's titles are handwritten too (Playpen Sans): beats the site-wide Mulish heading rule above. */
 .journey-paper :is(h1, h2, h3) { font-family: inherit; font-weight: 600; letter-spacing: 0; }

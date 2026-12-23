@@ -5,28 +5,27 @@
  * a red margin, the ROF logo at the head of every page, blue-ink handwriting in Playpen Sans) with each chapter's photo
  * in ROF blue. Rendered on the server (app/competitions/camp/journey-2026-pdf/route.tsx), like the help guides.
  */
-import { Document, Font, Image, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import {
   JOURNEY_MOTTO, JOURNEY_PAGES, JOURNEY_PHOTO_ALT, JOURNEY_PROGRESSION, JOURNEY_STAGES, JOURNEY_SUBTITLE, JOURNEY_TAGLINE, JOURNEY_TITLE,
-  journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
+  JOURNEY_CAMP_STUDENTS, JOURNEY_LINKS, JOURNEY_SITE, journeyPhotoSlot, journeyRoster, type JourneyBlock, type JourneyPage, type JourneyPhoto,
 } from "./journey-2026";
-import type { PublicCampStudent } from "../api/public-camp-list";
 
 /** A4 in points. Every line of text sits on a ruled line: lines every LINE points, text boxes LINE points tall. */
 const W = 595.28;
 const H = 841.89;
-const LINE = 22;
+const LINE = 21;
 const TOP = LINE * 3;            // where the writing starts (after the letterhead line)
 const BOTTOM = LINE * 3;
 const MARGIN_X = 62;             // the red margin
 const LEFT = MARGIN_X + 16;
 const RIGHT = 40;
 /** The ruled line sits just under the text's baseline: LINE_OFFSET points below the top of each line box. */
-const LINE_OFFSET = 17;
+const LINE_OFFSET = 16.2;
 
 const C = { ink: "#1c3f94", paper: "#f8f7f3", rule: "#b6bdc8", margin: "#e2898b", brand: "#114b9f", brand950: "#0b2545", amber: "#fcd34d", highlight: "#fde68a" };
 
-const BODY = 11.5;
+const BODY = 11;
 const lh = (size: number, lines = 1) => (LINE * lines) / size;
 
 let fontsReady = false;
@@ -90,7 +89,7 @@ function Cover({ origin }: { origin: string }) {
       <Image src={`${origin}/home/december-camp-cover.jpg`} style={{ width: W, height: 330, objectFit: "cover" }} />
       <View style={{ paddingHorizontal: 40, paddingTop: 30, flexGrow: 1 }}>
         <Text style={{ alignSelf: "flex-start", fontSize: 9, fontWeight: 600, color: C.brand950, backgroundColor: "#d9e2ff", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 }}>56,000+ Students Nationwide</Text>
-        <Text style={{ marginTop: 14, fontSize: 28, fontWeight: 600, lineHeight: 1.2, color: C.brand }}>{JOURNEY_TITLE}</Text>
+        <Text style={{ marginTop: 14, fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: C.brand }}>{JOURNEY_TITLE}</Text>
         <Text style={{ marginTop: 10, fontSize: 13, fontWeight: 600, lineHeight: 1.4 }}>{JOURNEY_SUBTITLE}</Text>
         <Text style={{ marginTop: 10, fontSize: 10.5, lineHeight: 1.6, color: "#434751" }}>{JOURNEY_TAGLINE}</Text>
       </View>
@@ -114,7 +113,7 @@ function Contents({ origin }: { origin: string }) {
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
       <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>THE JOURNEY TO THE ROF DECEMBER CAMP 2026</Text>
-      <Text style={{ fontSize: 18, fontWeight: 600, lineHeight: lh(18) }}>Contents</Text>
+      <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16) }}>Contents</Text>
       <View style={{ marginTop: LINE }}>
         {JOURNEY_PAGES.map((p) => (
           <View key={p.slug} style={{ flexDirection: "row" }}>
@@ -147,11 +146,11 @@ function Photo({ origin, photo }: { origin: string; photo: JourneyPhoto }) {
   );
 }
 
-function Block({ b, students, origin }: { b: JourneyBlock; students: readonly PublicCampStudent[] | null; origin: string }) {
+function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
   const text = { fontSize: BODY, lineHeight: lh(BODY), marginBottom: LINE } as const;
   if ("p" in b) return <Text style={text}>{b.p}</Text>;
   if ("strong" in b) return <Text style={{ ...text, fontWeight: 600 }}>{b.strong}</Text>;
-  if ("h" in b) return <Text style={{ fontSize: 13, fontWeight: 600, lineHeight: lh(13) }} minPresenceAhead={LINE * 2}>{b.h}</Text>;
+  if ("h" in b) return <Text style={{ fontSize: 12, fontWeight: 600, lineHeight: lh(12) }} minPresenceAhead={LINE * 2}>{b.h}</Text>;
   if ("list" in b) {
     return (
       <View style={{ marginBottom: LINE }}>
@@ -217,9 +216,27 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
       </View>
     );
   }
+  if ("signature" in b) {
+    return (
+      <View style={{ marginBottom: LINE, alignItems: "flex-end" }} wrap={false}>
+        <Text style={{ fontSize: 10, lineHeight: lh(10) }}>With best wishes,</Text>
+        <Text style={{ fontSize: 13, fontWeight: 600, lineHeight: lh(13) }}>{b.signature.org}</Text>
+      </View>
+    );
+  }
+  if ("links" in b) {
+    return (
+      <View style={{ marginBottom: LINE }}>
+        {JOURNEY_LINKS.filter((l) => b.links === true || b.links.includes(l.href)).map((l) => (
+          <Text key={l.href} style={{ fontSize: BODY, lineHeight: lh(BODY) }}>
+            –  <Link src={`${JOURNEY_SITE}${l.href}`} style={{ color: C.ink }}>{l.label}</Link>
+          </Text>
+        ))}
+      </View>
+    );
+  }
   if ("roster" in b) {
-    if (!students) return <Text style={text}>The list is on the website: lms.rwandaolympiadfoundation.org/competitions/camp/december-2026</Text>;
-    const rows = journeyRoster(students, b.roster);
+    const rows = journeyRoster(JOURNEY_CAMP_STUDENTS, b.roster);
     return (
       <View style={{ marginBottom: LINE }}>
         {rows.map((r, i) => (
@@ -230,22 +247,25 @@ function Block({ b, students, origin }: { b: JourneyBlock; students: readonly Pu
             </Text>
           </View>
         ))}
+        <Text style={{ fontSize: BODY, lineHeight: lh(BODY), fontWeight: 600 }}>
+          <Link src={`${JOURNEY_SITE}/competitions/camp/december-2026`} style={{ color: C.ink }}>See the full December 2026 Camp List: {JOURNEY_SITE.replace("https://", "")}/competitions/camp/december-2026</Link>
+        </Text>
       </View>
     );
   }
   return null;
 }
 
-function Chapter({ origin, page, last, students }: { origin: string; page: JourneyPage; last: boolean; students: readonly PublicCampStudent[] | null }) {
+function Chapter({ origin, page, last }: { origin: string; page: JourneyPage; last: boolean }) {
   return (
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
-      <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
-      <Text style={{ fontSize: 17, fontWeight: 600, lineHeight: lh(17), marginBottom: LINE }}>{page.title}</Text>
+      {page.kicker ? <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text> : null}
+      <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16), marginBottom: LINE }}>{page.title}</Text>
       {page.blocks.map((b, i) => (
         <View key={i}>
           {page.photo && i === journeyPhotoSlot(page.blocks) && <Photo origin={origin} photo={page.photo} />}
-          <Block b={b} students={students} origin={origin} />
+          <Block b={b} origin={origin} />
         </View>
       ))}
       {last && (
@@ -259,12 +279,13 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
   );
 }
 
-function JourneyDocument({ origin, students }: { origin: string; students: readonly PublicCampStudent[] | null }) {
+function JourneyDocument({ origin }: { origin: string }) {
+  // Owner 2026-12-23: read like a book — PDF readers that follow it open the cover alone, then two pages side by side.
   return (
-    <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en">
+    <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en" pageLayout="twoPageRight" pageMode="useNone">
       <Cover origin={origin} />
       <Contents origin={origin} />
-      {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} students={students} />)}
+      {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} />)}
     </Document>
   );
 }
@@ -272,8 +293,7 @@ function JourneyDocument({ origin, students }: { origin: string; students: reado
 export const JOURNEY_PDF_HREF = "/competitions/camp/journey-2026-pdf";
 export const JOURNEY_PDF_FILE = "The Journey to the ROF December Camp 2026.pdf";
 
-/** `students`: the public camp list (GET /public/camp-list), or null when it could not be read (the PDF points to the website). */
-export async function renderJourneyPdf(origin: string, students: readonly PublicCampStudent[] | null): Promise<Buffer> {
+export async function renderJourneyPdf(origin: string): Promise<Buffer> {
   registerFonts(origin);
-  return renderToBuffer(<JourneyDocument origin={origin} students={students} />);
+  return renderToBuffer(<JourneyDocument origin={origin} />);
 }

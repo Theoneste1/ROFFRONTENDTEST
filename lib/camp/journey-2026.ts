@@ -13,14 +13,22 @@ export type JourneyBlock =
   | { quote: string }
   | { glance: true }
   | { flow: true }
-  /** The selected students of one camp, read live from the public camp list (owner 2026-12-22). */
+  /** The selected students of one camp (JOURNEY_CAMP_STUDENTS, written in the book). */
   | { roster: JourneySubject }
   /** More photos of the stage, side by side (owner 2026-12-22). */
   | { gallery: JourneyPhoto[] }
   /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
-  | { figure: JourneyPhoto };
+  | { figure: JourneyPhoto }
+  /** The ROF useful links (owner 2026-12-23): the camp list, the registered schools, registration, the resources. */
+  /** The ROF useful links: all of them (true), or only the ones with these addresses. */
+  | { links: true | readonly string[] }
+  /** A letter's signature: the Rwanda Olympiad Foundation, no personal name (owner 2026-12-23). */
+  | { signature: { org: string } };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
+
+/** The order of the Olympiads in the book (owner 2026-12-23): Mathematics, then Physics, then Computing. */
+export const JOURNEY_OLYMPIADS: readonly JourneySubject[] = ["Mathematics", "Physics", "Computing"];
 
 /** One line of a camp's student list. */
 export interface JourneyStudent { name: string; school: string | null; level: string | null }
@@ -46,6 +54,7 @@ export interface JourneyPage {
   /** The address of the page (#slug). */
   slug: string;
   /** Small line above the title ("Chapter 3 · Stage 1"). */
+  /** "Chapter 3 · Stage 1"; empty for the Message to the Students, which reads as a letter (owner 2026-12-23). */
   kicker: string;
   title: string;
   /** A photo at the top of the page, in ROF blue (owner 2026-12-22): a file in public/home; none when the page has its photos in the text. */
@@ -239,8 +248,17 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { callout: "December Camp selection is not the same as national team selection. The students still have another important stage ahead: the Team Selection Tests." },
     ],
   },
-  ...(["Computing", "Mathematics", "Physics"] as const).map((subject): JourneyPage => ({
-    slug: `students-${subject.toLowerCase()}`, kicker: "Chapter 5 · The students", title: `The December Camp 2026 Students: ${subject}`,
+  /* The students by Olympiad (owner 2026-12-23): their own chapter, Mathematics, then Physics, then Computing. */
+  {
+    slug: "students", kicker: "Chapter 6", title: "The December Camp 2026 Students by Olympiad",
+    blocks: [
+      { p: "The students selected for the ROF December Camp 2026 are listed here within their respective Olympiad. Each of them has come a long way to earn this place." },
+      { list: JOURNEY_OLYMPIADS.map((s) => `${s} Olympiad`) },
+      { p: "Turn the page to see the students of each Olympiad, or open the December 2026 Camp List on the website." },
+    ],
+  },
+  ...JOURNEY_OLYMPIADS.map((subject): JourneyPage => ({
+    slug: `students-${subject.toLowerCase()}`, kicker: "Chapter 6", title: `${subject} Olympiad: the December Camp 2026 Students`,
     photo: subject === "Computing" ? "students-solving" : subject === "Mathematics" ? "roc-classroom" : "teacher-explaining",
     blocks: [
       { p: `These are the students selected for the ${subject} camp of the ROF December Camp 2026. Each of them has come a long way to earn this place — congratulations!` },
@@ -248,7 +266,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   })),
   {
-    slug: "progression", kicker: "Chapter 6", title: "Understanding the Academic Progression", photo: "pamo-stage",
+    slug: "progression", kicker: "Chapter 7", title: "Understanding the Academic Progression", photo: "pamo-stage",
     blocks: [
       { p: "One of the most important aspects of the ROF selection pathway is the progressive approach to academic training and specialization. As students advance through the programme, their learning moves from exposure to all three Olympiad disciplines towards focused preparation in one specific discipline." },
       { flow: true },
@@ -256,7 +274,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "after-december-camp", kicker: "Chapter 7", title: "What Comes After December Camp?", photo: "pamo-team",
+    slug: "after-december-camp", kicker: "Chapter 8", title: "What Comes After December Camp?", photo: "pamo-team",
     blocks: [
       { p: "Reaching December Camp is a major achievement, but it is not the final destination. The journey continues towards the selection of Rwanda's national Olympiad teams." },
       { h: "Team Selection Tests (TSTs)" },
@@ -271,7 +289,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "why-it-matters", kicker: "Chapter 8", title: "Why This Selection Process Matters", photo: "pamo-stage",
+    slug: "why-it-matters", kicker: "Chapter 9", title: "Why This Selection Process Matters", photo: "pamo-stage",
     blocks: [
       { p: "The ROF selection pathway is designed to ensure that opportunities to represent Rwanda internationally are earned through demonstrated ability, commitment, and performance." },
       { p: "It is not simply about selecting students who perform well in a single competition. It is about identifying promising students, giving them opportunities to develop, evaluating their progress, and preparing those who demonstrate the potential to compete at the highest levels." },
@@ -291,7 +309,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "what-it-means", kicker: "Chapter 9", title: "What This Achievement Means to Students, Parents, and Schools", photo: "teachers-workshop",
+    slug: "what-it-means", kicker: "Chapter 10", title: "What This Achievement Means to Students, Parents, and Schools", photo: "teachers-workshop",
     blocks: [
       { p: "The selection of students for December Camp is an achievement that deserves recognition beyond the individual students." },
       { h: "For students" },
@@ -305,16 +323,49 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp", photo: "summer-camp-group-2",
+    slug: "message-to-students", kicker: "", title: "A Message to the Students Selected for December Camp",
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
+      { strong: "You are part of the top 0.14% of those students: only about 80 of more than 56,000 made it all the way to December Camp." },
       { p: "You progressed through different competition stages, training opportunities, and additional selection assessments to earn your place at this camp. You have every reason to be proud of this achievement." },
       { p: "However, remember that this is not the end of the journey. The December Camp is another opportunity to learn, challenge yourself, improve, and prepare for the next stage." },
       { p: "You are now entering a more specialized phase of your Olympiad journey. Make the most of every training session. Learn from your coaches and fellow students. Be curious, ask questions, work hard, and support one another." },
       { p: "The road ahead will require commitment, discipline, and determination. After December Camp, you will have another opportunity to demonstrate your abilities through the Team Selection Tests. For some of you, this journey may eventually lead to the opportunity to represent Rwanda at an international Olympiad." },
       { quote: "Remember where you started. Appreciate where you are. Prepare for where you are going." },
       { strong: "Congratulations, and welcome to the ROF December Camp 2026!" },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
+    ],
+  },
+  /* Owner 2026-12-23: a letter to the coaches, thanking them for the resources, the trainings, the marking and the selection. */
+  {
+    slug: "message-to-coaches", kicker: "", title: "A Message to the Coaches",
+    blocks: [
+      { strong: "To all the coaches of the Rwanda Olympiad Foundation:" },
+      { p: "Behind every student selected for the December Camp 2026 stands the work of dedicated coaches. On behalf of the Rwanda Olympiad Foundation, thank you." },
+      { p: "Thank you for preparing the resources: the training materials, problem sets and past papers that our students learn from, in every round and at every camp." },
+      { p: "Thank you for the trainings: the sessions at the Summer Camp and the December Camp, and every hour spent explaining, challenging and guiding the students until a difficult idea became clear." },
+      { p: "Thank you for marking the students' papers. Careful, fair and patient marking is what makes every result trustworthy, and it often took long hours, late evenings and weekends." },
+      { p: "Thank you for selecting the students. Deciding who moves forward is never easy, and you did it with fairness, care and attention to each student's potential." },
+      { p: "Your knowledge, your time and your belief in these young people are what turn talent into excellence. Many of the students at this camp will remember a coach who explained a problem one more time, or who encouraged them not to give up." },
+      { strong: "Thank you for everything you do for Rwanda's young talent. We look forward to working with you at the December Camp and beyond." },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
+    ],
+  },
+  /* Owner 2026-12-23: a letter to the students who were not selected: this is not the end; Round 1 of 2027. */
+  {
+    slug: "message-to-students-not-selected", kicker: "", title: "A Message to the Students Who Were Not Selected",
+    blocks: [
+      { strong: "To every student who took part but was not selected for the December Camp 2026:" },
+      { p: "This is not the end of your journey. Reaching any stage of the Rwanda Olympiad competitions is already an achievement, and everything you have learned stays with you." },
+      { p: "Many Olympiad students were not selected the first time they tried. What made the difference was that they kept learning, kept practising and came back stronger." },
+      { strong: "Your next opportunity is close: Round 1 of the Rwanda Olympiad Competitions 2027 takes place on 15 January 2027." },
+      { p: "The competition is open to all primary and secondary schools in Rwanda, and to all students in Rwanda. So far, over 1,142 schools and 219,497 students have registered for the Competitions 2027." },
+      { p: "Check whether your school is registered. If it has not registered yet, there is still time: ask your school to register before the deadline, 05 January 2027." },
+      { links: ["/competitions/check", "/competitions/register"] },
+      { p: "Keep practising with the competition resources, ask your teachers and coaches for help, and believe in yourself." },
+      { quote: "This is not the end. It is the beginning of your next attempt." },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
     ],
   },
   {
@@ -362,6 +413,20 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       ] },
     ],
   },
+  {
+    slug: "useful-links", kicker: "More", title: "Useful Links and Information",
+    blocks: [
+      { p: "Everything you need about the December Camp and the Rwanda Olympiad Competitions, in one place." },
+      { h: "Useful links" },
+      { links: true },
+      { h: "Questions about the camp?" },
+      { list: [
+        "Contact Theoneste on WhatsApp: +250 780 850 611",
+        "Website: lms.rwandaolympiadfoundation.org",
+      ] },
+      { p: "Students already selected can open their invitation, confirm their attendance and upload the parental consent form by signing in to ROF LMS." },
+    ],
+  },
 ];
 
 /**
@@ -401,3 +466,121 @@ export function journeyHashOf(page: number): string {
 }
 
 export const JOURNEY_HREF = "/competitions/camp/journey-2026";
+
+/** The public site, for the links printed in the PDF. */
+export const JOURNEY_SITE = "https://lms.rwandaolympiadfoundation.org";
+
+/** Useful links in the book (owner 2026-12-23). */
+export const JOURNEY_LINKS: readonly { label: string; href: string }[] = [
+  { label: "The December 2026 Camp List", href: "/competitions/camp/december-2026" },
+  { label: "Rwanda Olympiad Competitions 2027: Registered Schools", href: "/competitions/check" },
+  { label: "Register your school for the Competitions 2027", href: "/competitions/register" },
+  { label: "Competition resources: Primary School", href: "/competitions/resources/primary" },
+  { label: "Competition resources: Juniors", href: "/competitions/resources/juniors" },
+  { label: "Competition resources: Seniors", href: "/competitions/resources/seniors" },
+];
+
+/** Lists show at most this many rows at a time, with Previous / Next (owner 2026-12-23). */
+export const LIST_PAGE_SIZE = 15;
+
+/**
+ * The students selected for the ROF December Camp 2026, written in the book (owner 2026-12-23: "write the list of the
+ * students in this book"), so the website and the PDF always show the same list without loading anything. Taken from
+ * the December 2026 Camp List on 2026-12-23: each student once per Olympiad (archived duplicate accounts left out).
+ */
+export const JOURNEY_CAMP_STUDENTS: readonly { studentName: string; subject: JourneySubject; schoolName: string | null; gradeLevel: string | null }[] = [
+  // Mathematics: 41 students
+  { studentName: "ABIJURU Brise Guannaelle", subject: "Mathematics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
+  { studentName: "Agakiza Eden", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "Aimee Dasia", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
+  { studentName: "Alessia Curie", subject: "Mathematics", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Ally Niyonkuru", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "Anne Belinda Geno", subject: "Mathematics", schoolName: "GS SAINT ALOYS", gradeLevel: "S4" },
+  { studentName: "ARAKAZA LEO VICTOR", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S2" },
+  { studentName: "ASHIMWE KEZA Gerardine", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S2" },
+  { studentName: "Baruch Rugero", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Belise Isimbi", subject: "Mathematics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Bertin MUHIRWA", subject: "Mathematics", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S6" },
+  { studentName: "Blaise Ishimwe", subject: "Mathematics", schoolName: "ES MARIE ADELAIDE", gradeLevel: "S2" },
+  { studentName: "Bliss BATONI HURU", subject: "Mathematics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S3" },
+  { studentName: "Celine Niyogushimwa", subject: "Mathematics", schoolName: "ESSF SHANGI", gradeLevel: "S4" },
+  { studentName: "Deborah ABIJURU", subject: "Mathematics", schoolName: "G.S.O BUTARE", gradeLevel: "S2" },
+  { studentName: "Flora Elyse INEZA", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Happy Regis Nambajimana", subject: "Mathematics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
+  { studentName: "Henry MIGAMBI", subject: "Mathematics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S5" },
+  { studentName: "Hertier Uzabakiriho nzamukunda", subject: "Mathematics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Herve UWAYEZU MUGABO", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "IGIRIJAMBO CYIZA Bienaimée", subject: "Mathematics", schoolName: "LYCEE NOTRE- DAME DE CITEAUX", gradeLevel: "S2" },
+  { studentName: "Imelda Ikuzwe", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "IRADUKIZA John Kenzi", subject: "Mathematics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Iradukunda Gad", subject: "Mathematics", schoolName: "ECOLE DES SCIENCES DE GISENYI", gradeLevel: "S3" },
+  { studentName: "Irakoze Kenza", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S2" },
+  { studentName: "ISIMBI SHEMA Igraine", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "Isubirizigihe Amos", subject: "Mathematics", schoolName: "Petit Seminaire Rwesero", gradeLevel: "S4" },
+  { studentName: "Jean D'Amour NDAYISHIMIYE", subject: "Mathematics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Jean de Dieu Hategekimana", subject: "Mathematics", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Julius NGANJI NKINDI", subject: "Mathematics", schoolName: "ES RUTOBWE", gradeLevel: "S3" },
+  { studentName: "KIREZI REMEZO Benitha", subject: "Mathematics", schoolName: "MARANYUNDO GIRLS SCHOOL", gradeLevel: "S3" },
+  { studentName: "Lucas Gianni Karekezi", subject: "Mathematics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
+  { studentName: "Munezero Olivier", subject: "Mathematics", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Noella Ishimwe", subject: "Mathematics", schoolName: "ES MARIE ADELAIDE", gradeLevel: "S2" },
+  { studentName: "Paulson ISHIMWE MANENE", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S2" },
+  { studentName: "Peace Urayeneza Akariza", subject: "Mathematics", schoolName: "GASHORA GIRLS ACADEMY OF SCIENCE AND TECHNOLOGY", gradeLevel: "S4" },
+  { studentName: "Rachel Iradukunda", subject: "Mathematics", schoolName: "New Explorers Girls Academy(NEGA) former ESPGA GASHORA", gradeLevel: "S3" },
+  { studentName: "Sandra Sandrass", subject: "Mathematics", schoolName: "Mere Agathe", gradeLevel: "S4" },
+  { studentName: "Serge RWEMA", subject: "Mathematics", schoolName: "G.S.O BUTARE", gradeLevel: "S4" },
+  { studentName: "Sonia Keza", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "TUYISENGE Prince", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  // Physics: 18 students
+  { studentName: "ABIJURU Brise Guannaelle", subject: "Physics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
+  { studentName: "Ally Niyonkuru", subject: "Physics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "Annaelle SHEJA", subject: "Physics", schoolName: "INYANGE GIRLS SCHOOL", gradeLevel: "S3" },
+  { studentName: "Belise Isimbi", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Bernice Sheilla NSHIMYUMUREMYI INEZA", subject: "Physics", schoolName: "Lycee De Kigali", gradeLevel: "S3" },
+  { studentName: "Bliss BATONI HURU", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S3" },
+  { studentName: "Happy Regis Nambajimana", subject: "Physics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
+  { studentName: "Julius NGANJI NKINDI", subject: "Physics", schoolName: "ES RUTOBWE", gradeLevel: "S3" },
+  { studentName: "Juni Mumo", subject: "Physics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "KIREZI REMEZO Benitha", subject: "Physics", schoolName: "MARANYUNDO GIRLS SCHOOL", gradeLevel: "S3" },
+  { studentName: "mugisha Gabriel beniz", subject: "Physics", schoolName: "G.S.MATER DEI", gradeLevel: "S2" },
+  { studentName: "MUHIRE Arnold Kelly", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S3" },
+  { studentName: "MUSONGA ISIMBI OLLA", subject: "Physics", schoolName: "GASHORA GIRLS ACADEMY OF SCIENCE AND TECHNOLOGY", gradeLevel: "S4" },
+  { studentName: "Rebecca Niyigena", subject: "Physics", schoolName: "ECOLE DES SCIENCES DE MUSANZE", gradeLevel: "S3" },
+  { studentName: "Roland Ndjamba", subject: "Physics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Rugamba Ganza Prince", subject: "Physics", schoolName: "GS JANJA", gradeLevel: "S4" },
+  { studentName: "Tresor Henock IZERE", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "TUYIZERE ALexis", subject: "Physics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
+  // Computing: 32 students
+  { studentName: "Agakiza Eden", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "Alessia Curie", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Amie Nikita Itetero", subject: "Computing", schoolName: "MARANYUNDO GIRLS SCHOOL", gradeLevel: "S5" },
+  { studentName: "Anitha KANYANA", subject: "Computing", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Anody PRINCE KEVIN", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Bonheur HIRWA UWITONZE", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Dylan NZIZA BAHIZI", subject: "Computing", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
+  { studentName: "Eloi IRAKOZE CYIZERE", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S6" },
+  { studentName: "Esther Apendi", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Ethan Mutyaba", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Gloria IGIRANEZA", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S4" },
+  { studentName: "Goretti Mukamana", subject: "Computing", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
+  { studentName: "HABIMANA Prince Ferdinand", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S6" },
+  { studentName: "Happy David", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S6" },
+  { studentName: "Hasset Jimma", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
+  { studentName: "HIRWA NKINDI Paula", subject: "Computing", schoolName: "LYCEE NOTRE- DAME DE CITEAUX", gradeLevel: "S3" },
+  { studentName: "IGIRIJAMBO CYIZA Bienaimée", subject: "Computing", schoolName: "LYCEE NOTRE- DAME DE CITEAUX", gradeLevel: "S2" },
+  { studentName: "IHUMURE Vainqueur Jesue", subject: "Computing", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S5" },
+  { studentName: "Imelda Ikuzwe", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "ITANGISHAKA Chance", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Jayden Osago", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Jean de Dieu Hategekimana", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  { studentName: "Joyce Sulumo", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
+  { studentName: "Kethia IGIHOZO NIYO", subject: "Computing", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
+  { studentName: "Mugisha Cedrick", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S4" },
+  { studentName: "MUNEZA Jules", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S5" },
+  { studentName: "NIYOTWIRINGIYE Elysee", subject: "Computing", schoolName: "G.S STE BERNADETTE SAVE", gradeLevel: "S4" },
+  { studentName: "NTWARI RUGWIRO Morgan", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S5" },
+  { studentName: "Sam Remy Nishimwe", subject: "Computing", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S6" },
+  { studentName: "Smith NTWARI Odrick", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S6" },
+  { studentName: "TUYISENGE GRACE", subject: "Computing", schoolName: "ECOLE DES SCIENCES BYIMANA", gradeLevel: "S4" },
+  { studentName: "UMUNEZERO Aimee Ketia", subject: "Computing", schoolName: "FAWE GIRLS SCHOOL", gradeLevel: "S3" },
+];
