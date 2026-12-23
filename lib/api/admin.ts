@@ -108,6 +108,8 @@ export interface UserFilters {
   isActive?: boolean;
   isApproved?: boolean;
   isActivated?: boolean;
+  /** ARCHIVED: the archived accounts (owner 2026-12-23: they show nowhere else). */
+  accountStatus?: "ACTIVE" | "DEACTIVATED" | "SUSPENDED" | "ARCHIVED";
   search?: string;
   /** Teachers, Coaches and Head Coaches by banking status (capability bankingDetails). Never used for bulk actions. */
   banking?: "COMPLETE" | "INCOMPLETE" | "PARTIAL" | "NOT_STARTED" | "NEEDS_CORRECTION";
