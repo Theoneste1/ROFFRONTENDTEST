@@ -263,7 +263,7 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
   return (
     <Page size="A4" style={pageStyle}>
       <Paper origin={origin} />
-      <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text>
+      {page.kicker ? <Text style={{ fontSize: 8.5, letterSpacing: 1.5, lineHeight: lh(8.5), opacity: 0.75 }}>{page.kicker.toUpperCase()}</Text> : null}
       <Text style={{ fontSize: 16, fontWeight: 600, lineHeight: lh(16), marginBottom: LINE }}>{page.title}</Text>
       {page.blocks.map((b, i) => (
         <View key={i}>

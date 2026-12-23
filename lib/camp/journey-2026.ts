@@ -53,6 +53,7 @@ export interface JourneyPage {
   /** The address of the page (#slug). */
   slug: string;
   /** Small line above the title ("Chapter 3 · Stage 1"). */
+  /** "Chapter 3 · Stage 1"; empty for the Message to the Students, which reads as a letter (owner 2026-12-23). */
   kicker: string;
   title: string;
   /** A photo at the top of the page, in ROF blue (owner 2026-12-22): a file in public/home; none when the page has its photos in the text. */
@@ -321,10 +322,11 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "message-to-students", kicker: "Chapter 11", title: "A Message to the Students Selected for December Camp",
+    slug: "message-to-students", kicker: "", title: "A Message to the Students Selected for December Camp",
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
+      { strong: "You are part of the 0.08% of those students who made it all the way to December Camp." },
       { p: "You progressed through different competition stages, training opportunities, and additional selection assessments to earn your place at this camp. You have every reason to be proud of this achievement." },
       { p: "However, remember that this is not the end of the journey. The December Camp is another opportunity to learn, challenge yourself, improve, and prepare for the next stage." },
       { p: "You are now entering a more specialized phase of your Olympiad journey. Make the most of every training session. Learn from your coaches and fellow students. Be curious, ask questions, work hard, and support one another." },
@@ -335,7 +337,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "bigger-picture", kicker: "Chapter 12", title: "The Bigger Picture: Building Rwanda's Next Generation of Olympiad Talent", photo: "pamo-flags",
+    slug: "bigger-picture", kicker: "Chapter 11", title: "The Bigger Picture: Building Rwanda's Next Generation of Olympiad Talent", photo: "pamo-flags",
     blocks: [
       { p: "The ROF Olympiad programme is about more than selecting students for international competitions. It is about creating opportunities for young people across Rwanda to discover their abilities, develop their intellectual potential, and pursue academic excellence." },
       { p: "Through Mathematics, Physics, and Computing, students develop valuable skills such as:" },
@@ -353,7 +355,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "conclusion", kicker: "Chapter 13", title: "Conclusion", photo: "december-camp-flag",
+    slug: "conclusion", kicker: "Chapter 12", title: "Conclusion", photo: "december-camp-flag",
     blocks: [
       { p: "The journey to the ROF December Camp is a demonstration of what can be achieved through structured competition, talent identification, training, and continuous assessment." },
       { p: "From more than 56,000 students in Round 1 to the students selected for the December Camp, each stage has played an important role in identifying and developing promising young talents." },

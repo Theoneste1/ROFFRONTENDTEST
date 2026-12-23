@@ -183,6 +183,7 @@ const LINE = "leading-[28px]";
 
 /** "Chapter 3 · Stage 1" → "Ch. 3" in the margin; "About" stays. */
 function marginLabel(kicker: string): string {
+  if (!kicker) return ""; // the Message to the Students is a letter: no chapter (owner 2026-12-23)
   const m = /^Chapter (\d+)/.exec(kicker);
   return m ? `Ch. ${m[1]}:` : `${kicker}:`;
 }
@@ -214,7 +215,7 @@ function Contents({ onOpen }: { onOpen: (p: number) => void }) {
         {JOURNEY_PAGES.map((p, i) => (
           <li key={p.slug}>
             <button type="button" onClick={() => onOpen(i + 2)} className={`group flex w-full items-baseline gap-2 text-left text-[14px] ${LINE}`}>
-              <span className="w-14 shrink-0 sm:w-16">{/^Chapter (\d+)/.exec(p.kicker)?.[1] ?? "–"}</span>
+              <span className="w-14 shrink-0 sm:w-16">{/^Chapter (\d+)/.exec(p.kicker)?.[1] ?? (p.kicker ? "–" : "")}</span>
               <span className="flex-1 group-hover:underline">{p.title}</span>
               <span className="shrink-0 pl-2">{i + 3}</span>
             </button>
@@ -231,7 +232,7 @@ function Chapter({ index }: { index: number }) {
   const last = index === JOURNEY_PAGES.length - 1;
   return (
     <Paper label={marginLabel(p.kicker)} labelledBy={`journey-${p.slug}`}>
-      <p className={`text-[10.5px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>
+      {p.kicker && <p className={`text-[10.5px] uppercase tracking-[0.15em] opacity-75 ${LINE}`}>{p.kicker}</p>}
       <h2 id={`journey-${p.slug}`} className={`text-[17px] font-semibold sm:text-[19px] ${LINE}`}>{p.title}</h2>
       <div className={`mt-[28px] space-y-[28px] text-[14px] ${LINE}`}>
         {p.blocks.map((b, i) => (
