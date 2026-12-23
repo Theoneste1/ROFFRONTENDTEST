@@ -26,6 +26,9 @@ export type JourneyBlock =
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
+/** The order of the Olympiads in the book (owner 2026-12-23): Mathematics, then Physics, then Computing. */
+export const JOURNEY_OLYMPIADS: readonly JourneySubject[] = ["Mathematics", "Physics", "Computing"];
+
 /** One line of a camp's student list. */
 export interface JourneyStudent { name: string; school: string | null; level: string | null }
 
@@ -243,8 +246,17 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { callout: "December Camp selection is not the same as national team selection. The students still have another important stage ahead: the Team Selection Tests." },
     ],
   },
-  ...(["Computing", "Mathematics", "Physics"] as const).map((subject): JourneyPage => ({
-    slug: `students-${subject.toLowerCase()}`, kicker: "Chapter 5 · The students", title: `The December Camp 2026 Students: ${subject}`,
+  /* The students by Olympiad (owner 2026-12-23): their own chapter, Mathematics, then Physics, then Computing. */
+  {
+    slug: "students", kicker: "Chapter 6", title: "The December Camp 2026 Students by Olympiad",
+    blocks: [
+      { p: "The students selected for the ROF December Camp 2026 are listed here within their respective Olympiad. Each of them has come a long way to earn this place." },
+      { list: JOURNEY_OLYMPIADS.map((s) => `${s} Olympiad`) },
+      { p: "Turn the page to see the students of each Olympiad, or open the December 2026 Camp List on the website." },
+    ],
+  },
+  ...JOURNEY_OLYMPIADS.map((subject): JourneyPage => ({
+    slug: `students-${subject.toLowerCase()}`, kicker: "Chapter 6", title: `${subject} Olympiad: the December Camp 2026 Students`,
     photo: subject === "Computing" ? "students-solving" : subject === "Mathematics" ? "roc-classroom" : "teacher-explaining",
     blocks: [
       { p: `These are the students selected for the ${subject} camp of the ROF December Camp 2026. Each of them has come a long way to earn this place — congratulations!` },
@@ -252,7 +264,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   })),
   {
-    slug: "progression", kicker: "Chapter 6", title: "Understanding the Academic Progression", photo: "pamo-stage",
+    slug: "progression", kicker: "Chapter 7", title: "Understanding the Academic Progression", photo: "pamo-stage",
     blocks: [
       { p: "One of the most important aspects of the ROF selection pathway is the progressive approach to academic training and specialization. As students advance through the programme, their learning moves from exposure to all three Olympiad disciplines towards focused preparation in one specific discipline." },
       { flow: true },
@@ -260,7 +272,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "after-december-camp", kicker: "Chapter 7", title: "What Comes After December Camp?", photo: "pamo-team",
+    slug: "after-december-camp", kicker: "Chapter 8", title: "What Comes After December Camp?", photo: "pamo-team",
     blocks: [
       { p: "Reaching December Camp is a major achievement, but it is not the final destination. The journey continues towards the selection of Rwanda's national Olympiad teams." },
       { h: "Team Selection Tests (TSTs)" },
@@ -275,7 +287,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "why-it-matters", kicker: "Chapter 8", title: "Why This Selection Process Matters", photo: "pamo-stage",
+    slug: "why-it-matters", kicker: "Chapter 9", title: "Why This Selection Process Matters", photo: "pamo-stage",
     blocks: [
       { p: "The ROF selection pathway is designed to ensure that opportunities to represent Rwanda internationally are earned through demonstrated ability, commitment, and performance." },
       { p: "It is not simply about selecting students who perform well in a single competition. It is about identifying promising students, giving them opportunities to develop, evaluating their progress, and preparing those who demonstrate the potential to compete at the highest levels." },
@@ -295,7 +307,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "what-it-means", kicker: "Chapter 9", title: "What This Achievement Means to Students, Parents, and Schools", photo: "teachers-workshop",
+    slug: "what-it-means", kicker: "Chapter 10", title: "What This Achievement Means to Students, Parents, and Schools", photo: "teachers-workshop",
     blocks: [
       { p: "The selection of students for December Camp is an achievement that deserves recognition beyond the individual students." },
       { h: "For students" },
@@ -309,7 +321,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "message-to-students", kicker: "Chapter 10", title: "A Message to the Students Selected for December Camp",
+    slug: "message-to-students", kicker: "Chapter 11", title: "A Message to the Students Selected for December Camp",
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
@@ -323,7 +335,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "bigger-picture", kicker: "Chapter 11", title: "The Bigger Picture: Building Rwanda's Next Generation of Olympiad Talent", photo: "pamo-flags",
+    slug: "bigger-picture", kicker: "Chapter 12", title: "The Bigger Picture: Building Rwanda's Next Generation of Olympiad Talent", photo: "pamo-flags",
     blocks: [
       { p: "The ROF Olympiad programme is about more than selecting students for international competitions. It is about creating opportunities for young people across Rwanda to discover their abilities, develop their intellectual potential, and pursue academic excellence." },
       { p: "Through Mathematics, Physics, and Computing, students develop valuable skills such as:" },
@@ -341,7 +353,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     ],
   },
   {
-    slug: "conclusion", kicker: "Chapter 12", title: "Conclusion", photo: "december-camp-flag",
+    slug: "conclusion", kicker: "Chapter 13", title: "Conclusion", photo: "december-camp-flag",
     blocks: [
       { p: "The journey to the ROF December Camp is a demonstration of what can be achieved through structured competition, talent identification, training, and continuous assessment." },
       { p: "From more than 56,000 students in Round 1 to the students selected for the December Camp, each stage has played an important role in identifying and developing promising young talents." },

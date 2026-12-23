@@ -26,7 +26,7 @@ test("each camp's student list: by name, each student once, nothing about answer
     { studentName: "Agakiza Eden", subject: "Mathematics", schoolName: "AOA", gradeLevel: "S4" },
   ], "Computing");
   assert.deepEqual(rows.map((r) => r.name), ["agakiza eden", "Zawadi B"]);
-  assert.deepEqual(JOURNEY_PAGES.filter((p) => p.blocks.some((b) => "roster" in b)).map((p) => p.slug), ["students-computing", "students-mathematics", "students-physics"]);
+  assert.deepEqual(JOURNEY_PAGES.filter((p) => p.blocks.some((b) => "roster" in b)).map((p) => p.slug), ["students-mathematics", "students-physics", "students-computing"]);
 });
 
 test("photos go in the middle of a page, never first or last, never right after a heading (owner 2026-12-22)", async () => {

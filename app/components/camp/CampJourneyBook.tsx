@@ -385,7 +385,7 @@ function Glance() {
   );
 }
 
-/** Chapter 6: each stage on its lines, an arrow line between them. */
+/** Chapter 7: each stage on its lines, an arrow line between them. */
 function Flow() {
   return (
     <ol>
