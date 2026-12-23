@@ -29,11 +29,11 @@ test("each camp's student list: by name, each student once, nothing about answer
   assert.deepEqual(JOURNEY_PAGES.filter((p) => p.blocks.some((b) => "roster" in b)).map((p) => p.slug), ["students-mathematics", "students-physics", "students-computing"]);
 });
 
-test("the students are written in the book: Mathematics, Physics, Computing; each student once per Olympiad (owner 2026-12-23)", async () => {
+test("the students are written in the book: Mathematics, Physics, Computing; each student once per Olympiad, not those who said they are not coming (owner 2026-12-23)", async () => {
   const { JOURNEY_CAMP_STUDENTS, journeyRoster } = await import("../lib/camp/journey-2026.ts");
   const count = (s) => journeyRoster(JOURNEY_CAMP_STUDENTS, s).length;
-  assert.deepEqual([count("Mathematics"), count("Physics"), count("Computing")], [41, 18, 32]);
-  assert.equal(JOURNEY_CAMP_STUDENTS.length, 91, "no student twice in one Olympiad");
+  assert.deepEqual([count("Mathematics"), count("Physics"), count("Computing")], [37, 12, 31]);
+  assert.equal(JOURNEY_CAMP_STUDENTS.length, 80, "no student twice in one Olympiad");
   assert.ok(!readFileSync(new URL("../app/components/camp/CampJourneyBook.tsx", import.meta.url), "utf8").includes("usePublicCampList"), "nothing to load");
 });
 

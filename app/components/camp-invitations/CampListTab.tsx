@@ -191,7 +191,8 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
   const [search, setSearch] = useState("");
   // Owner 2026-12-22: the camp and answer filters are hidden until "Filters" is tapped; chosen ones show as tags.
   const [showFilters, setShowFilters] = useState(false);
-  const all = items;
+  // Owner 2026-12-23: a student who said they are not coming is not on the list (public and staff); Invitations still has them.
+  const all = useMemo(() => items.filter((r) => r.response !== "DECLINED"), [items]);
   const subjects = useMemo(() => [...new Set(all.map((r) => r.subject))].sort(), [all]);
   const rows = useMemo(() => campListRows(all, { subject, answer, search }), [all, subject, answer, search]);
   // Owner 2026-12-23: at most 15 students at a time, with Previous / Next; back to the first page when the filters change.
@@ -231,11 +232,10 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
       </header>
 
       {showTotals && (
-        <section aria-label="Camp attendance summary" className="grid grid-cols-4 gap-2 sm:gap-3">
-          <Stat label="Invited" value={totals.invited} active={answer === "ALL"} tone={STATUS_NUMBER.ALL} onClick={() => setAnswer("ALL")} />
+        <section aria-label="Camp attendance summary" className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Stat label="Students" value={totals.invited} active={answer === "ALL"} tone={STATUS_NUMBER.ALL} onClick={() => setAnswer("ALL")} />
           <Stat label="Confirmed" value={totals.confirmed} active={answer === "ATTENDING"} tone={STATUS_NUMBER.ATTENDING} onClick={() => setAnswer("ATTENDING")} />
           <Stat label="Pending" value={totals.notYet} active={answer === "PENDING"} tone={STATUS_NUMBER.PENDING} onClick={() => setAnswer("PENDING")} />
-          <Stat label="Declined" value={totals.declined} active={answer === "DECLINED"} tone={STATUS_NUMBER.DECLINED} onClick={() => setAnswer("DECLINED")} />
         </section>
       )}
 
@@ -267,7 +267,7 @@ export function CampListView({ items, showForms = true, showTotals = true }: { i
             <div className="space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Answer</p>
               <Chips label="Filter by answer" value={answer} onChange={setAnswer} options={[
-                { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" }, { value: "DECLINED", label: "Not coming" },
+                { value: "ALL", label: "Everyone" }, { value: "ATTENDING", label: "Confirmed" }, { value: "PENDING", label: "Not yet" },
               ]} />
             </div>
           </div>
