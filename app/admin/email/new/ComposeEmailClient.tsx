@@ -4,7 +4,8 @@ import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Send, X } from "lucide-react";
+import { ArrowLeft, Paperclip, Send, X } from "lucide-react";
+import { EMAIL_FILE_ACCEPT, MAX_EMAIL_FILES, emailFileProblem, fileSize } from "@/lib/communication-groups/rules";
 import {
   EMAIL_ROLES,
   EMAIL_ROLE_LABEL,
@@ -20,14 +21,14 @@ import {
   type EmailRole,
 } from "@/lib/admin-ops/email";
 import { errorMessage } from "@/lib/api/errors";
-import type { EmailUser } from "@/lib/api/admin-ops";
+import { emailApi, type EmailAttachment, type EmailUser } from "@/lib/api/admin-ops";
 import type { SchoolRef } from "@/lib/api/types";
 import { useEmailUsers, useSendEmail } from "@/lib/queries/admin-ops";
 import { useAdminDivisions } from "@/lib/queries/admin";
 import { roleLabel } from "@/lib/auth/roles";
 import { Alert } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
-import { AdminPage, Card, ConfirmDialog, FilterPills, RequirePermission, SearchInput, SelectFilter, TableMessage, btnPrimary, td, th } from "../../components/adminUi";
+import { AdminPage, Card, ConfirmDialog, FilterPills, RequirePermission, SearchInput, SelectFilter, TableMessage, btnPrimary, btnSecondary, td, th } from "../../components/adminUi";
 import { Field, SchoolPicker, SelectInput, TextInput } from "../../users/components/userUi";
 
 export default function ComposeEmailClient() {
@@ -79,12 +80,31 @@ function Composer() {
     if (Object.keys(found).length === 0) setConfirming(true);
   }
 
+  // Documents attached to the e-mail (owner 2026-12-23).
+  const [files, setFiles] = useState<EmailAttachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  async function addFiles(list: FileList | null) {
+    setFileError(null);
+    let count = files.length;
+    for (const f of Array.from(list ?? [])) {
+      if (count >= MAX_EMAIL_FILES) { setFileError(`Attach at most ${MAX_EMAIL_FILES} documents.`); break; }
+      const p = emailFileProblem(f);
+      if (p) { setFileError(p); continue; }
+      setUploading(true);
+      try { const up = await emailApi.uploadAttachment(f); setFiles((x) => [...x, up]); count++; } catch (e) { setFileError(errorMessage(e)); }
+      finally { setUploading(false); }
+    }
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
   async function doSend() {
     if (inFlight.current) return;
     inFlight.current = true;
     setSendError(null);
     try {
-      const job = await send.mutateAsync(buildSendPayload(state, idempotencyKey));
+      const job = await send.mutateAsync({ ...buildSendPayload(state, idempotencyKey), ...(files.length && { attachmentIds: files.map((f) => f.id) }) });
       router.push(`/admin/email/jobs/${job.id}?sent=${job.alreadyExisted ? "existing" : "new"}${job.dryRun ? "&dry=1" : ""}`);
     } catch (err) {
       // Shown on the page (the dialog closes): nothing was queued unless the job page opens.
@@ -116,6 +136,27 @@ function Composer() {
               />
             )}
           </Field>
+          {/* Owner 2026-12-23: documents attached to the e-mail (PDF, Word, PowerPoint or pictures; at most 5, 10 MB each). */}
+          <div className="space-y-2" data-testid="email-attachments">
+            {files.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {files.map((f) => (
+                  <li key={f.id} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 py-1 pl-2 pr-1 text-xs text-gray-800">
+                    <Paperclip className="h-3 w-3" aria-hidden="true" /> {f.name} <span className="text-gray-500">{fileSize(f.size)}</span>
+                    <button type="button" aria-label={`Remove ${f.name}`} className="rounded p-0.5 hover:bg-slate-200" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}><X className="h-3 w-3" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {fileError && <Alert tone="error">{fileError}</Alert>}
+            <div className="flex flex-wrap items-center gap-3">
+              <input ref={fileInput} type="file" multiple accept={EMAIL_FILE_ACCEPT} className="hidden" onChange={(e) => addFiles(e.target.files)} data-testid="email-attach-input" />
+              <button type="button" className={btnSecondary} disabled={uploading || files.length >= MAX_EMAIL_FILES} onClick={() => fileInput.current?.click()}>
+                <Paperclip className="h-4 w-4" aria-hidden="true" /> {uploading ? "Uploading…" : "Attach a document"}
+              </button>
+              <span className="text-xs text-gray-500">PDF, Word, PowerPoint or a picture · at most {MAX_EMAIL_FILES}, 10 MB each</span>
+            </div>
+          </div>
         </Card>
 
         <Card className="p-6 space-y-4 h-fit">
@@ -202,6 +243,7 @@ function Composer() {
               <p>
                 <span className="font-semibold">“{state.subject.trim()}”</span> will be sent to {recipientsSummary()}.
               </p>
+              {files.length > 0 && <p className="text-sm">Attached: {files.map((f) => f.name).join(", ")}</p>}
               <p className="text-xs text-gray-600">It cannot be recalled once sent.</p>
             </div>
           }
