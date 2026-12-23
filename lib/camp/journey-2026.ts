@@ -490,7 +490,7 @@ export const LIST_PAGE_SIZE = 15; // the same as lib/list-page-size.ts (checked 
  * who said they are not coming are left out (owner 2026-12-23).
  */
 export const JOURNEY_CAMP_STUDENTS: readonly { studentName: string; subject: JourneySubject; schoolName: string | null; gradeLevel: string | null }[] = [
-  // Mathematics: 37 students
+  // Mathematics: 36 students
   { studentName: "ABIJURU Brise Guannaelle", subject: "Mathematics", schoolName: "COLLEGE SAINT ANDRE", gradeLevel: "S3" },
   { studentName: "Agakiza Eden", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
   { studentName: "Aimee Dasia", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
@@ -524,7 +524,6 @@ export const JOURNEY_CAMP_STUDENTS: readonly { studentName: string; subject: Jou
   { studentName: "Paulson ISHIMWE MANENE", subject: "Mathematics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S2" },
   { studentName: "Peace Urayeneza Akariza", subject: "Mathematics", schoolName: "GASHORA GIRLS ACADEMY OF SCIENCE AND TECHNOLOGY", gradeLevel: "S4" },
   { studentName: "Rachel Iradukunda", subject: "Mathematics", schoolName: "New Explorers Girls Academy(NEGA) former ESPGA GASHORA", gradeLevel: "S3" },
-  { studentName: "Sandra Sandrass", subject: "Mathematics", schoolName: "Mere Agathe", gradeLevel: "S4" },
   { studentName: "Serge RWEMA", subject: "Mathematics", schoolName: "G.S.O BUTARE", gradeLevel: "S4" },
   { studentName: "Sonia Keza", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
   { studentName: "TUYISENGE Prince", subject: "Mathematics", schoolName: "African Olympiad Academy", gradeLevel: "S5" },
@@ -532,18 +531,16 @@ export const JOURNEY_CAMP_STUDENTS: readonly { studentName: string; subject: Jou
   { studentName: "Ally Niyonkuru", subject: "Physics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
   { studentName: "Annaelle SHEJA", subject: "Physics", schoolName: "INYANGE GIRLS SCHOOL", gradeLevel: "S3" },
   { studentName: "Belise Isimbi", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
-  { studentName: "Bernice Sheilla NSHIMYUMUREMYI INEZA", subject: "Physics", schoolName: "Lycee De Kigali", gradeLevel: "S3" },
   { studentName: "Juni Mumo", subject: "Physics", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
-  { studentName: "mugisha Gabriel beniz", subject: "Physics", schoolName: "G.S.MATER DEI", gradeLevel: "S2" },
+  { studentName: "mugisha Gabriel bniz", subject: "Physics", schoolName: "G.S.MATER DEI", gradeLevel: "S2" },
   { studentName: "MUHIRE Arnold Kelly", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S3" },
   { studentName: "MUSONGA ISIMBI OLLA", subject: "Physics", schoolName: "GASHORA GIRLS ACADEMY OF SCIENCE AND TECHNOLOGY", gradeLevel: "S4" },
   { studentName: "Rebecca Niyigena", subject: "Physics", schoolName: "ECOLE DES SCIENCES DE MUSANZE", gradeLevel: "S3" },
   { studentName: "Rugamba Ganza Prince", subject: "Physics", schoolName: "GS JANJA", gradeLevel: "S4" },
+  { studentName: "Sheilla Bernice Ineza Nshimyumuremyi", subject: "Physics", schoolName: "Lycee De Kigali", gradeLevel: "S3" },
   { studentName: "Tresor Henock IZERE", subject: "Physics", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
   { studentName: "TUYIZERE ALexis", subject: "Physics", schoolName: "NTARE LOUISENLUND", gradeLevel: "S3" },
-  // Computing: 31 students
-  { studentName: "Agakiza Eden", subject: "Computing", schoolName: "African Olympiad Academy", gradeLevel: "S4" },
-  { studentName: "Alessia Curie", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
+  // Computing: 29 students
   { studentName: "Amie Nikita Itetero", subject: "Computing", schoolName: "MARANYUNDO GIRLS SCHOOL", gradeLevel: "S5" },
   { studentName: "Anitha KANYANA", subject: "Computing", schoolName: "Hope Haven Christian School of Kigali", gradeLevel: "S5" },
   { studentName: "Anody PRINCE KEVIN", subject: "Computing", schoolName: "Rwanda Coding Academy", gradeLevel: "S4" },
