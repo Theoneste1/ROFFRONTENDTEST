@@ -6,6 +6,8 @@
  * closed message, instructions, contact e-mail and support link edited (forms.editMessages). Every change is
  * audited and listed under History. Rules: lib/admin/form-availability.ts.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminFormsApi, type AdminFormView } from "@/lib/api/admin-forms";
@@ -366,6 +368,7 @@ function MessagesDialog({ form, onClose, onSaved }: { form: AdminFormView; onClo
 
 function HistoryDialog({ form, onClose }: { form: AdminFormView; onClose: () => void }) {
   const history = useQuery({ queryKey: queryKeys.adminForms.history(form.key), queryFn: () => adminFormsApi.history(form.key, 50) });
+  const { pageRows, pager } = usePagedRows(history.data ?? []);
   return (
     <Modal title={`${form.label}: history`} onClose={onClose} wide>
       {history.isPending ? (
@@ -376,7 +379,7 @@ function HistoryDialog({ form, onClose }: { form: AdminFormView; onClose: () => 
         <p className="text-sm text-slate-600">No changes yet.</p>
       ) : (
         <ol className="space-y-3" data-testid="form-history">
-          {history.data.map((row) => (
+          {pageRows.map((row) => (
             <li key={row.id} className="border border-slate-100 rounded-lg p-3">
               <p className="text-xs text-slate-600">
                 {formatDateTime(row.createdAt)} · {historySource(row)} · {row.actorUsername ?? "deleted account"}
@@ -393,6 +396,7 @@ function HistoryDialog({ form, onClose }: { form: AdminFormView; onClose: () => 
           ))}
         </ol>
       )}
+      {history.data && <Pagination {...pager} />}
     </Modal>
   );
 }

@@ -6,6 +6,8 @@
  * Activity and Outcomes sub-tabs were removed: the backend has no per-student
  * mentor data (gap B1) and the last two were placeholders.
  */
+import Pagination from '@/app/components/ui/Pagination';
+import { usePagedRows } from '@/app/components/ui/usePagedRows';
 import React, { useMemo, useState } from 'react';
 import { Users, Award, Calendar, FileText, Folder, ChevronRight, ChevronDown, BarChart3, User } from 'lucide-react';
 import type { TeachingScope } from '@/lib/api/types';
@@ -84,6 +86,7 @@ function OverviewPanel({ scope, data, onOpenTab }: { scope: TeachingScope; data:
     .slice(0, 4);
   const pipeline = Object.entries(data.reviewPipeline).filter(([, n]) => (n ?? 0) > 0);
   const completion = Math.round(data.students.completionRate);
+  const { pageRows: assignmentRows, pager: assignmentPager } = usePagedRows(data.assignments);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -120,7 +123,7 @@ function OverviewPanel({ scope, data, onOpenTab }: { scope: TeachingScope; data:
             <p className="text-sm text-gray-600">No published assignments in this course yet.</p>
           ) : (
             <div className="space-y-4">
-              {data.assignments.map((a) => (
+              {assignmentRows.map((a) => (
                 <div key={a.id} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-gray-800 truncate">{a.title}</p>
@@ -133,6 +136,7 @@ function OverviewPanel({ scope, data, onOpenTab }: { scope: TeachingScope; data:
               ))}
             </div>
           )}
+          <Pagination {...assignmentPager} />
           {pipeline.length > 0 && (
             <div className="mt-6 pt-4 border-t border-gray-100">
               <p className="text-xs font-semibold text-gray-600 mb-2">Review pipeline (all coaches)</p>

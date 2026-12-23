@@ -8,6 +8,7 @@
  * withdrawing also suspends the account. Earlier years are read-only (the
  * backend refuses changes to them).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ const STATUS: Record<EnrollmentStatus, { label: string; cls: string }> = {
   GRADUATED: { label: "Graduated", cls: "bg-blue-50 text-blue-700" },
   WITHDRAWN: { label: "Withdrawn", cls: "bg-gray-100 text-gray-600" },
 };
-const PAGE_SIZE = 50;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 const enrolError = (e: unknown) => (isApiError(e) && e.code && YEAR_ERRORS[e.code]) || errorMessage(e);
 /** The same error with its plain-language message (ConfirmDialog shows `errorMessage`). */
 const plain = (e: unknown) => (isApiError(e) ? new ApiError(e.status, e.code, enrolError(e), e.details, e.requestId) : e);

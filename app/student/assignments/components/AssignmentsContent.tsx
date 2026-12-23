@@ -1,5 +1,6 @@
 'use client';
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { ArrowUpDown, SlidersHorizontal } from 'lucide-react';
 import { useMyAssignments } from '@/lib/queries/assessment';
@@ -20,7 +21,7 @@ import { serverListParams } from '@/lib/assessment/my-assignments-query';
 type StatusFilter = StudentStatusFilter;
 type SortKey = 'deadline-asc' | 'deadline-desc' | 'title';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 /**
  * Search (`q`), course and paging run on the server. With the backend feature

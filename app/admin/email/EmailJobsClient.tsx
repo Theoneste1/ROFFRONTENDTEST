@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MailPlus, Newspaper } from "lucide-react";
@@ -27,7 +28,7 @@ function EmailJobs() {
   const pathname = usePathname();
   const params = useSearchParams();
   const page = Math.max(1, Number(params.get("page")) || 1);
-  const jobs = useEmailJobs({ page, limit: 20 });
+  const jobs = useEmailJobs({ page, limit: LIST_PAGE_SIZE });
   const detection = useBackendCapabilities().detection;
   const { can } = useSession();
   // The news mailing list (owner 2026-11-23) lives next to bulk e-mail: the Administrators' side menu is full.

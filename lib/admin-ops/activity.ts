@@ -1,3 +1,4 @@
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 /**
  * Learning-activity log filters (pure; unit-tested in tests/admin-ops.test.mjs).
  * The values are the backend's ActivityType enum (prisma/schema.prisma).
@@ -60,7 +61,7 @@ export interface ActivityQuery {
 }
 
 /** URL search params → the query sent to GET /admin/activity (invalid values are left out). */
-export function activityQuery(p: { userId?: string | null; courseId?: string | null; type?: string | null; from?: string | null; to?: string | null; page?: string | null }, limit = 25): ActivityQuery {
+export function activityQuery(p: { userId?: string | null; courseId?: string | null; type?: string | null; from?: string | null; to?: string | null; page?: string | null }, limit = LIST_PAGE_SIZE): ActivityQuery {
   const q: ActivityQuery = { page: Math.max(1, Number(p.page) || 1), limit };
   if (p.userId && isUuid(p.userId)) q.userId = p.userId;
   if (p.courseId && isUuid(p.courseId)) q.courseId = p.courseId;

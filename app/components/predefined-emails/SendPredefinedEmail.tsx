@@ -31,6 +31,7 @@ import {
 import Pagination from "@/app/components/ui/Pagination";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, FilterPills, Modal, SearchInput, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { AttachmentFile, EmailPreviewFrame, ToneBadge, field, labelText, type Msg } from "./shared";
 
 type View = "send" | "sendings";
@@ -539,6 +540,7 @@ function SendingDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const [filter, setFilter] = useState<"all" | "FAILED" | "PENDING" | "SENT">("all");
   const d = sending.data;
   const rows = d ? (filter === "all" ? d.deliveries : d.deliveries.filter((x) => x.status === filter)) : [];
+  const { pageRows, pager } = usePagedRows(rows, filter);
   return (
     <Modal title={d ? d.emailName : "Sending"} onClose={onClose} wide>
       {sending.isPending ? <LoadingBlock /> : sending.isError ? <ErrorState error={sending.error} onRetry={() => sending.refetch()} /> : d && (
@@ -558,7 +560,7 @@ function SendingDetail({ id, onClose }: { id: string; onClose: () => void }) {
           ]} />
           {rows.length === 0 ? <p className="text-sm text-gray-600">Nothing here.</p> : (
             <ul className="max-h-[50vh] overflow-y-auto divide-y divide-gray-100 rounded-lg border border-gray-200">
-              {rows.map((x) => (
+              {pageRows.map((x) => (
                 <li key={x.email} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-gray-900 break-all">{x.email}</p>
@@ -573,6 +575,7 @@ function SendingDetail({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </ul>
           )}
+          <Pagination {...pager} />
         </div>
       )}
     </Modal>

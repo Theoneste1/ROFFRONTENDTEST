@@ -6,6 +6,7 @@
  * before every applicable deadline, extensions included — the backend decides), even automatic distribution between the
  * chosen authorised coaches, manual assignment and reassignment (mandatory reason), and each coach's progress.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useId, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { testMarkingApi, type MarkingOverview, type ReviewRow } from "@/lib/api/test-marking";
@@ -159,7 +160,7 @@ function Assignments({ testId, o, onDone }: { testId: string; o: MarkingOverview
   const [picked, setPicked] = useState<string[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [reassigning, setReassigning] = useState<ReviewRow | null>(null);
-  const filters = { status, q: q || undefined, page, limit: 20 };
+  const filters = { status, q: q || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.review(testId, { ...filters, for: "assign" }), queryFn: () => testMarkingApi.list(testId, filters), placeholderData: keepPreviousData });
   const after = (m: string) => {
     setPicked([]);

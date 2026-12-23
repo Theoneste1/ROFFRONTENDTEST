@@ -11,6 +11,8 @@
  *     Coaches do not have to approve … changed automatically" — it applies at once; the old mark is kept as history.
  * The server checks every rule again.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { marksApi, marksReportsApi, type MarkChange, type MarksAudience } from "@/lib/api/marks-reports";
@@ -62,6 +64,7 @@ export function MarkChangesPanel({ audience, programmeId }: { audience: MarksAud
   const api = marksApi(audience);
   const q = useQuery({ queryKey: ["marks-report", "mark-changes", audience, programmeId], queryFn: () => api.markChanges({ programmeId }) });
   const pending = audience === "staff" ? (q.data ?? []).filter((c) => c.status === "PENDING") : [];
+  const { pageRows, pager } = usePagedRows(q.data ?? []);
   return (
     <details className="mb-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm" aria-label="Mark changes" data-testid="mr-mark-changes">
       <summary className="cursor-pointer text-sm font-semibold text-gray-900">
@@ -72,8 +75,8 @@ export function MarkChangesPanel({ audience, programmeId }: { audience: MarksAud
       {q.isPending ? <LoadingBlock /> : q.isError ? <ErrorState error={q.error} title="Couldn't load the mark changes" onRetry={() => q.refetch()} /> : q.data.length === 0 ? (
         <p className="mt-2 text-sm text-gray-600">None yet.</p>
       ) : (
-        <ul className="mt-2 max-h-80 divide-y divide-gray-100 overflow-y-auto">
-          {q.data.map((c) => (
+        <ul className="mt-2 divide-y divide-gray-100">
+          {pageRows.map((c) => (
             <li key={c.id} className="py-2 text-sm" data-testid={`mr-change-${c.id}`}>
               <p className="font-semibold text-gray-900">{c.student ?? "—"} · {c.testTitle} · Q{c.question}: {markText(c.oldMarks)} → {markText(c.newMarks)} <span className="font-normal text-gray-600">(out of {c.maxMarks})</span></p>
               <p className="text-xs text-gray-700">“{c.reason}” — {c.requestedBy ?? "—"}, {formatDateTime(c.requestedAt)}</p>
@@ -81,6 +84,7 @@ export function MarkChangesPanel({ audience, programmeId }: { audience: MarksAud
           ))}
         </ul>
       )}
+      {q.data && <Pagination {...pager} />}
     </details>
   );
 }

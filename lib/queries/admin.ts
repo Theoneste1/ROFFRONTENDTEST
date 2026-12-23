@@ -6,6 +6,7 @@
  * browser), so mutations invalidate the whole `admin` namespace plus the
  * specific non-admin caches they change.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminDashboardApi,
@@ -190,7 +191,7 @@ export function useSchools(params: { search?: string; page?: number; limit?: num
 export function useSchool(id: string | undefined, page = 1) {
   return useQuery({
     queryKey: queryKeys.admin.school(id ?? "", page),
-    queryFn: () => schoolsApi.get(id!, { page, limit: 20 }),
+    queryFn: () => schoolsApi.get(id!, { page, limit: LIST_PAGE_SIZE }),
     enabled: !!id,
     placeholderData: keepPreviousData,
   });
@@ -521,7 +522,7 @@ export function useModerationReport(id: string | undefined) {
 export function useModerationActions(page = 1) {
   return useQuery({
     queryKey: queryKeys.admin.moderationActions(page),
-    queryFn: () => moderationApi.actions({ page, limit: 20 }),
+    queryFn: () => moderationApi.actions({ page, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 }
@@ -529,7 +530,7 @@ export function useModerationActions(page = 1) {
 export function useHiddenComments(page = 1) {
   return useQuery({
     queryKey: queryKeys.admin.hiddenComments(page),
-    queryFn: () => moderationApi.hiddenComments({ page, limit: 20 }),
+    queryFn: () => moderationApi.hiddenComments({ page, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 }

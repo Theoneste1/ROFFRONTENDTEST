@@ -5,6 +5,7 @@
  * (every status: create, edit, replace files, publish / unpublish / archive / restore, versions); with only
  * competitions.resources.view, the published library (category tabs in ?category=).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -26,7 +27,7 @@ import Pagination from "@/app/components/ui/Pagination";
 import CompetitionsGate from "./CompetitionsGate";
 import CompetitionResourceLibrary from "./CompetitionResourceLibrary";
 
-const LIMIT = 25;
+const LIMIT = LIST_PAGE_SIZE;
 const STATUS_BADGE: Record<CompetitionResourceStatus, string> = { DRAFT: "bg-slate-100 text-slate-700", PUBLISHED: "bg-emerald-50 text-emerald-700", ARCHIVED: "bg-gray-100 text-gray-600" };
 const currentYear = () => new Date().getFullYear();
 

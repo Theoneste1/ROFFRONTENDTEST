@@ -11,6 +11,8 @@ import { Search } from "lucide-react";
 import { initials, studentProfilesApi } from "@/lib/api/student-profiles";
 import { ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 
 const PROGRAMMES = [{ value: "", label: "All programmes" }, { value: "MATHEMATICS", label: "Mathematics" }, { value: "PHYSICS", label: "Physics" }, { value: "COMPUTING", label: "Computing" }];
 const PROGRAMME_NAME: Record<string, string> = { MATHEMATICS: "Mathematics", PHYSICS: "Physics", COMPUTING: "Computing" };
@@ -21,6 +23,7 @@ export default function FindStudents() {
   const [query, setQuery] = useState<{ q: string; programme: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const results = useQuery({ queryKey: ["student-search", query], queryFn: () => studentProfilesApi.search(query!.q, query!.programme), enabled: !!query });
+  const { pageRows, pager } = usePagedRows(results.data ?? [], query ? `${query.q}|${query.programme}` : "");
   function submit(e: FormEvent) {
     e.preventDefault();
     if (text.trim().length < 2) return setProblem("Type at least 2 characters.");
@@ -43,7 +46,7 @@ export default function FindStudents() {
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-600 shadow-sm" data-testid="search-empty">No student matches. Students appear here only if they chose to be found.</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="search-results">
-          {results.data.map((r) => (
+          {pageRows.map((r) => (
             <li key={r.id}>
               <Link href={`/student/profiles/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm hover:ring-2 hover:ring-brand/30">
                 {r.avatarUrl ? (
@@ -60,6 +63,7 @@ export default function FindStudents() {
           ))}
         </ul>
       )}
+      {query && <Pagination {...pager} />}
     </PageFrame>
   );
 }

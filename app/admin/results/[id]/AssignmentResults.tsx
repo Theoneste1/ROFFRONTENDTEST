@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -32,7 +33,7 @@ export default function AssignmentResults({ assignmentId }: { assignmentId: stri
   const report = useAssignmentReport(a ? { courseId: a.courseId, divisionId: a.divisionId, status: a.status } : {});
   const [status, setStatus] = useState<"" | SubmissionStatus>("");
   const [page, setPage] = useState(1);
-  const subs = useAdminSubmissions({ assignmentId, status: status || undefined, page, limit: 20 }, !!a);
+  const subs = useAdminSubmissions({ assignmentId, status: status || undefined, page, limit: LIST_PAGE_SIZE }, !!a);
 
   const back = (
     <Link href="/admin/results" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-700 mb-3 transition-colors">

@@ -18,6 +18,8 @@ import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useSchoolCampInvitations, useSchoolCampRemind, useSharedCampInvitations } from "@/lib/queries/camp-invitations";
 import { SharedCampList } from "@/app/components/camp-invitations/SharedCampInvitations";
 import PdfPages from "@/app/components/ui/PdfPages";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { PageFrame, FilterPills } from "@/app/components/ui/PageFrame";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 
@@ -50,6 +52,7 @@ export default function SchoolCampInvitations() {
   const rows = useMemo(() => (data.data?.invitations ?? []).filter((i) => (!campId || i.camp.id === campId) && (
     show === "all" || (show === "pending" && !i.answer) || (show === "attending" && i.answer?.response === "ATTENDING") || (show === "declined" && i.answer?.response === "DECLINED")
   )), [data.data, campId, show]);
+  const { pageRows, pager } = usePagedRows(rows, `${campId}|${show}`);
   const all = (data.data?.invitations ?? []).filter((i) => !campId || i.camp.id === campId);
   const count = (f: (i: SchoolInvitation) => boolean) => all.filter(f).length;
 
@@ -103,7 +106,7 @@ export default function SchoolCampInvitations() {
                 <tr><th className={th}>Student</th><th className={th}>Camp</th><th className={th}>Answer</th><th className={th}>Expected arrival</th><th className={th}><span className="sr-only">Letter</span></th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.length === 0 ? <tr><td className={td} colSpan={5}>No student here.</td></tr> : rows.map((i) => {
+                {rows.length === 0 ? <tr><td className={td} colSpan={5}>No student here.</td></tr> : pageRows.map((i) => {
                   const a = answerOf(i);
                   return (
                     <tr key={i.id}>
@@ -135,6 +138,7 @@ export default function SchoolCampInvitations() {
               </tbody>
             </table>
           </div>
+          <Pagination {...pager} />
           {letter && (
             <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label={`Letter of ${letter.name}`}>
               <div className="flex items-center justify-between gap-2">

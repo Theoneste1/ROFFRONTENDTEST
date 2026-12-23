@@ -28,6 +28,7 @@ import { isMarkedSignedOut } from "../auth/signed-out";
 import { setLoginNotice } from "../auth/notice";
 import { UPLOAD_ORIGIN } from "./upload-origin";
 import { trackUpload } from "./upload-progress";
+import { LIST_PAGE_SIZE } from "../list-page-size";
 import type { CurrentUser, MePermissions, TokenResponse } from "./types";
 
 export const API_BASE = "/api/v1";
@@ -260,11 +261,21 @@ export function uploadFallsBackToProxy(error: unknown, signal?: AbortSignal): bo
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
 }
 
+/**
+ * A list page asked for without a size gets 15 rows (owner 2026-12-23: no list shows more than 15 at a time).
+ * Every backend list that takes `page` also takes `limit`, and none caps it below 15.
+ */
+export function withListPageSize(query: Record<string, QueryValue>): Record<string, QueryValue> {
+  const asksForPage = query.page !== undefined && query.page !== null && query.page !== "";
+  const hasSize = query.limit !== undefined && query.limit !== null && query.limit !== "";
+  return asksForPage && !hasSize ? { ...query, limit: LIST_PAGE_SIZE } : query;
+}
+
 export function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
   if (!query) return url;
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
+  for (const [key, value] of Object.entries(withListPageSize(query))) {
     if (value === undefined || value === null || value === "") continue;
     params.set(key, String(value));
   }

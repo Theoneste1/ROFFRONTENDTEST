@@ -13,6 +13,8 @@
  * student left the teacher's scope is flagged for review; the teacher's directly assigned students are listed (assign
  * them from a school's "Teacher & student access" page).
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DELEGATION_RULES, TEACHER_DELEGATIONS, teachersAdminApi, type TeacherDelegation } from "@/lib/api/accounts";
@@ -77,6 +79,7 @@ export default function TeacherAccessCard({ teacherId }: { teacherId: string }) 
   // With student scopes the same permission may be given again with another scope (the backend refuses an identical one).
   const granted = new Set(tsa ? [] : activeDelegations.map((d) => d.permission));
   const myStudents = (assignedStudents.data?.data ?? []);
+  const studentsPage = usePagedRows(myStudents);
   const canGrant = active.length > 0 || (tsa && myStudents.length > 0);
   // Without an active school the backend refuses a school-wide delegation: default to the assigned students then.
   const scope: StudentScope = grant.scope ?? (active.length > 0 ? "SCHOOL" : "ASSIGNED");
@@ -262,7 +265,7 @@ export default function TeacherAccessCard({ teacherId }: { teacherId: string }) 
                 {myStudents.length === 0 ? (
                   <li className="px-3 py-2 text-xs text-gray-500">None. Assign students from a school&apos;s &ldquo;Teacher &amp; student access&rdquo; page.</li>
                 ) : (
-                  myStudents.map((a) => (
+                  studentsPage.pageRows.map((a) => (
                     <li key={a.id} className="px-3 py-2 flex items-center justify-between gap-2 text-sm">
                       <span className="min-w-0">
                         {personName(a.student)}{" "}
@@ -279,6 +282,7 @@ export default function TeacherAccessCard({ teacherId }: { teacherId: string }) 
                 )}
               </ul>
             )}
+            <Pagination {...studentsPage.pager} />
           </section>
         )}
       </div>

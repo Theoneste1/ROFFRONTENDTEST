@@ -11,6 +11,7 @@
  * (GET /admin/programmes/:id/members?role=MENTOR) and the programme courses ×
  * divisions from the participation report (reports.view).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/errors";
@@ -21,7 +22,7 @@ import { Alert, ErrorState, Spinner } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
 import { TableCard, TableMessage, btnPrimary, td, th } from "@/app/admin/components/adminUi";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 const selectCls = "border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal min-w-[180px] bg-white";
 
 function changeError(e: unknown) {

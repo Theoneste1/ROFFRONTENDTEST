@@ -1,6 +1,7 @@
 "use client";
 
 /** News subscribers and mailings (lib/api/subscribers.ts). */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { publicSubscribersApi, subscribersApi, type SubscriberInput } from "../api/subscribers";
 import type { Audience, SubscriberFilters } from "../subscribers/rules";
@@ -19,7 +20,7 @@ function useInvalidate() {
 }
 
 export function useSubscribers(f: SubscriberFilters, enabled = true) {
-  return useQuery({ queryKey: keys.list(f), queryFn: () => subscribersApi.list({ ...f, limit: 25 }), placeholderData: keepPreviousData, enabled });
+  return useQuery({ queryKey: keys.list(f), queryFn: () => subscribersApi.list({ ...f, limit: LIST_PAGE_SIZE }), placeholderData: keepPreviousData, enabled });
 }
 export function useSubscriberSummary(enabled = true) {
   return useQuery({ queryKey: keys.summary(), queryFn: subscribersApi.summary, enabled });

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -134,7 +135,7 @@ const BANKING_FILTERS: { value: string; label: string }[] = [
   { value: "NEEDS_CORRECTION", label: "Needs correction" },
 ];
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export default function UsersTableClient() {
   const router = useRouter();

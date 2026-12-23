@@ -6,6 +6,7 @@
  * failure or skip, and Cancel for one still waiting or running. `?type=` filters by record type; `?operation=` opens
  * one. Operations are started from the lists (schools, school claims, teacher and coach applications, users).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -46,7 +47,7 @@ export default function BulkRecordsClient() {
   const [openId, setOpenId] = useState<string | null>(focus);
   const loading = caps.loading || permissionsStatus === "loading";
   const visible = !loading && permissionsStatus === "ready" && genericBulkAvailable(caps.detection, can);
-  const filters = { ...(type && { entityType: type }), page, limit: 20 };
+  const filters = { ...(type && { entityType: type }), page, limit: LIST_PAGE_SIZE };
   const list = useQuery({
     queryKey: queryKeys.bulk.list(filters),
     queryFn: () => bulkApi.list(filters),
@@ -175,7 +176,7 @@ function OperationDetail({ id, withHeader }: { id: string; withHeader?: boolean 
     refetchInterval: (q) => (q.state.data && isOperationActive(q.state.data) ? POLL_MS : false),
   });
   const active = detail.data ? isOperationActive(detail.data) : false;
-  const filters = { ...(outcome && { outcome }), page, limit: 25 };
+  const filters = { ...(outcome && { outcome }), page, limit: LIST_PAGE_SIZE };
   const items = useQuery({
     queryKey: queryKeys.bulk.items(id, filters),
     queryFn: () => bulkApi.items(id, filters),

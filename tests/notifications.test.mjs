@@ -73,8 +73,8 @@ test("delivery log: type filter lists the four decision types; labels fall back 
 });
 
 test("delivery log: query omits empty filters and clamps the page", () => {
-  assert.deepEqual(deliveryQuery("", "", 1), { page: 1, limit: 25 });
-  assert.deepEqual(deliveryQuery("FAILED", "permissions.granted", 3), { status: "FAILED", type: "permissions.granted", page: 3, limit: 25 });
+  assert.deepEqual(deliveryQuery("", "", 1), { page: 1, limit: 15 });
+  assert.deepEqual(deliveryQuery("FAILED", "permissions.granted", 3), { status: "FAILED", type: "permissions.granted", page: 3, limit: 15 });
   assert.equal(deliveryQuery("", "", 0).page, 1);
   assert.equal(deliveryQuery("", "", Number.NaN).page, 1);
 });

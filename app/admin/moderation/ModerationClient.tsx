@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -20,7 +21,7 @@ function ReportsTab() {
   const [reason, setReason] = useState<"" | ReportReason>("");
   const [targetType, setTargetType] = useState<"" | "THREAD" | "COMMENT">("");
   const [page, setPage] = useState(1);
-  const reports = useModerationReports({ status: status || undefined, reason: reason || undefined, targetType: targetType || undefined, page, limit: 20 });
+  const reports = useModerationReports({ status: status || undefined, reason: reason || undefined, targetType: targetType || undefined, page, limit: LIST_PAGE_SIZE });
   const reset = () => setPage(1);
 
   return (

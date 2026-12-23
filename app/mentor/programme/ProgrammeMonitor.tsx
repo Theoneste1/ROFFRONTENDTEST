@@ -25,6 +25,7 @@
  * grading happen in Assignments and Reviews, only through course × division
  * assignments an Administrator created.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import CoachInvite from "./CoachInvite";
 import CoachCourseAccess from "./CoachCourseAccess";
@@ -68,7 +69,7 @@ const ALL_PROGRAMMES: Partial<Record<Tab, string>> = {
   activity: "Coach activity covers",
   log: "The activity log covers",
 };
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export default function ProgrammeMonitor() {
   const { can, role } = useSession();

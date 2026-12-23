@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { downloadCsv, type AdminAssignmentFilters } from "@/lib/api/admin";
@@ -24,7 +25,7 @@ const TABS: { label: string; value: "" | AssignmentStatus }[] = [
   { label: "Archived", value: "ARCHIVED" },
 ];
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 /** Reviewed = approved + published of the submissions received. */
 function ReviewProgress({ row }: { row: AssignmentReportRow | undefined }) {

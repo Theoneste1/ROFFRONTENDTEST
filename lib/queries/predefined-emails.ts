@@ -1,6 +1,7 @@
 "use client";
 
 /** Predefined e-mails (owner 2026-12-09): the Administrators' management and every sender's queries. */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { predefinedEmailsApi, type NewMember, type SendInput } from "../api/predefined-emails";
 import { sendingOpen } from "../predefined-emails/rules";
@@ -131,7 +132,7 @@ export const useEmailSchools = (filters: { q: string; district: string; register
   useQuery({
     queryKey: K.schools(filters),
     queryFn: () =>
-      predefinedEmailsApi.schools({ q: filters.q || undefined, district: filters.district || undefined, registered: filters.registered || undefined, page: filters.page, limit: 20 }),
+      predefinedEmailsApi.schools({ q: filters.q || undefined, district: filters.district || undefined, registered: filters.registered || undefined, page: filters.page, limit: LIST_PAGE_SIZE }),
     enabled,
     placeholderData: keepPreviousData,
   });

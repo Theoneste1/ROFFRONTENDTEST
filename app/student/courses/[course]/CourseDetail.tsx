@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BookOpen, CheckCircle2, FileText, MessageSquare, NotebookPen } from "lucide-react";
@@ -11,6 +12,9 @@ import { formatDate } from "@/lib/format";
 import type { CourseResource, ResourceType } from "@/lib/api/types";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import FileButton from "@/app/components/ui/FileButton";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import DiscussionPanel from "@/app/components/discussions/DiscussionPanel";
 import { divisionLabel } from "../../components/studentUi";
 
@@ -248,6 +252,14 @@ function ResourceList({
   courseId: string;
   highlightId?: string;
 }) {
+  const { pageRows, pager } = usePagedRows(items);
+  // A resource opened from a link is on its own page of the list (15 at a time), shown once.
+  const [shownHighlight, setShownHighlight] = useState<string | undefined>(undefined);
+  const highlightIndex = highlightId ? items.findIndex((r) => r.id === highlightId) : -1;
+  if (highlightId && highlightIndex >= 0 && shownHighlight !== highlightId) {
+    setShownHighlight(highlightId);
+    pager.onPage(Math.floor(highlightIndex / LIST_PAGE_SIZE) + 1);
+  }
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-bold">{title}</h2>
@@ -258,7 +270,7 @@ function ResourceList({
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-600">{empty}</p>
       ) : (
-        items.map((r) => (
+        pageRows.map((r) => (
           <div
             key={r.id}
             id={`resource-${r.id}`}
@@ -297,6 +309,7 @@ function ResourceList({
           </div>
         ))
       )}
+      <Pagination {...pager} />
     </div>
   );
 }

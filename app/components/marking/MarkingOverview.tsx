@@ -29,6 +29,8 @@ import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedba
 import { PageFrame } from "@/app/components/ui/PageFrame";
 import { FilterBar } from "@/app/components/ui/FilterBar";
 import { Card, SearchInput, btnPrimary, btnSecondary, td, th } from "@/app/admin/components/adminUi";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { MarkingStatusBadge } from "./MarkingStatusBadge";
 import { ProgressBar, StatTile } from "./StatTile";
 
@@ -320,6 +322,7 @@ function CoachWorkload({ rows }: { rows: CoachRow[] }) {
   const [show, setShow] = useState<CoachShow>("");
   const shown = filterCoaches(rows, q).filter((r) =>
     show === "returned" ? r.returned > 0 : show === "notStarted" ? r.notStarted > 0 : show === "done" ? r.assigned > 0 && r.marked >= r.assigned : true);
+  const { pageRows, pager } = usePagedRows(shown, `${q}|${show}`);
   return (
     <Section
       eyebrow="Coaches" title="Coach workload & progress" testId="mo-coaches"
@@ -349,7 +352,7 @@ function CoachWorkload({ rows }: { rows: CoachRow[] }) {
           {shown.length === 0 && (
             <tr><td colSpan={7} className="px-6 py-10 text-center text-xs text-gray-500">{rows.length === 0 ? "No papers are assigned to coaches yet." : "No coach matches."}</td></tr>
           )}
-          {shown.map((r) => (
+          {pageRows.map((r) => (
             <tr key={r.coach.id} data-testid={`mo-coach-${r.coach.id}`}>
               <td className={td}>
                 <span className="flex items-center gap-3 whitespace-nowrap font-medium text-gray-900"><Avatar coach={r.coach} />{personName(r.coach)}</span>
@@ -364,6 +367,7 @@ function CoachWorkload({ rows }: { rows: CoachRow[] }) {
           ))}
         </tbody>
       </ScrollTable>
+      {pager.totalPages > 1 && <div className="px-4 pb-4 sm:px-6"><Pagination {...pager} /></div>}
     </Section>
   );
 }
@@ -496,6 +500,7 @@ function RecentTests({ data }: { data: Dashboard }) {
 }
 
 function AdminCoaches({ rows }: { rows: CoachRow[] }) {
+  const { pageRows, pager } = usePagedRows(rows);
   return (
     <Section title="Coach workload (top 20)" caption="Those with the most unfinished marking first." testId="mo-coaches">
       <ScrollTable testId="mo-coach-table">
@@ -511,7 +516,7 @@ function AdminCoaches({ rows }: { rows: CoachRow[] }) {
           {rows.length === 0 && (
             <tr><td colSpan={4} className="px-6 py-10 text-center text-xs text-gray-500">No papers are assigned to coaches yet.</td></tr>
           )}
-          {rows.map((r) => (
+          {pageRows.map((r) => (
             <tr key={r.coach.id} data-testid={`mo-coach-${r.coach.id}`}>
               <td className={`${td} font-medium text-gray-900`}>{personName(r.coach)}</td>
               <td className={`${td} tabular-nums`} data-testid="mo-coach-assigned">{r.assigned}</td>
@@ -523,6 +528,7 @@ function AdminCoaches({ rows }: { rows: CoachRow[] }) {
           ))}
         </tbody>
       </ScrollTable>
+      {pager.totalPages > 1 && <div className="px-4 pb-4 sm:px-6"><Pagination {...pager} /></div>}
     </Section>
   );
 }

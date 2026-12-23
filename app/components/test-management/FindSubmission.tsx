@@ -7,6 +7,7 @@
  * wide screens, a stacked list on phones (no sideways scrolling). "Submission report" opens the report builder with the
  * test-submissions source and its correction columns chosen (custom reports; "Corrected only" as a quick filter).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ function Finder() {
     return () => clearTimeout(t);
   }, [text, q]);
 
-  const filters = { q: q || undefined, subjectId: subjectId || undefined, level: level || undefined, status: status || undefined, page, limit: 20 };
+  const filters = { q: q || undefined, subjectId: subjectId || undefined, level: level || undefined, status: status || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.reassignable(filters), queryFn: () => submissionReassignmentApi.search(filters), placeholderData: keepPreviousData });
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
 

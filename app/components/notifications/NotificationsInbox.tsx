@@ -5,6 +5,7 @@
  * paging, mark read or unread, mark all read. Items open their role-correct
  * page and are marked read on the way.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { CheckCheck, ChevronRight, Mail, MailOpen } from "lucide-react";
 import type { AppNotification, NotificationCategory } from "@/lib/api/types";
@@ -16,7 +17,7 @@ import { FilterPills, PageFrame } from "@/app/components/ui/PageFrame";
 import Pagination from "@/app/components/ui/Pagination";
 import { CATEGORIES, CATEGORY_META, NotificationLink, notificationMeta, useOpenNotification } from "./notificationUi";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 type Show = "all" | "unread";
 
 export default function NotificationsInbox() {

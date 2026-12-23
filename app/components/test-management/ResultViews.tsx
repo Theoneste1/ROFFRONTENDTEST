@@ -12,6 +12,7 @@
  *   - Dashboard widgets: StaffTestsWidget (tests.view), CoachTestsWidget (tests.mark), TeacherTestsWidget
  *     (tests.submitForStudents), StudentTestsWidget (tests.submit) — each only with the feature and the permission.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -114,7 +115,7 @@ export function MyResults() {
 
 function MyResultsList() {
   const [page, setPage] = useState(1);
-  const f = { page, limit: 20 };
+  const f = { page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.myResults(f), queryFn: () => myResultsApi.list(f), placeholderData: keepPreviousData });
   return (
     <PageFrame title="My results" description="Your published test results: marks per question, total and comments.">
@@ -191,7 +192,7 @@ export function SchoolResultTests({ audience = "teacher" }: { audience?: ResultA
 
 function SchoolTestsList({ audience }: { audience: ResultAudience }) {
   const [page, setPage] = useState(1);
-  const f = { page, limit: 20 };
+  const f = { page, limit: LIST_PAGE_SIZE };
   const a = audienceOf(audience);
   const list = useQuery({ queryKey: queryKeys.tests.schoolResultTests({ ...f, audience }), queryFn: () => a.api.tests(f), placeholderData: keepPreviousData });
   const whose = useWhose(audience);
@@ -225,7 +226,7 @@ export function SchoolResults({ testId, audience = "teacher" }: { testId: string
 function SchoolResultsList({ testId, audience }: { testId: string; audience: ResultAudience }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const f = { ...(q && { q }), page, limit: 25 };
+  const f = { ...(q && { q }), page, limit: LIST_PAGE_SIZE };
   const a = audienceOf(audience);
   const whose = useWhose(audience);
   const list = useQuery({ queryKey: queryKeys.tests.schoolResults(testId, { ...f, audience }), queryFn: () => a.api.results(testId, f), placeholderData: keepPreviousData, retry: (n, e) => !(isApiError(e) && e.status === 404) && n < 2 });
@@ -286,7 +287,7 @@ export function TestReports({ portal }: { portal: "admin" | "mentor" }) {
 function Reports({ portal }: { portal: "admin" | "mentor" }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const f = { ...(q && { q }), page, limit: 20 };
+  const f = { ...(q && { q }), page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.reports(f), queryFn: () => testResultsApi.overview(f), placeholderData: keepPreviousData });
   return (
     <PageFrame title="Test reports" description="Published tests with their submissions, approved results, averages and publications.">

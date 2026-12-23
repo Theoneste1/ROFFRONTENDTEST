@@ -10,6 +10,7 @@
  * GET /admin/schools/:id/access, GET …/access/students, POST /admin/teacher-students, DELETE …/:id,
  * POST /admin/teachers/:id/delegations (SELECTED), POST / DELETE …/delegations/:overrideId/students, POST …/reviewed.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ import {
 import { FilterBar } from "@/app/components/ui/FilterBar";
 import { GRADES, SelectInput, TextInput } from "../../../users/components/userUi";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 type Action = "assign" | "grant" | "revoke";
 const ACTION_TITLE: Record<Action, string> = {
   assign: "Assign the selected students to a teacher",

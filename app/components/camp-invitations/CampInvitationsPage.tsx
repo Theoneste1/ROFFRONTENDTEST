@@ -11,6 +11,7 @@
  *  - Camps, Letter text, Access (campInvitations.manage): the camps, the letter's text, who may send.
  * Nothing is sent without a person pressing Publish, Resend or Remind; the backend checks every permission again.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, Bell, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
@@ -269,7 +270,7 @@ function SelectTab({ options, manage }: { options: CampOptions; manage: boolean 
 function SelectList({ camp, subjectId, options }: { camp: CampListItem; subjectId: string; options: CampOptions }) {
   const locations = useSchoolLocations();
   const subject = options.subjects.find((s) => s.id === subjectId);
-  const [f, setF] = useState<Omit<CandidateFilters, "campId" | "disciplineId">>({ page: 1, limit: 50, assigned: "no" });
+  const [f, setF] = useState<Omit<CandidateFilters, "campId" | "disciplineId">>({ page: 1, limit: LIST_PAGE_SIZE, assigned: "no" });
   const [school, setSchool] = useState<{ id: string; name: string } | null>(null);
   const [search, setSearch] = useState("");
   useEffect(() => { const t = setTimeout(() => setF((p) => ({ ...p, search: search.trim() || undefined, page: 1 })), 350); return () => clearTimeout(t); }, [search]);
@@ -570,7 +571,7 @@ function CorrectDialog({ inv, camp, onClose }: { inv: CampInvitationRow; camp: C
 }
 
 function InvitationsTab({ options, canManage }: { options: CampOptions; canManage: boolean }) {
-  const [f, setF] = useState<InvitationFilters>({ page: 1, limit: 50 });
+  const [f, setF] = useState<InvitationFilters>({ page: 1, limit: LIST_PAGE_SIZE });
   const [school, setSchool] = useState<{ id: string; name: string } | null>(null);
   const [search, setSearch] = useState("");
   useEffect(() => { const t = setTimeout(() => setF((p) => ({ ...p, search: search.trim() || undefined, page: 1 })), 350); return () => clearTimeout(t); }, [search]);

@@ -5,6 +5,8 @@
  * proposed in Google spreadsheets. Nothing was applied from the spreadsheet; approving here applies it through the normal
  * account rules (a school change is a claim in the affiliation workflow; a new student is invited by e-mail).
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth/session";
@@ -26,6 +28,7 @@ export default function StudentRequestsClient() {
   const [deciding, setDeciding] = useState<{ r: StudentChangeRequest; decision: "APPROVE" | "REJECT" } | null>(null);
   const allowed = role === "ADMIN" || role === "SUPER_ADMIN";
   const q = useQuery({ queryKey: ["admin", "student-requests", status], queryFn: () => studentRequestsApi.list({ status }), enabled: allowed });
+  const { pageRows, pager } = usePagedRows(q.data ?? [], status);
   if (role && !allowed) return <PageFrame title="Student Requests"><Alert tone="info">Only an Administrator decides on student requests.</Alert></PageFrame>;
   return (
     <PageFrame title="Student Requests" description="Corrections of students' details and new students proposed in Google spreadsheets. Nothing changes until you approve.">
@@ -38,7 +41,7 @@ export default function StudentRequestsClient() {
           <Alert tone="info">No requests here.</Alert>
         ) : (
           <ul className="space-y-2" data-testid="student-requests">
-            {q.data.map((r) => (
+            {pageRows.map((r) => (
               <li key={r.id}>
                 <Card className="p-3 text-sm">
                   <p className="font-semibold text-gray-900 break-words">{KIND_LABEL[r.kind]} · {r.student ?? "New student"}{r.username ? ` (@${r.username})` : ""}</p>
@@ -58,6 +61,7 @@ export default function StudentRequestsClient() {
             ))}
           </ul>
         )}
+        {q.data && <Pagination {...pager} />}
       </div>
       {deciding && (
         <DecideDialog

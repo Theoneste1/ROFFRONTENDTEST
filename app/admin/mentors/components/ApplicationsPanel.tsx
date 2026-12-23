@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import type { MentorRequest, MentorRequestStatus } from "@/lib/api/types";
 import { useDecideMentorRequest, useMentorRequests } from "@/lib/queries/admin";
@@ -53,7 +54,7 @@ export default function ApplicationsPanel() {
   const [page, setPage] = useState(1);
   const [decide, setDecide] = useState<{ request: MentorRequest; decision: "approve" | "reject" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const listFilters = { status: status || undefined, page, limit: 20 };
+  const listFilters = { status: status || undefined, page, limit: LIST_PAGE_SIZE };
   const requests = useMentorRequests(listFilters);
   // Bulk actions (capability bulkOperationsGeneric): approve or reject many applications. Bulk approval never keeps a
   // picture (approve one by one to keep one).

@@ -5,6 +5,7 @@
  * with a mandatory reason (audited). A coach's Olympiad interest is shown as a hint only: an interest never grants marking.
  * A Head Coach sees and authorises only coaches of the subjects they head (the backend enforces it).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { testMarkersApi, type MarkerAuthorization, type MarkerState, type TestSubject } from "@/lib/api/tests";
@@ -29,7 +30,7 @@ export default function MarkersPanel({ subject }: { subject: TestSubject }) {
   const [page, setPage] = useState(1);
   const [revoking, setRevoking] = useState<MarkerAuthorization | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const filters = { subjectId: subject.id, state, page, limit: 20 };
+  const filters = { subjectId: subject.id, state, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.markers(filters), queryFn: () => testMarkersApi.list(filters), placeholderData: keepPreviousData });
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.tests.all });
 

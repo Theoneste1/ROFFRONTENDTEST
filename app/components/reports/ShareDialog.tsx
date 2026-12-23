@@ -7,6 +7,8 @@
  * takes an active one away at once. Never students; (since 2026-11-29 Coaches too: blind marking off). The "Access
  * log" tab lists every view, download and change of access. The backend checks everything again and records it.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -240,6 +242,7 @@ function Editor({ reportId, view, onClose }: { reportId: string; view: ReportGra
 
 function AccessLog({ reportId }: { reportId: string }) {
   const log = useReportAccessLog(reportId);
+  const { pageRows, pager } = usePagedRows(log.data?.entries ?? []);
   if (log.isPending) return <LoadingBlock />;
   if (log.isError) return <ErrorState error={log.error} onRetry={() => log.refetch()} />;
   if (log.data.entries.length === 0) return <p className="text-sm text-gray-600">Nobody has opened or downloaded this report yet.</p>;
@@ -247,7 +250,7 @@ function AccessLog({ reportId }: { reportId: string }) {
     <>
       <p className="mb-2 text-xs text-gray-600">Every view, download and change of access, newest first. Times are Kigali time.</p>
       <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200" data-testid="access-log">
-        {log.data.entries.map((e) => (
+        {pageRows.map((e) => (
           <li key={e.id} className="grid grid-cols-1 gap-0.5 p-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)_9rem_5rem] sm:items-center sm:gap-3" data-testid="access-log-entry">
             <span className="text-xs text-gray-600">{kigaliDateTime(e.at)}</span>
             <span className="min-w-0 break-words font-semibold text-gray-900">
@@ -259,6 +262,7 @@ function AccessLog({ reportId }: { reportId: string }) {
           </li>
         ))}
       </ul>
+      <Pagination {...pager} />
     </>
   );
 }

@@ -6,6 +6,7 @@
  * division, name) and pagination; one submission opens with EVERY version (submitter, teacher, time, the deadline that
  * applied, the under-extension mark, pages) and its status history. "Extended" is shown here only (never to markers).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useTestLevelOptions } from "@/lib/queries/divisions";
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,7 @@ export default function SubmissionsPanel({ testId }: { testId: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
   const levelName = useDivisionLabel();
-  const filters = { status: status || undefined, division: division || undefined, schoolId: schoolId || undefined, q: q || undefined, page, limit: 20 };
+  const filters = { status: status || undefined, division: division || undefined, schoolId: schoolId || undefined, q: q || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.tracking(testId, filters), queryFn: () => testTrackingApi.list(testId, filters), placeholderData: keepPreviousData });
   // Schools for the filter (Administrators); a Head Coach without the school list simply has no school filter.
   const schools = useQuery({ queryKey: ["schools", "options"], queryFn: () => schoolsApi.list({ limit: 100 }), staleTime: 300_000, retry: false });

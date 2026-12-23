@@ -6,6 +6,7 @@
  * The page and its menu item are gated by ONE permission, NOTIFICATION_DELIVERIES_PERMISSION
  * (`email.bulkSend`, held by Administrators and Super Administrators) — no new permission.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import type { DeliveryFilters, DeliveryStatus, NotificationDelivery } from "../api/notification-deliveries";
 import type { Permission } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
@@ -13,7 +14,7 @@ import { DECISION_NOTIFICATION_TYPES } from "../notifications/display";
 
 export const NOTIFICATION_DELIVERIES_PERMISSION: Permission = "email.bulkSend";
 
-export const DELIVERY_PAGE_SIZE = 25;
+export const DELIVERY_PAGE_SIZE = LIST_PAGE_SIZE;
 
 export const DELIVERY_STATUS_META: Readonly<Record<DeliveryStatus, { label: string; badge: string }>> = {
   PENDING: { label: "Waiting", badge: "bg-slate-100 text-slate-700" },

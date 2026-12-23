@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Eye } from "lucide-react";
@@ -22,7 +23,7 @@ const STATUS_BADGE: Record<ReportUserStatus, { label: string; badge: string }> =
   AWAITING_SETUP: { label: "Awaiting setup", badge: "bg-amber-50 text-amber-700" },
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 /** No course access, or an account that has not been set up yet. */
 const needsAttention = (m: MentorReportRow) => m.teaching.length === 0 || m.status === "AWAITING_SETUP";

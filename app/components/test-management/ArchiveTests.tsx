@@ -12,6 +12,8 @@ import { testArchiveApi, type ArchiveAudience, type ArchivableTest } from "@/lib
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
+import Pagination from "@/app/components/ui/Pagination";
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { Modal, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 
 const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
@@ -19,11 +21,13 @@ const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3
 export default function ArchiveTests({ audience }: { audience: ArchiveAudience }) {
   const [archived, setArchived] = useState(false);
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
   const [acting, setActing] = useState<{ test: ArchivableTest; kind: "archive" | "restore" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const qc = useQueryClient();
-  const key = ["test-archive", audience, archived, q.trim()];
-  const list = useQuery({ queryKey: key, queryFn: () => testArchiveApi.list(audience, { archived, q }), placeholderData: keepPreviousData });
+  const key = ["test-archive", audience, archived, q.trim(), page];
+  // 15 tests at a time (owner 2026-12-23), back to the first page when the tab or the search changes.
+  const list = useQuery({ queryKey: key, queryFn: () => testArchiveApi.list(audience, { archived, q, page, limit: LIST_PAGE_SIZE }), placeholderData: keepPreviousData });
 
   return (
     <PageFrame
@@ -35,12 +39,12 @@ export default function ArchiveTests({ audience }: { audience: ArchiveAudience }
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1" role="tablist" aria-label="Which tests">
-          <button type="button" role="tab" aria-selected={!archived} onClick={() => setArchived(false)} data-testid="archive-tab-active"
+          <button type="button" role="tab" aria-selected={!archived} onClick={() => { setArchived(false); setPage(1); }} data-testid="archive-tab-active"
             className={`rounded-md px-3 py-1.5 text-sm font-semibold ${!archived ? "bg-brand text-white" : "text-gray-700"}`}>Active tests</button>
-          <button type="button" role="tab" aria-selected={archived} onClick={() => setArchived(true)} data-testid="archive-tab-archived"
+          <button type="button" role="tab" aria-selected={archived} onClick={() => { setArchived(true); setPage(1); }} data-testid="archive-tab-archived"
             className={`rounded-md px-3 py-1.5 text-sm font-semibold ${archived ? "bg-brand text-white" : "text-gray-700"}`}>Archived tests</button>
         </div>
-        <input aria-label="Search tests by title" placeholder="Search by title" value={q} onChange={(e) => setQ(e.target.value)}
+        <input aria-label="Search tests by title" placeholder="Search by title" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }}
           className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="archive-search" />
       </div>
       {list.isPending ? <LoadingBlock /> : list.isError ? <ErrorState error={list.error} title="Couldn't load the tests" onRetry={() => list.refetch()} /> : (
@@ -72,6 +76,9 @@ export default function ArchiveTests({ audience }: { audience: ArchiveAudience }
             ))}
           </ul>
         )
+      )}
+      {list.data && (
+        <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} pageSize={LIST_PAGE_SIZE} onPage={setPage} disabled={list.isFetching} />
       )}
       {acting && (
         <ArchiveDialog audience={audience} test={acting.test} kind={acting.kind} onClose={() => setActing(null)}

@@ -5,6 +5,7 @@
  * received" notice shown once after a school registers. The list shows school facts only: name, code, place and date —
  * never the status (owner 2026-12-22), people, numbers or bank details.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import { useSchoolLocations } from "@/lib/queries/school-directory";
 import { Alert, LoadingBlock } from "@/app/components/ui/feedback";
 
 /** Owner 2026-12-23: at most 15 schools at a time, with Previous / Next. */
-const PAGE_SIZE = 15;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export function JustRegisteredNotice({ receipt, onClose }: { receipt: JustRegistered; onClose: () => void }) {
   const c = receipt.counts;

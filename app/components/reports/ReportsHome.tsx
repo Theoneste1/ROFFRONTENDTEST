@@ -4,6 +4,8 @@
  * Custom reports in every staff portal: builders (reports.build) see every report and create new ones; everyone else
  * sees the reports shared with them, with what they may do on each. Also the pages for one report, new and edit.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { hasFeature } from "@/lib/api/capabilities";
@@ -48,6 +50,7 @@ function useAccess() {
 export function ReportsList({ base }: { base: string }) {
   const { on, builder } = useAccess();
   const reports = useReports(on);
+  const { pageRows, pager } = usePagedRows(reports.data ?? []);
   return (
     <Frame
       title={builder ? "Custom reports" : "Shared reports"}
@@ -64,7 +67,7 @@ export function ReportsList({ base }: { base: string }) {
         <EmptyState title="No report yet" description={builder ? "Create one, or start from an example." : "No report has been shared with you."} />
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="reports-list">
-          {reports.data.map((r) => (
+          {pageRows.map((r) => (
             <li key={r.id}>
               <Link href={`${base}/${r.id}`} className="block h-full rounded-2xl border border-gray-100 bg-white p-5 shadow-sm hover:border-brand">
                 <p className="flex items-center gap-2 font-bold text-gray-900">
@@ -78,6 +81,7 @@ export function ReportsList({ base }: { base: string }) {
           ))}
         </ul>
       )}
+      {on && reports.data && <Pagination {...pager} />}
     </Frame>
   );
 }

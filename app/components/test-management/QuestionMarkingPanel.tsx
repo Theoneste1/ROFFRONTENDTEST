@@ -13,6 +13,7 @@
  *   - Super Administrators: correct a question's wording or the questions' structure after marking started (reason).
  * Staff see names (not blind). Every action carries the status and cycle seen; someone faster → "changed a moment ago".
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { portalPath } from "@/lib/auth/role-rules";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
@@ -280,7 +281,7 @@ function TasksSection({ testId, role, canDistribute, onNotice }: { testId: strin
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmMany, setConfirmMany] = useState(false);
   const qc = useQueryClient();
-  const f = { status: status || undefined, question: question ? Number(question) : undefined, code: code.trim() || undefined, round: "FIRST" as const, page, limit: 25 };
+  const f = { status: status || undefined, question: question ? Number(question) : undefined, code: code.trim() || undefined, round: "FIRST" as const, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.qmTasks(testId, f), queryFn: () => staffQmApi.tasks(testId, f), placeholderData: keepPreviousData });
   // Approve many (owner 2026-11-28): only questions awaiting review can be ticked; each is approved as on its own.
   // Head Coach marking (owner 2026-11-29): nobody approves their own marking — another Head Coach or an Administrator does.

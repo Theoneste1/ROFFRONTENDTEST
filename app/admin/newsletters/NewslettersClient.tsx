@@ -4,6 +4,8 @@
  * Newsletters (owner 2026-12-10, Super Administrators): the drafts, newest change first. "New newsletter" starts one
  * from the 2026 year-end letter or an empty one and opens it in the editor. Nothing is sent from here.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +28,7 @@ export default function NewslettersClient() {
   const [deleting, setDeleting] = useState<NewsletterSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const qc = useQueryClient();
+  const { pageRows, pager } = usePagedRows(list.data ?? []);
 
   const title = "Newsletters";
   const description = "Write newsletters section by section, with a live preview. They stay drafts: nothing is sent from here yet.";
@@ -47,7 +50,7 @@ export default function NewslettersClient() {
         <EmptyState title="No newsletters yet" description="Click New newsletter to start one, for example from the 2026 year-end letter."
           action={<button type="button" className={btnPrimary} onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" /> New newsletter</button>} />
       ) : (
-        <TableCard>
+        <TableCard footer={<Pagination {...pager} />}>
           <thead>
             <tr>
               <th className={`${th} text-left`}>Newsletter</th>
@@ -58,7 +61,7 @@ export default function NewslettersClient() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {list.data.map((n) => (
+            {pageRows.map((n) => (
               <tr key={n.id}>
                 <td className={td}>
                   <Link href={`/admin/newsletters/${n.id}`} className="inline-flex items-center gap-2 font-medium text-brand hover:underline">

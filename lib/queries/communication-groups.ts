@@ -1,6 +1,7 @@
 "use client";
 
 /** Communication Groups (owner 2026-12-13): queries and changes. */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   communicationGroupsApi as api, type CreateGroupInput, type GroupMessagesView, type GroupPollInput, type GroupReactionType, type GroupRole, type GroupScope,
@@ -11,17 +12,17 @@ import { queryKeys } from "../query/keys";
 const K = queryKeys.communicationGroups;
 
 export const useGroups = (q: { scope: GroupScope; search?: string; archived?: boolean; page?: number }, enabled = true) =>
-  useQuery({ queryKey: K.list(q), queryFn: () => api.list({ ...q, limit: 20 }), enabled, placeholderData: keepPreviousData });
+  useQuery({ queryKey: K.list(q), queryFn: () => api.list({ ...q, limit: LIST_PAGE_SIZE }), enabled, placeholderData: keepPreviousData });
 export const useGroup = (id: string) => useQuery({ queryKey: K.group(id), queryFn: () => api.overview(id), retry: false });
 export const useGroupMembers = (id: string, q: { search?: string; role?: GroupRole; page?: number }, enabled = true) =>
-  useQuery({ queryKey: K.members(id, q), queryFn: () => api.members(id, { ...q, limit: 30 }), placeholderData: keepPreviousData, enabled });
+  useQuery({ queryKey: K.members(id, q), queryFn: () => api.members(id, { ...q, limit: LIST_PAGE_SIZE }), placeholderData: keepPreviousData, enabled });
 export const useGroupCandidates = (id: string, q: { search: string; role?: string }) =>
   useQuery({ queryKey: K.candidates(id, q), queryFn: () => api.candidates(id, { ...q, limit: 20 }), enabled: q.search.trim().length >= 2 || !!q.role, placeholderData: keepPreviousData });
 export const useGroupPeople = (q: { search: string; role?: string }) =>
   useQuery({ queryKey: [...K.all, "people", q], queryFn: () => api.people({ ...q, limit: 20 }), enabled: q.search.trim().length >= 2 || !!q.role, placeholderData: keepPreviousData });
 export const useGroupSources = (enabled: boolean) => useQuery({ queryKey: [...K.all, "sources"], queryFn: api.sources, enabled, staleTime: 60_000 });
 export const useGroupMessages = (id: string, q: { view?: GroupMessagesView; search?: string; page?: number }) =>
-  useQuery({ queryKey: K.messages(id, q), queryFn: () => api.messages(id, { ...q, limit: 20 }), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+  useQuery({ queryKey: K.messages(id, q), queryFn: () => api.messages(id, { ...q, limit: LIST_PAGE_SIZE }), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useGroupReplies = (id: string, messageId: string, enabled: boolean) =>
   useQuery({ queryKey: K.replies(id, messageId), queryFn: () => api.replies(id, messageId, { limit: 100 }), enabled });
 export const useGroupReports = (id: string, status: "OPEN" | "RESOLVED" | undefined, page: number, enabled: boolean) =>

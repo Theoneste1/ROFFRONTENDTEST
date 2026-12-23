@@ -59,5 +59,5 @@ test("lists show at most 15 rows with Previous / Next; the book ends with useful
   assert.equal(JOURNEY_PAGES.at(-1).slug, "useful-links");
   const list = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
   assert.ok(list.includes("rows.slice(start, start + LIST_PAGE_SIZE)") && list.includes("Previous") && list.includes("Next"));
-  assert.ok(readFileSync(new URL("../app/components/competitions/RegisteredSchools.tsx", import.meta.url), "utf8").includes("const PAGE_SIZE = 15;"));
+  assert.ok(readFileSync(new URL("../app/components/competitions/RegisteredSchools.tsx", import.meta.url), "utf8").includes("const PAGE_SIZE = LIST_PAGE_SIZE;"));
 });

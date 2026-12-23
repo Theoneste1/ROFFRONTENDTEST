@@ -4,6 +4,7 @@
  * addresses, preview what recipients get, and send; group senders (emails.sendToGroups, 2026-12-09) add whole groups too.
  * The backend checks every permission again.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, apiBlob, type DownloadedFile } from "./client";
 import type { Page } from "./types";
 
@@ -266,6 +267,6 @@ export const predefinedEmailsApi = {
   groups: () => unwrap(api<{ data: EmailGroup[] }>(`${S}/groups`)),
   groupAddresses: (key: string) => api<GroupAddresses>(`${S}/groups/${id(key)}/addresses`),
   send: (emailId: string, input: SendInput) => api<Sending>(`${S}/${id(emailId)}/send`, { method: "POST", body: input }),
-  sendings: (page: number, limit = 20) => api<Page<Sending>>(`${S}/sendings`, { query: { page, limit } }),
+  sendings: (page: number, limit = LIST_PAGE_SIZE) => api<Page<Sending>>(`${S}/sendings`, { query: { page, limit } }),
   sending: (sendingId: string) => api<SendingDetail>(`${S}/sendings/${id(sendingId)}`),
 };

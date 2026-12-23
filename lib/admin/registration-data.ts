@@ -7,6 +7,7 @@
  *
  * Pure helpers (the filter tree, values, checks) are tested in tests/registration-data.test.mjs.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, apiBlob, type DownloadedFile } from "../api/client";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
 import type { Page, Permission } from "../api/types";
@@ -120,7 +121,7 @@ const enc = encodeURIComponent;
 
 export const registrationDataApi = {
   fields: (category: CategoryKey) => api<FieldCatalogue>(`${B}/fields`, { query: { category } }),
-  query: (q: RegistrationQuery, page = 1, limit = 50) => api<QueryPage>(`${B}/query`, { method: "POST", body: cleanQuery(q), query: { page, limit } }),
+  query: (q: RegistrationQuery, page = 1, limit = LIST_PAGE_SIZE) => api<QueryPage>(`${B}/query`, { method: "POST", body: cleanQuery(q), query: { page, limit } }),
   export: (q: RegistrationQuery, format: "csv" | "xlsx"): Promise<DownloadedFile> =>
     apiBlob(`${B}/export`, { method: "POST", body: cleanQuery(q), query: { format } }, `registration-data.${format}`),
   record: (id: string) => api<RegistrationRecord>(`${B}/users/${enc(id)}`),
