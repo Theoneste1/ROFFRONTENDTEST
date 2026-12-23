@@ -283,8 +283,9 @@ function Chapter({ origin, page, last, students }: { origin: string; page: Journ
 }
 
 function JourneyDocument({ origin, students }: { origin: string; students: readonly PublicCampStudent[] | null }) {
+  // Owner 2026-12-23: read like a book — PDF readers that follow it open the cover alone, then two pages side by side.
   return (
-    <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en">
+    <Document title={JOURNEY_TITLE} author="Rwanda Olympiad Foundation" subject={JOURNEY_SUBTITLE} language="en" pageLayout="twoPageRight" pageMode="useNone">
       <Cover origin={origin} />
       <Contents origin={origin} />
       {JOURNEY_PAGES.map((p, i) => <Chapter key={p.slug} origin={origin} page={p} last={i === JOURNEY_PAGES.length - 1} students={students} />)}

@@ -3,8 +3,9 @@
 /**
  * "The Journey to the ROF December Camp 2026" as a book (owner 2026-12-22): a cover, the contents, then one chapter per
  * page. Turn the page with Next / Previous, a swipe on phones or the arrow keys; each page has its own address
- * (#round-1…) so a chapter can be shared. The page turn is a short flip (globals.css: .journey-flip-*; the site's CSP
- * blocks inline styles), off when the reader asks for less motion.
+ * (#round-1…) so a chapter can be shared. Owner 2026-12-23: the pages open like a book — Next lifts the page from the
+ * spine and turns it over onto the next one; Previous turns the page before back in (globals.css: .journey-turn-*;
+ * the site's CSP blocks inline styles). No turn when the reader asks for less motion.
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "@/app/components/ui/Image";
@@ -27,7 +28,8 @@ const hand = Playpen_Sans({ subsets: ["latin"], weight: ["400", "600"], display:
 
 export default function CampJourneyBook() {
   const [page, setPage] = useState(0);
-  const [dir, setDir] = useState<"next" | "prev">("next");
+  /** A page being turned: the page it turns from and the way it turns (cleared when the turn ends). */
+  const [turn, setTurn] = useState<{ from: number; dir: "next" | "prev"; id: number } | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
@@ -41,16 +43,31 @@ export default function CampJourneyBook() {
 
   const go = useCallback((to: number) => {
     const next = Math.max(0, Math.min(JOURNEY_PAGE_COUNT - 1, to));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPage((cur) => {
       if (next === cur) return cur;
-      setDir(next > cur ? "next" : "prev");
+      setTurn(still ? null : { from: cur, dir: next > cur ? "next" : "prev", id: Date.now() });
       return next;
     });
     const hash = journeyHashOf(next);
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+    // Back to the top of the book first, so the reader sees the page turn (no slow scroll).
     const box = top.current;
-    if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
   }, []);
+
+  // A turn always ends, even if the browser skips the animation's end event.
+  useEffect(() => {
+    if (!turn) return;
+    const t = window.setTimeout(() => setTurn(null), 1200);
+    return () => window.clearTimeout(t);
+  }, [turn]);
+
+  const pageAt = (p: number) => (p === 0 ? <Cover onRead={() => go(2)} onContents={() => go(1)} /> : p === 1 ? <Contents onOpen={go} /> : <Chapter index={p - 2} />);
+  // Next: the new page waits underneath while the current one turns away. Previous: the page before turns back in
+  // over the current one.
+  const under = turn?.dir === "prev" ? turn.from : page;
+  const turning = turn ? (turn.dir === "next" ? turn.from : page) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -82,8 +99,13 @@ export default function CampJourneyBook() {
           className="relative overflow-hidden rounded-r-2xl rounded-l-md border border-slate-300 bg-[#fffdf8] shadow-[0_1px_2px_rgba(16,24,40,0.06),0_24px_48px_-16px_rgba(16,24,40,0.28)]">
           {/* The book's spine. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-3 bg-gradient-to-r from-slate-400/30 via-slate-300/10 to-transparent sm:w-5" />
-          <div key={page} className={dir === "next" ? "journey-flip-next" : "journey-flip-prev"}>
-            {page === 0 ? <Cover onRead={() => go(2)} onContents={() => go(1)} /> : page === 1 ? <Contents onOpen={go} /> : <Chapter index={page - 2} />}
+          <div className="journey-stage relative">
+            <div key={`page-${under}`}>{pageAt(under)}</div>
+            {turn && turning !== null && (
+              <div key={turn.id} aria-hidden="true" inert className={`journey-turn journey-turn-${turn.dir}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setTurn(null); }}>
+                {pageAt(turning)}
+              </div>
+            )}
           </div>
           <PageTurner page={page} onGo={go} />
         </div>
