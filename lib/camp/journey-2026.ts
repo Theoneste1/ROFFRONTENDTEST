@@ -326,7 +326,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
     blocks: [
       { strong: "To all the students selected for the ROF December Camp 2026:" },
       { p: "Take a moment to appreciate how far you have come. Your journey started alongside more than 56,000 students who participated in Round 1." },
-      { strong: "You are part of the 0.08% of those students who made it all the way to December Camp." },
+      { strong: "You are part of the top 0.14% of those students: only about 80 of more than 56,000 made it all the way to December Camp." },
       { p: "You progressed through different competition stages, training opportunities, and additional selection assessments to earn your place at this camp. You have every reason to be proud of this achievement." },
       { p: "However, remember that this is not the end of the journey. The December Camp is another opportunity to learn, challenge yourself, improve, and prepare for the next stage." },
       { p: "You are now entering a more specialized phase of your Olympiad journey. Make the most of every training session. Learn from your coaches and fellow students. Be curious, ask questions, work hard, and support one another." },
