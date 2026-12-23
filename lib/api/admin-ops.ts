@@ -86,6 +86,9 @@ export interface EmailDeliveryRow {
 }
 export type DeliveryKind = "TRANSACTIONAL" | "BULK";
 
+/** A document attached to an administrator's e-mail. */
+export interface EmailAttachment { id: string; name: string; mimeType: string; size: number }
+
 export const emailApi = {
   /** Every delivery (account and bulk e-mails); backends before it answer 404. */
   allDeliveries: (params: { status?: EmailDeliveryStatus; kind?: DeliveryKind; page?: number; limit?: number } = {}) =>
@@ -93,6 +96,12 @@ export const emailApi = {
   retryDelivery: (id: string) => api<{ message: string; deliveryId: string }>(`/admin/email/deliveries/${id}/retry`, { method: "POST" }),
   users: (filters: EmailUserFilters = {}) => api<Page<EmailUser>>("/admin/email/users", { query: { ...filters } }),
   send: (payload: SendEmailPayload) => api<SendEmailResult>("/admin/email/send", { method: "POST", body: payload }),
+  /** Upload a document to attach to the e-mail (owner 2026-12-23): PDF, Word, PowerPoint or a picture, 10 MB. */
+  uploadAttachment: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<EmailAttachment>("/admin/email/attachments", { method: "POST", body: form });
+  },
   jobs: (params: { page?: number; limit?: number } = {}) => api<Page<EmailJob>>("/admin/email/jobs", { query: params }),
   job: (id: string) => api<EmailJob & { idempotencyKey: string }>(`/admin/email/jobs/${id}`),
   deliveries: (id: string, params: { status?: EmailDeliveryStatus; page?: number; limit?: number } = {}) =>

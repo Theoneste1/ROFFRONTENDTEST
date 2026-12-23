@@ -47,6 +47,8 @@ export interface ComposerState {
 
 export interface SendEmailPayload {
   idempotencyKey: string;
+  /** Documents attached (owner 2026-12-23): ids from POST /admin/email/attachments. */
+  attachmentIds?: string[];
   recipientMode: RecipientMode;
   subject: string;
   body: string;
