@@ -316,8 +316,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
     return (
       <div className="text-right">
         <p className="text-[0.9em] opacity-80">With best wishes,</p>
-        <p className="text-[1.25em] font-semibold">{b.signature.name}</p>
-        <p className="text-[0.9em] opacity-80">{b.signature.org}</p>
+        <p className="text-[1.15em] font-semibold">{b.signature.org}</p>
       </div>
     );
   }

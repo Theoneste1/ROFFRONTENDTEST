@@ -22,8 +22,8 @@ export type JourneyBlock =
   /** The ROF useful links (owner 2026-12-23): the camp list, the registered schools, registration, the resources. */
   /** The ROF useful links: all of them (true), or only the ones with these addresses. */
   | { links: true | readonly string[] }
-  /** A letter's signature (owner 2026-12-23: the message to the students is signed by Theoneste). */
-  | { signature: { name: string; org: string } };
+  /** A letter's signature: the Rwanda Olympiad Foundation, no personal name (owner 2026-12-23). */
+  | { signature: { org: string } };
 
 export type JourneySubject = "Computing" | "Mathematics" | "Physics";
 
@@ -334,7 +334,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "The road ahead will require commitment, discipline, and determination. After December Camp, you will have another opportunity to demonstrate your abilities through the Team Selection Tests. For some of you, this journey may eventually lead to the opportunity to represent Rwanda at an international Olympiad." },
       { quote: "Remember where you started. Appreciate where you are. Prepare for where you are going." },
       { strong: "Congratulations, and welcome to the ROF December Camp 2026!" },
-      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
     ],
   },
   /* Owner 2026-12-23: a letter to the coaches, thanking them for the resources, the trainings, the marking and the selection. */
@@ -349,7 +349,7 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "Thank you for selecting the students. Deciding who moves forward is never easy, and you did it with fairness, care and attention to each student's potential." },
       { p: "Your knowledge, your time and your belief in these young people are what turn talent into excellence. Many of the students at this camp will remember a coach who explained a problem one more time, or who encouraged them not to give up." },
       { strong: "Thank you for everything you do for Rwanda's young talent. We look forward to working with you at the December Camp and beyond." },
-      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
     ],
   },
   /* Owner 2026-12-23: a letter to the students who were not selected: this is not the end; Round 1 of 2027. */
@@ -361,11 +361,11 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "Many Olympiad students were not selected the first time they tried. What made the difference was that they kept learning, kept practising and came back stronger." },
       { strong: "Your next opportunity is close: Round 1 of the Rwanda Olympiad Competitions 2027 takes place on 15 January 2027." },
       { p: "The competition is open to all primary and secondary schools in Rwanda, and to all students in Rwanda. So far, over 1,142 schools and 219,497 students have registered for the Competitions 2027." },
-      { p: "Check whether your school is registered. If it is not, ask your school to register:" },
+      { p: "Check whether your school is registered. If it has not registered yet, there is still time: ask your school to register before the deadline, 05 January 2027." },
       { links: ["/competitions/check", "/competitions/register"] },
       { p: "Keep practising with the competition resources, ask your teachers and coaches for help, and believe in yourself." },
       { quote: "This is not the end. It is the beginning of your next attempt." },
-      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
+      { signature: { org: "Rwanda Olympiad Foundation" } },
     ],
   },
   {

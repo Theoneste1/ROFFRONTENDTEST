@@ -220,8 +220,7 @@ function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
     return (
       <View style={{ marginBottom: LINE, alignItems: "flex-end" }} wrap={false}>
         <Text style={{ fontSize: 10, lineHeight: lh(10) }}>With best wishes,</Text>
-        <Text style={{ fontSize: 14, fontWeight: 600, lineHeight: lh(14) }}>{b.signature.name}</Text>
-        <Text style={{ fontSize: 10, lineHeight: lh(10) }}>{b.signature.org}</Text>
+        <Text style={{ fontSize: 13, fontWeight: 600, lineHeight: lh(13) }}>{b.signature.org}</Text>
       </View>
     );
   }
