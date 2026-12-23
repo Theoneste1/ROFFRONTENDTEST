@@ -61,7 +61,7 @@ test("the public list shows nothing about the parental form (owner 2026-12-22)",
 
 test("the camp list follows the owner's phone mockup (2026-12-22): tappable totals, student · camp · status rows, contact card", () => {
   const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
-  for (const s of ['label="Invited"', 'label="Confirmed"', 'label="Pending"', 'label="Declined"', "Questions about the camp?", "No matching students", "Reset filters", ">Student<", ">Camp<", ">Status<"]) {
+  for (const s of ['label="Students"', 'label="Confirmed"', 'label="Pending"', "Questions about the camp?", "No matching students", "Reset filters", ">Student<", ">Camp<", ">Status<"]) {
     assert.ok(view.includes(s), s);
   }
 });
@@ -81,4 +81,10 @@ test("the public camp list shows no numbers; the totals are for Admins and Super
 test("on the staff Camp list only Administrators and Super Administrators see the totals (owner 2026-12-22)", () => {
   const view = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
   assert.ok(view.includes('const showTotals = role === "ADMIN" || role === "SUPER_ADMIN";') && view.includes("showTotals={showTotals}"));
+});
+
+test("a student who said they are not coming is not on the camp list (owner 2026-12-23)", () => {
+  const src = readFileSync(new URL("../app/components/camp-invitations/CampListTab.tsx", import.meta.url), "utf8");
+  assert.match(src, /items\.filter\(\(r\) => r\.response !== "DECLINED"\)/);
+  assert.ok(!src.includes('label="Declined"') && !src.includes('label: "Not coming" }'));
 });
