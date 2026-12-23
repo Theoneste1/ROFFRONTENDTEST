@@ -4,6 +4,7 @@
  * Tests list (`/admin/tests` for Administrators, `/mentor/tests` for Head Coaches — the backend lists only the subjects
  * a Head Coach heads). Filters: subject, division, status, title search; status badges; pagination.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { BarChart3, FileSearch, Plus } from "lucide-react";
@@ -49,7 +50,7 @@ function List({ base, headCoach }: { base: string; headCoach?: boolean }) {
   const [status, setStatus] = useState<"" | TestStatus>("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const filters: TestFilters = { subjectId: subjectId || undefined, division: division || undefined, status: status || undefined, q: q || undefined, page, limit: 20 };
+  const filters: TestFilters = { subjectId: subjectId || undefined, division: division || undefined, status: status || undefined, q: q || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.list({ ...filters }), queryFn: () => testsApi.list(filters), placeholderData: keepPreviousData });
   const canManage = actionAllowed(TESTS_MANAGE, permissionsStatus, can);
   const { detection } = useBackendCapabilities();

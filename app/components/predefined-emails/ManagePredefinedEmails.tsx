@@ -28,6 +28,8 @@ import {
 } from "@/lib/queries/predefined-emails";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { Card, ConfirmDialog, FilterPills, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import CustomGroups from "./CustomGroups";
 import { AttachmentFile, EmailPreviewFrame, ToneBadge, field, labelText, type Msg } from "./shared";
 
@@ -42,6 +44,7 @@ function EmailList({ onEdit, onNew }: { onEdit: (id: string) => void; onNew: () 
   const update = useUpdateEmail();
   const [msg, setMsg] = useState<Msg>(null);
   const [archiving, setArchiving] = useState<PredefinedEmail | null>(null);
+  const { pageRows: emailRows, pager: emailPager } = usePagedRows(list.data ?? []);
 
   async function restore(e: PredefinedEmail) {
     setMsg(null);
@@ -66,7 +69,7 @@ function EmailList({ onEdit, onNew }: { onEdit: (id: string) => void; onNew: () 
         <Card><EmptyState title="No predefined e-mails yet" description="Write the first one, for example the Rwanda Olympiad Competition 2027 Q&A." /></Card>
       ) : (
         <ul className="space-y-3">
-          {list.data.map((e) => (
+          {emailRows.map((e) => (
             <li key={e.id}>
               <Card className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -95,6 +98,7 @@ function EmailList({ onEdit, onNew }: { onEdit: (id: string) => void; onNew: () 
           ))}
         </ul>
       )}
+      <Pagination {...emailPager} />
       {archiving && (
         <ConfirmDialog
           title="Archive this e-mail?"
@@ -467,6 +471,7 @@ function Senders({ kind = "send" }: { kind?: SenderKind }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [revoking, setRevoking] = useState<{ id: string; name: string } | null>(null);
   const already = new Set((senders.data ?? []).map((s) => s.user.id));
+  const { pageRows: senderRows, pager: senderPager } = usePagedRows(senders.data ?? []);
   const found = (candidates.data ?? []).filter((c) => c.role !== "STUDENT");
   const expiresIso = expires ? fromKigaliInput(expires) : null;
   const now = useNow();
@@ -551,7 +556,7 @@ function Senders({ kind = "send" }: { kind?: SenderKind }) {
           <p className="mt-2 text-sm text-gray-600">{text.none}</p>
         ) : (
           <ul className="mt-3 divide-y divide-gray-100">
-            {senders.data.map((s) => (
+            {senderRows.map((s) => (
               <li key={s.overrideId} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-gray-900 break-words">{s.user.name}</p>
@@ -568,6 +573,7 @@ function Senders({ kind = "send" }: { kind?: SenderKind }) {
             ))}
           </ul>
         )}
+        <Pagination {...senderPager} />
       </Card>
       {revoking && (
         <ConfirmDialog title={text.removeTitle} body={text.removeBody(revoking.name)} confirmLabel="Remove access" tone="danger"

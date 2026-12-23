@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileCheck2, MessageCircle, Search, SlidersHorizontal, UserSearch, X, XCircle } from "lucide-react";
 import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations";
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
-import { LIST_PAGE_SIZE } from "@/lib/camp/journey-2026";
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { CAMP_CONTACT, arrivalOf, campListRows, campListTotals, levelText, type CampListAnswer } from "@/lib/camp-invitations/rules";
 import { useCampList } from "@/lib/queries/camp-invitations";
 import { useSession } from "@/lib/auth/session";

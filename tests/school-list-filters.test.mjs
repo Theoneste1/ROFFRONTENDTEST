@@ -25,9 +25,9 @@ test("unknown values in the URL fall back to the defaults", () => {
 test("the request: offerings and source filters always; the new fields only for backends with schoolListFilters", () => {
   const s = { ...initialListState(), level: "OL", programme: PROGRAMME, accommodation: "DAY", issues: "with", ownership: "PUBLIC", cell: "  Gihanama  ",
     village: "Biryogo", contact: " info@gashora.org ", email: "with", phone: "without", programmeCategory: "TVET_TRADE" };
-  assert.deepEqual(listFilters(s), { page: 1, limit: 20, level: "OL", programme: PROGRAMME, accommodation: "DAY", hasSourceIssues: true });
+  assert.deepEqual(listFilters(s), { page: 1, limit: 15, level: "OL", programme: PROGRAMME, accommodation: "DAY", hasSourceIssues: true });
   assert.deepEqual(listFilters(s, { allFields: true }), {
-    page: 1, limit: 20, level: "OL", programme: PROGRAMME, accommodation: "DAY", hasSourceIssues: true, ownership: "PUBLIC",
+    page: 1, limit: 15, level: "OL", programme: PROGRAMME, accommodation: "DAY", hasSourceIssues: true, ownership: "PUBLIC",
     programmeCategory: "TVET_TRADE", cell: "Gihanama", village: "Biryogo", contact: "info@gashora.org", hasEmail: true, hasPhone: false,
   });
 });

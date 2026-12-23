@@ -9,6 +9,7 @@
  * - Claim review: /admin/school-affiliations (schools.manage)
  * - Teacher schools and delegations: /admin/teacher-assignments, /admin/teachers/:id/delegations (users.manageTeachers)
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, type QueryValue } from "./client";
 import type { GradeLevel, Page } from "./types";
 import type { ItemOutcome, ItemResult, StudentScope } from "../accounts/teacher-student-access";
@@ -243,7 +244,7 @@ export const teachersAdminApi = {
     api<Page<TeacherSchoolAssignment>>("/admin/teacher-assignments", { query: { teacherId, limit: 100 } }),
   /** A school's Teacher assignments (INT-07): names only, never contact details. */
   bySchool: (schoolId: string, q: { page?: number; isActive?: boolean } = {}) =>
-    api<Page<TeacherSchoolAssignment>>("/admin/teacher-assignments", { query: { schoolId, page: q.page ?? 1, limit: 20, ...(q.isActive !== undefined && { isActive: q.isActive }) } }),
+    api<Page<TeacherSchoolAssignment>>("/admin/teacher-assignments", { query: { schoolId, page: q.page ?? 1, limit: LIST_PAGE_SIZE, ...(q.isActive !== undefined && { isActive: q.isActive }) } }),
   /** The school's active primary teacher link, or none (backends with primaryTeacher). */
   primaryOf: (schoolId: string) =>
     api<Page<TeacherSchoolAssignment>>("/admin/teacher-assignments", { query: { schoolId, isActive: true, role: "PRIMARY", limit: 1 } }).then((p) => p.data[0] ?? null),

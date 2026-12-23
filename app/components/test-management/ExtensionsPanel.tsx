@@ -6,6 +6,7 @@
  * one student or one teacher (a new deadline after the test's own, a mandatory reason); edits or cancels one before it
  * expires (reason mandatory). The test's own deadline never changes. The server checks every rule against its own clock.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useId, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { testExtensionsApi, type ExtensionKind, type TestExtension } from "@/lib/api/test-submissions";
@@ -34,7 +35,7 @@ export default function ExtensionsPanel({ test }: { test: TestDetail }) {
   const [editing, setEditing] = useState<TestExtension | "new" | null>(null);
   const [cancelling, setCancelling] = useState<TestExtension | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const filters = { state, page, limit: 20 };
+  const filters = { state, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.extensions(test.id, filters), queryFn: () => testExtensionsApi.list(test.id, filters), placeholderData: keepPreviousData });
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.tests.all });
 

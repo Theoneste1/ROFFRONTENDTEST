@@ -8,6 +8,7 @@
  *
  * Pure functions (no React), tested in tests/review-queue.test.mjs.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import type { ReviewFilters } from "../api/mentor";
 import type { ReviewSubmission, SubmissionStatus } from "../api/types";
 
@@ -18,7 +19,7 @@ export interface ReviewControls {
   sort: "submitted" | "name" | "score";
 }
 
-export const REVIEW_PAGE_SIZE = 25;
+export const REVIEW_PAGE_SIZE = LIST_PAGE_SIZE;
 /** The legacy mode's single page (the backend maximum). */
 export const LEGACY_LIMIT = 100;
 

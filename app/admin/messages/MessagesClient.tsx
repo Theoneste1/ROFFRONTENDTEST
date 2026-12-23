@@ -5,6 +5,7 @@
  * (GET/PATCH /admin/contact-messages). Every message is stored, so it is
  * readable here even when no support e-mail is configured in Settings.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { useContactMessages, useSetContactMessageStatus } from "@/lib/queries/admin";
 import type { ContactMessage, ContactMessageStatus } from "@/lib/api/admin";
@@ -75,7 +76,7 @@ export default function MessagesClient() {
   const [status, setStatus] = useState<"" | ContactMessageStatus>("NEW");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const messages = useContactMessages({ status: status || undefined, page, limit: 20 });
+  const messages = useContactMessages({ status: status || undefined, page, limit: LIST_PAGE_SIZE });
   const newCount = messages.data?.newCount;
 
   return (

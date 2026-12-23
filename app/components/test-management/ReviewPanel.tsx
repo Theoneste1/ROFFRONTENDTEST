@@ -14,6 +14,7 @@
  * Two reviewers deciding at once: the second gets a conflict (409) and sees the current state. The backend checks every
  * permission and transition; the screen only hides what the user cannot do (and says why when it matters).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, FileText, Info, Undo2, Users, X } from "lucide-react";
@@ -54,7 +55,7 @@ const TABS: ReadonlyArray<{ value: StatusTab; label: string; empty: string }> = 
   { value: "", label: "All", empty: "No student has submitted this test yet." },
 ];
 
-const LIMIT = 20;
+const LIMIT = LIST_PAGE_SIZE;
 const LG = "(min-width: 1024px)";
 const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const initials = (p: { firstName: string; lastName: string }) => `${p.firstName.trim()[0] ?? ""}${p.lastName.trim()[0] ?? ""}`.toUpperCase() || "?";

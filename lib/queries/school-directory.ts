@@ -5,6 +5,7 @@
  * (lib/admin/school-directory.ts → schoolDirectoryMode): the routes do not exist on the legacy
  * backend and need `schools.manage`.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { schoolDirectoryApi } from "@/lib/api/accounts";
 import { adminSchoolsApi, type DirectoryListFilters } from "@/lib/api/school-directory";
@@ -41,7 +42,7 @@ export function useDirectorySchool(id: string, enabled = true) {
 export function useDirectorySchoolStudents(id: string, page: number) {
   return useQuery({
     queryKey: queryKeys.schoolDirectory.students(id, page),
-    queryFn: () => adminSchoolsApi.students(id, { page, limit: 20 }),
+    queryFn: () => adminSchoolsApi.students(id, { page, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 }
@@ -49,7 +50,7 @@ export function useDirectorySchoolStudents(id: string, page: number) {
 export function useDirectorySchoolHistory(id: string, page: number) {
   return useQuery({
     queryKey: queryKeys.schoolDirectory.history(id, page),
-    queryFn: () => adminSchoolsApi.history(id, { page, limit: 20 }),
+    queryFn: () => adminSchoolsApi.history(id, { page, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 }
@@ -104,7 +105,7 @@ export function useSyncAccess() {
 }
 
 export function useSyncRuns(page: number, enabled = true) {
-  return useQuery({ queryKey: queryKeys.schoolSync.runs(page), queryFn: () => schoolSyncApi.runs({ page, limit: 20 }), placeholderData: keepPreviousData, enabled });
+  return useQuery({ queryKey: queryKeys.schoolSync.runs(page), queryFn: () => schoolSyncApi.runs({ page, limit: LIST_PAGE_SIZE }), placeholderData: keepPreviousData, enabled });
 }
 
 export function useSyncRun(id: string, enabled = true) {
@@ -122,7 +123,7 @@ export function useSyncCategories(id: string, enabled = true) {
 export function useSyncItems(id: string, filters: { page: number; outcome?: SyncItemOutcome }, enabled = true) {
   return useQuery({
     queryKey: queryKeys.schoolSync.items(id, filters),
-    queryFn: () => schoolSyncApi.items(id, { ...filters, limit: 20 }),
+    queryFn: () => schoolSyncApi.items(id, { ...filters, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
     enabled: enabled && !!id,
   });
@@ -131,7 +132,7 @@ export function useSyncItems(id: string, filters: { page: number; outcome?: Sync
 export function useSyncChanges(id: string, filters: { page: number; kind?: SyncChangeKind; decision?: SyncDecision }, enabled = true) {
   return useQuery({
     queryKey: queryKeys.schoolSync.changes(id, filters),
-    queryFn: () => schoolSyncApi.changes(id, { ...filters, limit: 20 }),
+    queryFn: () => schoolSyncApi.changes(id, { ...filters, limit: LIST_PAGE_SIZE }),
     placeholderData: keepPreviousData,
     enabled: enabled && !!id,
   });

@@ -10,6 +10,7 @@
  *   REJECTED / REVOKED    → reopen as a new PENDING claim (reason)
  * Only on a backend advertising `schoolAffiliations`.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { affiliationsAdminApi, type AffiliationStatus, type SchoolAffiliation } from "@/lib/api/accounts";
@@ -57,7 +58,7 @@ export default function AffiliationsReview() {
   const qc = useQueryClient();
   const [status, setStatus] = useState<AffiliationStatus>("PENDING");
   const [page, setPage] = useState(1);
-  const filters = { status, page, limit: 20 };
+  const filters = { status, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.accounts.affiliations(filters), queryFn: () => affiliationsAdminApi.list(filters), enabled, placeholderData: keepPreviousData });
   const [decision, setDecision] = useState<Decision | null>(null);
   const [matching, setMatching] = useState<SchoolAffiliation | null>(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -33,7 +34,7 @@ function FailedDeliveries() {
   const params = useSearchParams();
   const page = Math.max(1, Number(params.get("page")) || 1);
   const kind = (params.get("kind") ?? "") as "" | DeliveryKind;
-  const list = useFailedDeliveries({ page, limit: 20, ...(kind && { kind }) });
+  const list = useFailedDeliveries({ page, limit: LIST_PAGE_SIZE, ...(kind && { kind }) });
   const retry = useRetryDelivery();
   const [message, setMessage] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
 

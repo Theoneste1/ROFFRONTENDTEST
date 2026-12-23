@@ -10,6 +10,7 @@
  * Only the opaque paper code is ever shown: the backend never sends a name, school, submitter or extension mark, and
  * files arrive under neutral names (page-1.jpg). Every request is checked by the backend (authorisation AND assignment).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ChevronRight, PanelRightClose, PanelRightOpen } from "lucide-react";
@@ -106,7 +107,7 @@ function Queue({ before }: { before?: ReactNode }) {
   const [testId, setTestId] = useState("");
   const [page, setPage] = useState(1);
   const chooseView = (v: QueueView) => { setChosen(v); setPage(1); if (userId) saveQueueView(browserStorage(), userId, v); };
-  const filters = { state: view ? queueViewState(view) : undefined, testId: testId || undefined, page, limit: 20 };
+  const filters = { state: view ? queueViewState(view) : undefined, testId: testId || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.queue(filters), queryFn: () => markerApi.queue(filters), placeholderData: keepPreviousData, enabled: view !== null });
   const dash = useQuery({ queryKey: queryKeys.tests.dashboard("coach"), queryFn: coachDashboardApi.dashboard, retry: false });
   const empty = emptyQueue(view ?? "ALL", !!testId);

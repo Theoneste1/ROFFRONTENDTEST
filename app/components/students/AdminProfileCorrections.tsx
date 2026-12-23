@@ -13,6 +13,8 @@ import { errorMessage } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/format";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { PageFrame } from "@/app/components/ui/PageFrame";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 
 const STATUSES = [{ value: "OPEN", label: "Waiting" }, { value: "RESOLVED", label: "Corrected" }, { value: "REJECTED", label: "Not changed" }];
 
@@ -21,6 +23,7 @@ export default function AdminProfileCorrections() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["profile-corrections", status], queryFn: () => studentProfilesApi.corrections(status) });
+  const { pageRows, pager } = usePagedRows(list.data ?? [], status);
   return (
     <PageFrame title="Profile corrections" description="Students' requests to correct official profile information. Make the correction where it belongs, then answer the request.">
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
@@ -32,10 +35,11 @@ export default function AdminProfileCorrections() {
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-600 shadow-sm">No requests here.</p>
       ) : (
         <ul className="space-y-3" data-testid="corrections-list">
-          {list.data.map((r) => <Row key={r.id} r={r} onDone={async (t) => { setNotice({ tone: "success", text: t }); await qc.invalidateQueries({ queryKey: ["profile-corrections"] }); }}
+          {pageRows.map((r) => <Row key={r.id} r={r} onDone={async (t) => { setNotice({ tone: "success", text: t }); await qc.invalidateQueries({ queryKey: ["profile-corrections"] }); }}
             onFail={(e) => setNotice({ tone: "error", text: errorMessage(e) })} />)}
         </ul>
       )}
+      <Pagination {...pager} />
     </PageFrame>
   );
 }

@@ -4,6 +4,7 @@
  * accountStatus — who, when, from, to, reason — whether made on the user's page, by a bulk
  * operation (operationId) or by the backfill. Pure helpers; tested in tests/status-history.test.mjs.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api } from "../api/client";
 import type { Page, Permission } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
@@ -25,7 +26,7 @@ export interface StatusChange {
 export type StatusHistoryPage = Page<StatusChange> & { accountStatus: AccountStatus };
 
 export const STATUS_HISTORY_PERMISSION: Permission = "users.viewStatusHistory";
-export const STATUS_HISTORY_PAGE_SIZE = 10;
+export const STATUS_HISTORY_PAGE_SIZE = LIST_PAGE_SIZE;
 
 export const statusHistoryApi = {
   list: (userId: string, page = 1, limit = STATUS_HISTORY_PAGE_SIZE) =>

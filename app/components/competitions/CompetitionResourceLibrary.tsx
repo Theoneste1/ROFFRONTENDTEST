@@ -8,6 +8,7 @@
  * downloading), with a separate Download button. The backend returns published resources only.
  * source "public" (owner 2026-12-08): the same library for anyone without signing in (public endpoints, no token).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Download, FileText, Lock } from "lucide-react";
@@ -25,7 +26,7 @@ import { EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/
 import Pagination from "@/app/components/ui/Pagination";
 import { SearchInput } from "@/app/admin/components/adminUi";
 
-const LIMIT = 50;
+const LIMIT = LIST_PAGE_SIZE;
 /** Owner 2026-12-08: the library opens on Mathematics; Physics, Computing or All are one choice away. */
 export const DEFAULT_SUBJECT = "MATHEMATICS";
 

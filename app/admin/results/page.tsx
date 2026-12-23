@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { downloadCsv } from "@/lib/api/admin";
@@ -16,7 +17,7 @@ import { CsvButton } from "../components/adminUi";
  */
 export default function ResultsTable() {
   const [page, setPage] = useState(1);
-  const report = useResultsReport({ page, limit: 20 });
+  const report = useResultsReport({ page, limit: LIST_PAGE_SIZE });
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800 font-sans">

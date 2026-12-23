@@ -5,6 +5,7 @@
  * progress (refreshed while one is running), the per-account results with the reason of each failure or skip, and
  * Cancel for an operation still waiting or running. Rules: lib/admin/bulk-users.ts.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -45,7 +46,7 @@ export default function BulkOperationsClient() {
   const visible = !loading && permissionsStatus === "ready" && bulkAvailable(caps.detection, can);
   const list = useQuery({
     queryKey: queryKeys.bulkUsers.list({ page }),
-    queryFn: () => bulkUsersApi.list({ page, limit: 20 }),
+    queryFn: () => bulkUsersApi.list({ page, limit: LIST_PAGE_SIZE }),
     enabled: visible,
     placeholderData: keepPreviousData,
     refetchInterval: (q) => (q.state.data?.data.some(isOperationActive) ? POLL_MS : false),
@@ -160,7 +161,7 @@ function OperationDetail({ id }: { id: string }) {
     refetchInterval: (q) => (q.state.data && isOperationActive(q.state.data) ? POLL_MS : false),
   });
   const active = detail.data ? isOperationActive(detail.data) : false;
-  const filters = { ...(outcome && { outcome }), page, limit: 25 };
+  const filters = { ...(outcome && { outcome }), page, limit: LIST_PAGE_SIZE };
   const items = useQuery({
     queryKey: queryKeys.bulkUsers.items(id, filters),
     queryFn: () => bulkUsersApi.items(id, filters),

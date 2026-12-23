@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -217,7 +218,7 @@ function RecipientPicker({ picked, onChange }: { picked: Map<string, EmailUser>;
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<EmailRole | "">("");
   const [page, setPage] = useState(1);
-  const users = useEmailUsers({ search: search || undefined, role: role || undefined, page, limit: 20 });
+  const users = useEmailUsers({ search: search || undefined, role: role || undefined, page, limit: LIST_PAGE_SIZE });
 
   function toggle(u: EmailUser) {
     const next = new Map(picked);

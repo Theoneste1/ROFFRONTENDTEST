@@ -1,5 +1,6 @@
 'use client';
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { initialsSource } from '@/lib/leaderboard/initials';
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -16,7 +17,7 @@ import { HIDDEN_TEXT, HIDDEN_TITLE, leaderboardHidden, rankLabel } from '@/lib/c
 import { divisionLabel } from '../../components/studentUi';
 import { AvatarBadge } from "@/app/components/account/UserAvatar";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 const PODIUM = [
   { place: 0, label: '1st', accent: 'border-amber-400', order: 'order-1 md:order-2', height: '', isFirst: true },

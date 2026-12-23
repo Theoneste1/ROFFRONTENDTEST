@@ -12,6 +12,9 @@
  * each can be filtered, switched off, and saved in a layout. An Excel or PDF "Open paper" link comes back to this page
  * with ?programme&test&paper and opens that paper.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
@@ -81,7 +84,7 @@ export default function MarksReport() {
   const chosenTests = useMemo(() => (o?.tests ?? []).filter((t) => testIds.includes(t.id)), [o, testIds]);
   const compatible = compatibleTests(chosenTests);
   const request: MarksRequest | null = programmeId && testIds.length && compatible
-    ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails, ...tailOpts }, page, limit: 50 } : null;
+    ? { programmeId, testIds, filters, columns, options: { showStatus, showDetails, ...tailOpts }, page, limit: LIST_PAGE_SIZE } : null;
   const report = useQuery({ queryKey: ["marks-report", "report", audience, request], queryFn: () => marksReportsApi.report(request!), enabled: !!request, placeholderData: keepPreviousData });
 
   const pickProgramme = (id: string) => { setProgrammeId(id); setTestIds([]); setFilters({}); setPage(1); setTemplateId(""); setNotice(null); };
@@ -429,10 +432,7 @@ export default function MarksReport() {
                   { title: "By level", rows: r.summary.byLevel.map((g) => [g.group, `${g.students} · ${g.fullyMarked} marked · avg ${markText(g.averageTotal)}`]) },
                   { title: "Suspected to Cheat", rows: r.summary.suspectedCheating.map((x) => [x.label, String(x.students)]) },
                   { title: "Coming to Camp", rows: r.summary.comingToCamp.map((x) => [x.label, String(x.students)]) }].map((box) => (
-                  <div key={box.title} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-                    <p className="text-sm font-bold text-gray-900">{box.title}</p>
-                    <ul className="mt-2 space-y-1 text-sm">{box.rows.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span>{k}</span><span className="text-gray-700">{v}</span></li>)}</ul>
-                  </div>
+                  <SummaryBox key={box.title} title={box.title} rows={box.rows} />
                 ))}
               </div>
             </section>
@@ -459,5 +459,17 @@ export default function MarksReport() {
           onDone={(text) => { setProposing(null); setNotice({ tone: "success", text }); void qc.invalidateQueries({ queryKey: ["marks-report"] }); }} />
       )}
     </PageFrame>
+  );
+}
+
+/** One summary box (e.g. "By school"), 15 rows at a time (owner 2026-12-23). */
+function SummaryBox({ title, rows }: { title: string; rows: string[][] }) {
+  const { pageRows, pager } = usePagedRows(rows);
+  return (
+    <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
+      <p className="text-sm font-bold text-gray-900">{title}</p>
+      <ul className="mt-2 space-y-1 text-sm">{pageRows.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span>{k}</span><span className="text-gray-700">{v}</span></li>)}</ul>
+      <Pagination {...pager} />
+    </div>
   );
 }

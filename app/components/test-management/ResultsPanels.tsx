@@ -10,6 +10,7 @@
  *     school, per division), the results with identity, CSV exports.
  * The backend decides everything; these screens only show and send.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useId, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { testResultsApi, type ExportType, type PublishResult, type RankingBy, type RankingDivision } from "@/lib/api/test-results";
@@ -47,7 +48,7 @@ export function PublishingPanel({ testId }: { testId: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [overriding, setOverriding] = useState(false);
-  const filters = { page, limit: 20 };
+  const filters = { page, limit: LIST_PAGE_SIZE };
   const preview = useQuery({ queryKey: queryKeys.tests.publication(testId, filters), queryFn: () => testResultsApi.preview(testId, filters), placeholderData: keepPreviousData });
   const pubs = useQuery({ queryKey: queryKeys.tests.publications(testId), queryFn: () => testResultsApi.publications(testId, { limit: 20 }) });
   const done = async (r: PublishResult) => {
@@ -257,7 +258,7 @@ export function RankingsPanel({ testId }: { testId: string }) {
   const [publishedOnly, setPublishedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const levels = activeDivisions(useDivisions().data);
-  const filters = { by, ...(by === "division" && division && { division }), ...(publishedOnly && { published: true }), page, limit: 50 };
+  const filters = { by, ...(by === "division" && division && { division }), ...(publishedOnly && { published: true }), page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.rankings(testId, filters), queryFn: () => testResultsApi.rankings(testId, filters), placeholderData: keepPreviousData });
   const rows = list.data?.data ?? [];
   const starts = groupStarts(rows);
@@ -318,7 +319,7 @@ export function ResultsReportPanel({ testId }: { testId: string }) {
   const [exporting, setExporting] = useState<ExportType | null>(null);
   const rf = publishedOnly ? { published: true } : {};
   const report = useQuery({ queryKey: queryKeys.tests.report(testId, rf), queryFn: () => testResultsApi.report(testId, rf) });
-  const lf = { ...rf, ...(q && { q }), page, limit: 25 };
+  const lf = { ...rf, ...(q && { q }), page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.results(testId, lf), queryFn: () => testResultsApi.list(testId, lf), placeholderData: keepPreviousData });
   const exportCsv = async (type: ExportType) => {
     setExporting(type);

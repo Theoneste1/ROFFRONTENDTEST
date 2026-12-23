@@ -9,10 +9,10 @@ const params = (q) => new URLSearchParams(q);
 
 test("the sort is sent only to backends with schoolsTable, and only when it is not the default", () => {
   const s = { ...initialListState(), sort: "verifiedStudents", order: "desc" };
-  assert.deepEqual(listFilters(s), { page: 1, limit: 20 });
-  assert.deepEqual(listFilters(s, { sortable: true }), { page: 1, limit: 20, sort: "verifiedStudents", order: "desc" });
-  assert.deepEqual(listFilters({ ...initialListState(), sort: "name", order: "asc" }, { sortable: true }), { page: 1, limit: 20 });
-  assert.deepEqual(listFilters({ ...initialListState(), order: "desc" }, { sortable: true }), { page: 1, limit: 20, order: "desc" });
+  assert.deepEqual(listFilters(s), { page: 1, limit: 15 });
+  assert.deepEqual(listFilters(s, { sortable: true }), { page: 1, limit: 15, sort: "verifiedStudents", order: "desc" });
+  assert.deepEqual(listFilters({ ...initialListState(), sort: "name", order: "asc" }, { sortable: true }), { page: 1, limit: 15 });
+  assert.deepEqual(listFilters({ ...initialListState(), order: "desc" }, { sortable: true }), { page: 1, limit: 15, order: "desc" });
   // A sort alone does not count as a filter.
   assert.equal(isFiltered(s), false);
 });
@@ -20,7 +20,7 @@ test("the sort is sent only to backends with schoolsTable, and only when it is n
 test("the sort and the filters combine with the page", () => {
   const s = { ...initialListState(), q: "gs", countryCode: "RW", district: "Huye", province: "Southern Province", sector: "Ngoma", status: "active", page: 3, sort: "verifiedStudents", order: "asc" };
   assert.deepEqual(listFilters(s, { sortable: true }), {
-    page: 3, limit: 20, q: "gs", countryCode: "RW", province: "Southern Province", district: "Huye", sector: "Ngoma", isActive: true, sort: "verifiedStudents",
+    page: 3, limit: 15, q: "gs", countryCode: "RW", province: "Southern Province", district: "Huye", sector: "Ngoma", isActive: true, sort: "verifiedStudents",
   });
 });
 

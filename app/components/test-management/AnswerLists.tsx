@@ -10,6 +10,7 @@
  *     and submission, with counts and filters.
  * Cards on phones, tables from `md`. No "extended" mark anywhere here (staff only).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Lock } from "lucide-react";
@@ -71,7 +72,7 @@ function Mine() {
   const lockAware = submissionLockSupported(useBackendCapabilities().detection);
   const [win, setWin] = useState<"" | AnswerWindow>("");
   const [page, setPage] = useState(1);
-  const filters = { window: win || undefined, page, limit: 20 };
+  const filters = { window: win || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.mine(filters), queryFn: () => myTestsApi.list(filters), placeholderData: keepPreviousData });
   return (
     <PageFrame title="My tests" description="Tests of your division. The deadline shown is yours, including any extension you were given.">
@@ -120,7 +121,7 @@ export function TeacherTests() {
 function TeacherList() {
   const [win, setWin] = useState<"" | AnswerWindow>("");
   const [page, setPage] = useState(1);
-  const filters = { window: win || undefined, page, limit: 20 };
+  const filters = { window: win || undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.teacher(filters), queryFn: () => teacherTestsApi.list(filters), placeholderData: keepPreviousData });
   const whose = teacherStudentsText(useBackendCapabilities().detection);
   return (
@@ -187,7 +188,7 @@ function StudentsOfTest({ testId }: { testId: string }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const filters = {
-    status: status || undefined, q: q || undefined, page, limit: 20,
+    status: status || undefined, q: q || undefined, page, limit: LIST_PAGE_SIZE,
     ...(lockAware && { division: level || undefined, subject: subject || undefined }),
   };
   const list = useQuery({ queryKey: queryKeys.tests.teacherStudents(testId, filters), queryFn: () => teacherTestsApi.students(testId, filters), placeholderData: keepPreviousData });

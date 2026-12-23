@@ -4,6 +4,7 @@
  * Competition registrations (administrators; Head Coaches and ROF Staff with the permission): stats for the edition,
  * search and filters, the paginated list, CSV / Excel exports and the edition settings (competitions.registrations.manage).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Settings2 } from "lucide-react";
@@ -24,7 +25,7 @@ import Pagination from "@/app/components/ui/Pagination";
 import CompetitionsGate from "./CompetitionsGate";
 import EditionSettings from "./EditionSettings";
 
-const LIMIT = 25;
+const LIMIT = LIST_PAGE_SIZE;
 const all = (label: string) => [{ value: "", label }];
 
 export default function RegistrationsPage({ portal }: { portal: "/admin" | "/mentor" }) {

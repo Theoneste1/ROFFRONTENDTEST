@@ -7,6 +7,8 @@
  * with the dry run's review token); 4. import — all rows or none. An import only creates
  * schools: existing schools are never changed. Shown only in the directory's "manage" mode.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -59,6 +61,7 @@ function ImportWorkflow() {
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [done, setDone] = useState<SchoolImportDone | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
+  const imported = usePagedRows(done?.schools ?? []);
 
   const dryRun = useMutation({
     mutationFn: (f: File) => adminSchoolsApi.importSchools(f, { dryRun: true }) as Promise<SchoolImportDryRun>,
@@ -173,7 +176,7 @@ function ImportWorkflow() {
       {done && (
         <div className="mt-4 space-y-3" data-testid="import-done">
           <Notice onClose={() => setDone(null)}>{importDoneSummary(done)}</Notice>
-          <TableCard>
+          <TableCard footer={<Pagination {...imported.pager} />}>
             <thead>
               <tr className="border-b border-gray-100">
                 <th className={th}>Row</th>
@@ -185,7 +188,7 @@ function ImportWorkflow() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100/80">
-              {done.schools.map((s) => (
+              {imported.pageRows.map((s) => (
                 <tr key={s.id} className="text-xs">
                   <td className={td}>{s.row}</td>
                   <td className={`${td} font-semibold text-gray-800`}>{s.name}</td>
@@ -227,6 +230,7 @@ function ImportWorkflow() {
 }
 
 function PreviewSection({ preview, confirmed, setConfirmed }: { preview: ImportPreview; confirmed: boolean; setConfirmed: (v: boolean) => void }) {
+  const { pageRows, pager } = usePagedRows(preview.rows);
   return (
     <div className="mt-4 space-y-4" data-testid="import-preview">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -238,7 +242,7 @@ function PreviewSection({ preview, confirmed, setConfirmed }: { preview: ImportP
       {preview.rows.length === 0 ? (
         <Notice tone="info">Every row is valid and none looks like an existing school.</Notice>
       ) : (
-        <TableCard>
+        <TableCard footer={<Pagination {...pager} />}>
           <thead>
             <tr className="border-b border-gray-100">
               <th className={th}>Row</th>
@@ -250,7 +254,7 @@ function PreviewSection({ preview, confirmed, setConfirmed }: { preview: ImportP
             {preview.rows.length === 0 ? (
               <TableMessage colSpan={3}>Nothing to review.</TableMessage>
             ) : (
-              preview.rows.map((r) => (
+              pageRows.map((r) => (
                 <tr key={`${r.row}-${r.status}`} className="text-xs align-top">
                   <td className={td}>{r.row}</td>
                   <td className={td}>

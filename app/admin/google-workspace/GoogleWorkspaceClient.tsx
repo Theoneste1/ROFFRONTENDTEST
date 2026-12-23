@@ -6,6 +6,9 @@
  * goes through the backend; no Google credential reaches the browser. Lists are stacked cards (no horizontal scrolling
  * on a phone).
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FolderOpen, RefreshCw } from "lucide-react";
@@ -178,6 +181,7 @@ function SheetsPanel({ setNotice }: { setNotice: (n: { tone: "success" | "error"
     queryKey: SHEETS, queryFn: () => gw.sheets(),
     refetchInterval: (q) => ((q.state.data ?? []).some((s) => s.status === "GENERATING") ? 3_000 : 30_000),
   });
+  const { pageRows, pager } = usePagedRows(sheets.data ?? []);
   return (
     <div className="space-y-4">
       <NewSheet setNotice={setNotice} onCreated={(id) => setOpen(id)} />
@@ -185,7 +189,7 @@ function SheetsPanel({ setNotice }: { setNotice: (n: { tone: "success" | "error"
         <Alert tone="info">No spreadsheet yet. Create one above.</Alert>
       ) : (
         <ul className="space-y-3" data-testid="gws-sheets">
-          {sheets.data.map((s) => (
+          {pageRows.map((s) => (
             <li key={s.id}>
               <Card className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -207,6 +211,7 @@ function SheetsPanel({ setNotice }: { setNotice: (n: { tone: "success" | "error"
           ))}
         </ul>
       )}
+      {sheets.data && <Pagination {...pager} />}
     </div>
   );
 }
@@ -438,7 +443,7 @@ function ChangesPanel({ setNotice }: { setNotice: (n: { tone: "success" | "error
   const [outcome, setOutcome] = useState<SyncOutcome | "ALL">("CONFLICT");
   const [page, setPage] = useState(1);
   const key = ["admin", "google-workspace", "changes", outcome, page];
-  const q = useQuery({ queryKey: key, queryFn: () => gw.changes({ outcome: outcome === "ALL" ? undefined : outcome, page, limit: 50 }) });
+  const q = useQuery({ queryKey: key, queryFn: () => gw.changes({ outcome: outcome === "ALL" ? undefined : outcome, page, limit: LIST_PAGE_SIZE }) });
   const resolve = useMutation({
     mutationFn: (v: { id: string; action: "KEEP_LMS" | "APPLY_SHEET" }) => gw.resolve(v.id, v.action),
     onSuccess: (_r, v) => { qc.invalidateQueries({ queryKey: ["admin", "google-workspace", "changes"] }); qc.invalidateQueries({ queryKey: OV }); setNotice({ tone: "success", text: v.action === "KEEP_LMS" ? "Closed: the LMS value stays." : "The spreadsheet value was saved in the LMS; the spreadsheet shows it at its next synchronisation." }); },

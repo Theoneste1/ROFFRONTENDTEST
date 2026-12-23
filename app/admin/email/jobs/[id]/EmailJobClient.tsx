@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -37,7 +38,7 @@ function EmailJob({ jobId }: { jobId: string }) {
   const [page, setPage] = useState(1);
   const running = !!job.data && isJobRunning(job.data.status);
   const progress = job.data ? `${job.data.status}:${job.data.sentCount}:${job.data.failedCount}` : "";
-  const deliveries = useEmailDeliveries(jobId, { status: status || undefined, page, limit: 25 }, running, progress, job.isSuccess);
+  const deliveries = useEmailDeliveries(jobId, { status: status || undefined, page, limit: LIST_PAGE_SIZE }, running, progress, job.isSuccess);
   const retry = useRetryEmailJob(jobId);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 

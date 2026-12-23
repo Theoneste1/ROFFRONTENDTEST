@@ -6,6 +6,7 @@
  * each viewer to the rows they may see (a coach: their students; a teacher: their school's); sensitive fields (phones,
  * family contacts, date of birth) are never offered. Pure helpers tested in tests/custom-reports.test.mjs.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, apiBlob, type DownloadedFile } from "../api/client";
 import type { Page, Permission, Role } from "../api/types";
 import { hasFeature, type BackendDetection } from "../api/capabilities";
@@ -143,9 +144,9 @@ export const customReportsApi = {
   create: (input: SaveReportInput) => api<CustomReport>("/reports", { method: "POST", body: input }),
   update: (id: string, input: SaveReportInput) => api<CustomReport>(`/reports/${enc(id)}`, { method: "PUT", body: input }),
   remove: (id: string) => api<{ id: string; deleted: true }>(`/reports/${enc(id)}`, { method: "DELETE" }),
-  preview: (d: ReportDefinition, page = 1) => api<ReportPage>("/reports/preview", { method: "POST", body: d, query: { page, limit: 25 } }),
-  previewFor: (id: string, d: ReportDefinition, page = 1) => api<ReportPage>(`/reports/${enc(id)}/preview`, { method: "POST", body: d, query: { page, limit: 25 } }),
-  run: (id: string, page = 1) => api<ReportPage>(`/reports/${enc(id)}/run`, { query: { page, limit: 50 } }),
+  preview: (d: ReportDefinition, page = 1) => api<ReportPage>("/reports/preview", { method: "POST", body: d, query: { page, limit: LIST_PAGE_SIZE } }),
+  previewFor: (id: string, d: ReportDefinition, page = 1) => api<ReportPage>(`/reports/${enc(id)}/preview`, { method: "POST", body: d, query: { page, limit: LIST_PAGE_SIZE } }),
+  run: (id: string, page = 1) => api<ReportPage>(`/reports/${enc(id)}/run`, { query: { page, limit: LIST_PAGE_SIZE } }),
   export: (id: string, format: ExportFormat): Promise<DownloadedFile> => apiBlob(`/reports/${enc(id)}/export`, { query: { format } }, `report.${format}`),
   summary: (id: string) => api<ReportSummary>(`/reports/${enc(id)}/summary`),
   accessLog: (id: string) => api<{ report: { id: string; name: string }; entries: AccessLogEntry[] }>(`/reports/${enc(id)}/access-log`),

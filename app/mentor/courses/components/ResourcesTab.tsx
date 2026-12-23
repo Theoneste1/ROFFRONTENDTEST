@@ -20,6 +20,8 @@ import { errorMessage } from "@/lib/api/errors";
 import { formatDate, formatFileSize, personName } from "@/lib/format";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { ConfirmDialog } from "@/app/admin/components/adminUi";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 
 export type ResourceKind = "books" | "papers" | "notes";
 
@@ -98,6 +100,7 @@ export default function ResourcesTab({
       .filter((r) => year === "all" || String(r.year) === year)
       .sort((a, b) => (sortOrder === "Newest" ? -1 : 1) * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
   }, [all, searchQuery, status, year, sortOrder]);
+  const { pageRows, pager } = usePagedRows(rows, `${kind}|${searchQuery.trim().toLowerCase()}|${status}|${year}|${sortOrder}`);
 
   const addHref = `${basePath}/upload-book?scope=${encodeURIComponent(scopeKeyValue)}&type=${cfg.defaultType}&tab=${kind}`;
 
@@ -209,7 +212,7 @@ export default function ResourcesTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
-                {rows.map((r) => {
+                {pageRows.map((r) => {
                   const st = stateOf(r);
                   const size = r.attachments.reduce((s, a) => s + a.file.size, 0);
                   const busy = action.isPending && action.variables?.resourceId === r.id;
@@ -264,6 +267,7 @@ export default function ResourcesTab({
               </tbody>
             </table>
           </div>
+          {pager.totalPages > 1 && <div className="px-4 pb-4"><Pagination {...pager} /></div>}
         </div>
       )}
 

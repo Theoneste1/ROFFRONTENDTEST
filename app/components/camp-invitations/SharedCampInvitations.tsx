@@ -6,6 +6,8 @@
  * and their letters, until the notice is withdrawn. Read only; never parents' contacts (the backend decides what is
  * shown and refuses any other letter).
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useMemo, useState } from "react";
 import { Download, Eye } from "lucide-react";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
@@ -38,6 +40,7 @@ export function SharedCampList({ heading = true }: { heading?: boolean }) {
     const q = search.trim().toLowerCase();
     return (data.data?.invitations ?? []).filter((i) => !q || [i.studentName, i.schoolName, i.district, i.subject, i.campName].some((x) => x?.toLowerCase().includes(q)));
   }, [data.data, search]);
+  const { pageRows, pager } = usePagedRows(rows, search.trim().toLowerCase());
   if (data.isPending) return heading ? null : <LoadingBlock />;
   if (data.isError) return <ErrorState error={data.error} title="Couldn't load the shared camp invitations" onRetry={() => data.refetch()} />;
   if (!data.data.invitations.length) return heading ? null : <EmptyState title="Nothing shared with you" description="When the Rwanda Olympiad Foundation shares camp invitations with you, the students and their letters appear here." />;
@@ -69,7 +72,7 @@ export function SharedCampList({ heading = true }: { heading?: boolean }) {
             <tr><th className={th}>Student</th><th className={th}>Olympiad and camp</th><th className={th}>Answer</th><th className={th}><span className="sr-only">Letter</span></th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rows.length === 0 ? <tr><td className={td} colSpan={4}>No student matches.</td></tr> : rows.map((i) => (
+            {rows.length === 0 ? <tr><td className={td} colSpan={4}>No student matches.</td></tr> : pageRows.map((i) => (
               <tr key={i.id}>
                 <td className={td}><div className="font-semibold text-slate-900">{i.studentName}</div><div className="text-xs text-slate-500">{[i.schoolName, i.district].filter(Boolean).join(", ") || "—"}</div></td>
                 <td className={td}>{i.subject}<div className="text-xs text-slate-500">{i.campName} · {i.campDates}</div></td>
@@ -88,6 +91,7 @@ export function SharedCampList({ heading = true }: { heading?: boolean }) {
           </tbody>
         </table>
       </div>
+      <Pagination {...pager} />
       {letter && (
         <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label={`Letter of ${letter.name}`}>
           <div className="flex items-center justify-between gap-2">

@@ -21,6 +21,8 @@ import {
 } from "@/lib/queries/predefined-emails";
 import { Alert, EmptyState, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
 import { Card, ConfirmDialog, FilterPills, SearchInput, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { SchoolsPanel } from "./SendPredefinedEmail";
 import { field, labelText, type Msg } from "./shared";
 
@@ -84,6 +86,7 @@ function GroupList({ onOpen }: { onOpen: (id: string) => void }) {
   const groups = useCustomGroups(true);
   const create = useCreateCustomGroup();
   const [creating, setCreating] = useState(false);
+  const { pageRows, pager } = usePagedRows(groups.data ?? []);
 
   if (groups.isPending) return <LoadingBlock />;
   if (groups.isError) return <ErrorState error={groups.error} onRetry={() => groups.refetch()} />;
@@ -109,7 +112,7 @@ function GroupList({ onOpen }: { onOpen: (id: string) => void }) {
         !creating && <Card><EmptyState title="No group yet" description="Create a group and add the people you want: LMS accounts, a school's addresses or any e-mail address." /></Card>
       ) : (
         <ul className="space-y-3">
-          {groups.data.map((g) => (
+          {pageRows.map((g) => (
             <li key={g.id}>
               <Card className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -127,6 +130,7 @@ function GroupList({ onOpen }: { onOpen: (id: string) => void }) {
           ))}
         </ul>
       )}
+      <Pagination {...pager} />
     </div>
   );
 }

@@ -481,7 +481,7 @@ export const JOURNEY_LINKS: readonly { label: string; href: string }[] = [
 ];
 
 /** Lists show at most this many rows at a time, with Previous / Next (owner 2026-12-23). */
-export const LIST_PAGE_SIZE = 15;
+export const LIST_PAGE_SIZE = 15; // the same as lib/list-page-size.ts (checked by a test)
 
 /**
  * The students selected for the ROF December Camp 2026, written in the book (owner 2026-12-23: "write the list of the

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Shuffle } from "lucide-react";
@@ -167,7 +168,7 @@ export default function SubmissionsSection({ assignment }: { assignment: MentorA
   const [assigning, setAssigning] = useState<AdminSubmission | null>(null);
   const [distributing, setDistributing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const subs = useAdminSubmissions({ assignmentId: assignment.id, status: status || undefined, page, limit: 20 });
+  const subs = useAdminSubmissions({ assignmentId: assignment.id, status: status || undefined, page, limit: LIST_PAGE_SIZE });
   const waitingQ = useAdminSubmissions({ assignmentId: assignment.id, status: "SUBMITTED", limit: 1 });
   const batches = useDistributionBatches(assignment.id);
   const waiting = waitingQ.data?.meta.total ?? 0;

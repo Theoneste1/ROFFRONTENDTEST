@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { auditApi, type AuditFilters } from "@/lib/api/admin";
@@ -85,7 +86,7 @@ export default function AuditLogClient() {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [open, setOpen] = useState<string | null>(null);
 
-  const filters: AuditFilters = { category: category || undefined, actorRole: actorRole || undefined, action: action || undefined, from: from || undefined, to: to || undefined, page, limit: 25 };
+  const filters: AuditFilters = { category: category || undefined, actorRole: actorRole || undefined, action: action || undefined, from: from || undefined, to: to || undefined, page, limit: LIST_PAGE_SIZE };
   const logs = useAuditLog(filters);
 
   function setParam(key: string, value: string) {

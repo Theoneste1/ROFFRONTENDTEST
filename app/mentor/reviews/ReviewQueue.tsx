@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -22,7 +23,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "PUBLISHED", label: "Published" },
 ];
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export default function ReviewQueue() {
   const params = useSearchParams();

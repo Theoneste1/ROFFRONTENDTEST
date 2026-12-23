@@ -17,6 +17,8 @@ import { newRequestKey } from "@/lib/camp-invitations/request-key";
 import { formatDateTime } from "@/lib/format";
 import { useCampNotices, useNoticeRecipientUsers, useNotifyCamp, useWithdrawCampNotice } from "@/lib/queries/camp-invitations";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { Badge, Card, ConfirmDialog, Modal, TableCard, TableMessage, btnPrimary, btnSecondary, td, th } from "@/app/admin/components/adminUi";
 
 const field = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
@@ -155,6 +157,7 @@ export function NoticesTab({ camps }: { camps: CampListItem[] }) {
   const [withdrawing, setWithdrawing] = useState<{ id: string; label: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const campNames = (ids: string[]) => ids.map((id) => camps.find((c) => c.id === id)?.campName ?? "A camp").join(", ") || "—";
+  const { pageRows, pager } = usePagedRows(notices.data ?? [], campId);
   return (
     <div className="space-y-4">
       <Alert tone="info">To send a notice, tick students under Invitations (or choose a camp there) and press Notify. Each school only ever receives its own students.</Alert>
@@ -167,34 +170,44 @@ export function NoticesTab({ camps }: { camps: CampListItem[] }) {
       {msg && <Alert tone="success">{msg}</Alert>}
       {notices.isPending ? <LoadingBlock /> : notices.isError ? <ErrorState error={notices.error} onRetry={() => notices.refetch()} /> : notices.data.length === 0 ? (
         <Card className="p-6 text-sm text-gray-600">No notice sent yet.</Card>
-      ) : notices.data.map((n) => (
+      ) : <>{pageRows.map((n) => (
         <div key={n.id} data-testid="camp-notice"><Card className="space-y-3 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-base font-bold text-gray-900">{plural(n.students, "student")} · {campNames(n.campIds)}{n.queued === false && <span className="ml-2 text-xs font-normal text-blue-700">(e-mails being prepared)</span>}</h3>
             <span className="text-xs text-gray-600">{formatDateTime(n.createdAt)}{n.createdBy ? ` · by ${n.createdBy}` : ""}</span>
           </div>
           {n.message && <p className="whitespace-pre-line text-sm text-gray-700">“{n.message}”</p>}
-          <TableCard>
-            <thead><tr className="border-b border-gray-100 bg-gray-50/60 text-left"><th className={th}>Recipient</th><th className={th}>Kind</th><th className={th}>E-mail</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody className="divide-y divide-gray-100">
-              {n.recipients.length === 0 ? <TableMessage colSpan={4}>No recipient.</TableMessage> : n.recipients.map((r) => (
-                <tr key={r.id}>
-                  <td className={td}><div className="font-semibold text-gray-900">{r.label}</div>{r.email && r.email !== r.label && <div className="text-xs text-gray-500">{r.email}</div>}</td>
-                  <td className={td}>{KIND_LABEL[r.kind]}{r.withdrawnAt && <div className="text-xs text-amber-700">Withdrawn {formatDateTime(r.withdrawnAt)}</div>}</td>
-                  <td className={td}><Badge className={r.delivery === "SENT" ? "bg-emerald-50 text-emerald-800" : r.delivery === "FAILED" ? "bg-red-50 text-red-800" : "bg-blue-50 text-blue-800"}>{DELIVERY_LABEL[r.delivery]}</Badge></td>
-                  <td className={`${td} text-right`}>
-                    {r.kind === "USER" && !r.withdrawnAt && <button type="button" className={btnSecondary} onClick={() => setWithdrawing({ id: r.id, label: r.label })}><X className="h-3.5 w-3.5" aria-hidden="true" /> Withdraw</button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </TableCard>
+          <NoticeRecipients recipients={n.recipients} onWithdraw={setWithdrawing} />
         </Card></div>
-      ))}
+      ))}<Pagination {...pager} /></>}
       {withdrawing && (
         <ConfirmDialog title={`Withdraw from ${withdrawing.label}?`} body="They no longer see these students and their letters in the LMS. E-mails already sent cannot be recalled." confirmLabel="Withdraw" tone="danger"
           onClose={() => setWithdrawing(null)} onConfirm={async () => { await withdraw.mutateAsync(withdrawing.id); setMsg(`Withdrawn from ${withdrawing.label}.`); }} />
       )}
     </div>
+  );
+}
+
+type NoticeRecipient = NonNullable<ReturnType<typeof useCampNotices>["data"]>[number]["recipients"][number];
+
+/** One notice's recipients, 15 at a time (owner 2026-12-23). */
+function NoticeRecipients({ recipients, onWithdraw }: { recipients: NoticeRecipient[]; onWithdraw: (r: { id: string; label: string }) => void }) {
+  const { pageRows, pager } = usePagedRows(recipients);
+  return (
+    <TableCard footer={<Pagination {...pager} />}>
+      <thead><tr className="border-b border-gray-100 bg-gray-50/60 text-left"><th className={th}>Recipient</th><th className={th}>Kind</th><th className={th}>E-mail</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
+      <tbody className="divide-y divide-gray-100">
+        {recipients.length === 0 ? <TableMessage colSpan={4}>No recipient.</TableMessage> : pageRows.map((r) => (
+          <tr key={r.id}>
+            <td className={td}><div className="font-semibold text-gray-900">{r.label}</div>{r.email && r.email !== r.label && <div className="text-xs text-gray-500">{r.email}</div>}</td>
+            <td className={td}>{KIND_LABEL[r.kind]}{r.withdrawnAt && <div className="text-xs text-amber-700">Withdrawn {formatDateTime(r.withdrawnAt)}</div>}</td>
+            <td className={td}><Badge className={r.delivery === "SENT" ? "bg-emerald-50 text-emerald-800" : r.delivery === "FAILED" ? "bg-red-50 text-red-800" : "bg-blue-50 text-blue-800"}>{DELIVERY_LABEL[r.delivery]}</Badge></td>
+            <td className={`${td} text-right`}>
+              {r.kind === "USER" && !r.withdrawnAt && <button type="button" className={btnSecondary} onClick={() => onWithdraw({ id: r.id, label: r.label })}><X className="h-3.5 w-3.5" aria-hidden="true" /> Withdraw</button>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableCard>
   );
 }

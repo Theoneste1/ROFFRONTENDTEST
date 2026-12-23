@@ -5,6 +5,7 @@
  * activity.view): the backend returns only programme members' activity on the
  * programmes' courses (a shared coach's other programmes stay hidden).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { roleLabel } from "@/lib/auth/roles";
 import { formatDateTime, personName } from "@/lib/format";
@@ -15,7 +16,7 @@ import Pagination from "@/app/components/ui/Pagination";
 import { TableCard, TableMessage, td, th } from "@/app/admin/components/adminUi";
 import { FilterBar } from "@/app/components/ui/FilterBar";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 const TYPE_OPTIONS = Object.entries(ACTIVITY_LABEL).map(([value, label]) => ({ label, value }));
 
 export default function ProgrammeActivity({ courseTitle }: { courseTitle: (courseId: string) => string | undefined }) {

@@ -13,6 +13,7 @@
  *     authorisation removed) the page turns read only and says why and what to do.
  * Blind: only the paper code and question number are ever shown; files arrive under neutral names.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -89,7 +90,7 @@ function QuestionQueue() {
   // A paper moved to the right test from the workspace (owner 2026-11-29): its confirmation, shown once here.
   const moved = useQuery<string | null>({ queryKey: ["qm-moved"], queryFn: () => null, enabled: false, staleTime: Infinity }).data ?? null;
   const chooseView = (v: CoachView) => { setChosen(v); setPage(1); if (userId) saveCoachView(browserStorage(), userId, v); };
-  const filters = { view: view ?? undefined, testId: testId || undefined, question: question ? Number(question) : undefined, page, limit: 20 };
+  const filters = { view: view ?? undefined, testId: testId || undefined, question: question ? Number(question) : undefined, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: queryKeys.tests.qmQueue(filters), queryFn: () => coachQmApi.queue(filters), placeholderData: keepPreviousData, enabled: view !== null });
   const take = useMutation({
     mutationFn: (r: CoachTask) => coachQmApi.claim(r.code, r.ref),

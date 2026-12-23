@@ -2,6 +2,7 @@
  * News subscribers and mailings (capability `subscribers`, owner 2026-11-23). Backend: docs/SUBSCRIBERS.md.
  * Public: POST /public/subscribe, /public/unsubscribe. Administrators (subscribers.manage): /admin/subscribers….
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, type QueryValue } from "./client";
 import { downloadCsv } from "./admin";
 import type { Page } from "./types";
@@ -104,7 +105,7 @@ export const subscribersApi = {
     return api<ImportResult>(`${A}/import`, { method: "POST", body: form, query: dryRun ? { dryRun: "true" } : {} });
   },
   // Mailings
-  mailings: (page = 1) => api<Page<Mailing>>(`${A}/mailings`, { query: { page, limit: 20 } }),
+  mailings: (page = 1) => api<Page<Mailing>>(`${A}/mailings`, { query: { page, limit: LIST_PAGE_SIZE } }),
   mailing: (id: string) => api<Mailing>(`${A}/mailings/${id}`),
   preview: (audience: Audience) => api<{ audience: Audience; recipients: number }>(`${A}/mailings/preview`, { method: "POST", body: { audience } }),
   sendTest: (subject: string, body: string) => api<{ sentTo: string }>(`${A}/mailings/test`, { method: "POST", body: { subject, body } }),

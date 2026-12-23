@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -21,7 +22,7 @@ import { AdminPage, SearchInput, TableCard, TableMessage, btnSecondary, linkBtn,
 export default function ReadOnlySchoolsList() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const schools = useSchools({ search: search || undefined, page, limit: 20 });
+  const schools = useSchools({ search: search || undefined, page, limit: LIST_PAGE_SIZE });
   const { can } = useSession();
   // Students' school claims: on a backend with school affiliations, for holders of schools.manage.
   const { detection } = useBackendCapabilities();

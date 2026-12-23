@@ -37,6 +37,8 @@ import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedba
 import FileButton from "@/app/components/ui/FileButton";
 import { FilterPills } from "@/app/components/ui/PageFrame";
 import { FilterBar } from "@/app/components/ui/FilterBar";
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { courseStyle, divisionLabel } from "../components/studentUi";
 
 const KIND_ICON: Record<ResourceKind, typeof BookOpen> = { books: BookOpen, notes: NotebookPen, papers: FileText };
@@ -244,11 +246,7 @@ export default function ResourceLibrary() {
                     ) : items.length === 0 ? (
                       <p className="text-sm text-gray-600">No resources for this topic yet.</p>
                     ) : (
-                      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        {items.map((r) => (
-                          <ResourceCard key={r.id} resource={r} />
-                        ))}
-                      </div>
+                      <SectionResources items={items} resetKey={`${filters.topic}|${filters.kind}|${filters.q}|${filters.year ?? ""}`} />
                     )}
                   </section>
                 );
@@ -258,6 +256,21 @@ export default function ResourceLibrary() {
         </>
       )}
     </div>
+  );
+}
+
+/** One topic's resources, 15 at a time (owner 2026-12-23); back to the first page when the filters change. */
+function SectionResources({ items, resetKey }: { items: CourseResource[]; resetKey: string }) {
+  const { pageRows, pager } = usePagedRows(items, resetKey);
+  return (
+    <>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        {pageRows.map((r) => (
+          <ResourceCard key={r.id} resource={r} />
+        ))}
+      </div>
+      <Pagination {...pager} />
+    </>
   );
 }
 

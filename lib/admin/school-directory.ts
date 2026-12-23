@@ -439,7 +439,8 @@ export const EDUCATION_LEVEL_LABEL: Record<string, string> = {
   PPR: "Pre-primary", PR: "Primary", OL: "O-level", AL: "A-level", PE: "Professional / TVET",
 };
 
-export const LIST_PAGE_SIZE = 20;
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
+export { LIST_PAGE_SIZE };
 
 /**
  * The request for a list state: empty filters are left out; places only for Rwanda. The sort is sent only to backends

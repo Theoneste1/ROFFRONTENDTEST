@@ -6,6 +6,8 @@
  * calling code (audited). There is deliberately no on / off switch: ROF is a global Olympiad platform and no country is
  * ever blocked; a country never sets a student's level or division. Rules: lib/countries/reference.ts.
  */
+import Pagination from "@/app/components/ui/Pagination";
+import { usePagedRows } from "@/app/components/ui/usePagedRows";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminCountriesApi, type AdminCountry } from "@/lib/api/countries";
@@ -32,6 +34,8 @@ export default function CountriesAdmin() {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<AdminCountry | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const rows = list.data ? filterCountries(list.data, q) : [];
+  const { pageRows, pager } = usePagedRows(rows, q);
 
   if (!visible) {
     return (
@@ -44,7 +48,6 @@ export default function CountriesAdmin() {
     );
   }
 
-  const rows = list.data ? filterCountries(list.data, q) : [];
   return (
     <AdminPage
       title="Countries"
@@ -65,7 +68,7 @@ export default function CountriesAdmin() {
             <SearchInput value={q} onChange={setQ} placeholder="Search by name or code" label="Search countries" delay={150} />
             <p className="text-xs text-gray-600">{rows.length} of {list.data.length} countries</p>
           </div>
-          <TableCard>
+          <TableCard footer={<Pagination {...pager} />}>
             <thead>
               <tr className="border-b border-gray-100">
                 <th className={th}>Country</th>
@@ -79,7 +82,7 @@ export default function CountriesAdmin() {
               {rows.length === 0 ? (
                 <TableMessage colSpan={5}>No country matches.</TableMessage>
               ) : (
-                rows.map((c) => (
+                pageRows.map((c) => (
                   <tr key={c.code} className="text-xs hover:bg-gray-50/60" data-testid={`country-${c.code}`}>
                     <td className={`${td} font-semibold text-gray-800`}>{c.name}</td>
                     <td className={`${td} font-mono text-gray-600`}>{c.code}</td>

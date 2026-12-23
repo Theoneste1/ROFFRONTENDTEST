@@ -197,12 +197,12 @@ test("activation: a 3–500 character reason; impact and meaning spelled out", (
 // ─── List filters ───────────────────────────────────────────────────────────
 
 test("filters: empty ones are left out; places only for Rwanda; booleans for status and code", () => {
-  assert.deepEqual(listFilters(initialListState()), { page: 1, limit: 20 });
+  assert.deepEqual(listFilters(initialListState()), { page: 1, limit: 15 });
   assert.equal(isFiltered(initialListState()), false);
   const s = { ...initialListState(), q: "  kacy ", countryCode: "rw", province: "Kigali City", district: "Gasabo", status: "inactive", source: "LEGACY", code: "without", page: 3 };
-  assert.deepEqual(listFilters(s), { page: 3, limit: 20, q: "kacy", countryCode: "RW", province: "Kigali City", district: "Gasabo", isActive: false, source: "LEGACY", hasCode: false });
+  assert.deepEqual(listFilters(s), { page: 3, limit: 15, q: "kacy", countryCode: "RW", province: "Kigali City", district: "Gasabo", isActive: false, source: "LEGACY", hasCode: false });
   assert.equal(isFiltered(s), true);
-  assert.deepEqual(listFilters({ ...initialListState(), countryCode: "KE", province: "Kigali City" }), { page: 1, limit: 20, countryCode: "KE" });
+  assert.deepEqual(listFilters({ ...initialListState(), countryCode: "KE", province: "Kigali City" }), { page: 1, limit: 15, countryCode: "KE" });
   assert.equal(listFilters({ ...initialListState(), q: "x".repeat(150) }).q.length, 100);
   assert.equal(listFilters({ ...initialListState(), page: 0 }).page, 1);
 });

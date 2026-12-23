@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ const TABS: { id: TabType; label: string; statuses?: AssignmentStatus[] }[] = [
   { id: "closed", label: "Closed", statuses: ["CLOSED", "ARCHIVED"] },
 ];
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 /**
  * Assignments in the mentor's course × division scopes.

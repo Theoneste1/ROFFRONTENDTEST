@@ -4,6 +4,7 @@
  * The coach's Students page (owner 2026-11-23): every student of the coach's programmes, every level — name, level, grade,
  * school and Olympiad subjects; never contact details. Filters: programme, level, search. Open a student for their profile.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { StudentCell, StudentUsernameCell } from "@/app/components/students/StudentCell";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ function StudentsList() {
   const [division, setDivision] = useState("");
   const [page, setPage] = useState(1);
   const divisions = useDivisions();
-  const f = { ...(q && { q }), ...(programmeId && { programmeId }), ...(division && { division }), page, limit: 25 };
+  const f = { ...(q && { q }), ...(programmeId && { programmeId }), ...(division && { division }), page, limit: LIST_PAGE_SIZE };
   const list = useQuery({ queryKey: ["coach-students", f], queryFn: () => coachAccessApi.students(f), placeholderData: keepPreviousData });
   const reset = <T,>(set: (v: T) => void) => (v: T) => { setPage(1); set(v); };
   const levels = (divisions.data ?? []).filter((d) => d.isActive !== false);

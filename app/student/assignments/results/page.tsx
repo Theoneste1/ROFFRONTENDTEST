@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Clock, FileText } from "lucide-react";
@@ -13,7 +14,7 @@ import AccessDenied from "../../components/AccessDenied";
 
 type Arrange = "date" | "score" | "name";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 /**
  * Published results (`GET /me/results`). Course filter and paging run on the

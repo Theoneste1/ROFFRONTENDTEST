@@ -12,6 +12,7 @@
  * notifies the teacher (e-mail and in-app). Nothing exists before.
  * The rules live in lib/admin/teacher-applications.ts (unit-tested).
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -74,7 +75,7 @@ export default function TeacherApplicationsReview() {
   const qc = useQueryClient();
   const [status, setStatus] = useState<TeacherApplicationStatus>("PENDING");
   const [page, setPage] = useState(1);
-  const filters = { status, page, limit: 20 };
+  const filters = { status, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({
     queryKey: queryKeys.teacherApplications.list(filters),
     queryFn: () => teacherApplicationsAdminApi.list(filters),

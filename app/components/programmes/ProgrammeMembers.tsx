@@ -14,6 +14,7 @@
  * (administrators: students and coaches; a Head Coach: students only). The
  * backend checks every change again.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { errorMessage, isApiError } from "@/lib/api/errors";
@@ -25,7 +26,7 @@ import { Alert, ErrorState, Spinner } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
 import { ConfirmDialog, Notice, SearchInput, TableCard, TableMessage, btnSecondary, linkBtn, td, th } from "@/app/admin/components/adminUi";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 function changeError(e: unknown) {
   return (isApiError(e) && membershipError(e.code, e.status)) || errorMessage(e);

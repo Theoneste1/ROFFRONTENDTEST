@@ -5,6 +5,7 @@
  * and question, old → new, when, why) and the reviewers' decisions — newest first, paginated. All append-only in the
  * database.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { testMarkingApi, type HistoryMarkRow, type HistoryReviewRow, type HistoryStatusRow, type HistoryType } from "@/lib/api/test-marking";
@@ -26,7 +27,7 @@ const TYPES: ReadonlyArray<{ label: string; value: HistoryType }> = [
 export default function HistoryPanel({ testId }: { testId: string }) {
   const [type, setType] = useState<HistoryType>("status");
   const [page, setPage] = useState(1);
-  const filters = { type, page, limit: 25 };
+  const filters = { type, page, limit: LIST_PAGE_SIZE };
   const list = useQuery({
     queryKey: queryKeys.tests.markingHistory(testId, filters),
     queryFn: () => testMarkingApi.history(testId, filters),

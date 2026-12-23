@@ -9,6 +9,7 @@
  * Backends with testSubmissionLock (owner 2026-11-21): every student who registered with the school code is listed,
  * pending verification included — nothing to wait for, so no "waiting" count.
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import Link from "next/link";
 import type { GradeLevel } from "@/lib/api/types";
@@ -26,7 +27,7 @@ import { FilterBar } from "@/app/components/ui/FilterBar";
 import { submissionLockSupported } from "@/lib/test-management/submissions";
 
 const GRADES: GradeLevel[] = ["S1", "S2", "S3", "S4", "S5", "S6"];
-const PAGE_SIZE = 20;
+const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export default function TeacherStudents() {
   const { can } = useSession();

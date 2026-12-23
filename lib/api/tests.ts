@@ -23,6 +23,7 @@
  *   POST   /admin/test-markers                          tests.manageMarkers  { coachId, subjectId, reason? }
  *   POST   /admin/test-markers/:id/revoke               tests.manageMarkers  { reason } (mandatory)
  */
+import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { api, apiBlob, type DownloadedFile } from "./client";
 import type { Page } from "./types";
 
@@ -204,7 +205,7 @@ export const testsApi = {
 
 export const testMarkersApi = {
   list: (f: { subjectId?: string; state?: MarkerState; page?: number; limit?: number } = {}) => api<Page<MarkerAuthorization>>(M, { query: { ...f } }),
-  candidates: (subjectId: string, q?: string, page = 1) => api<Page<MarkerCandidate>>(`${M}/candidates`, { query: { subjectId, q, page, limit: 20 } }),
+  candidates: (subjectId: string, q?: string, page = 1) => api<Page<MarkerCandidate>>(`${M}/candidates`, { query: { subjectId, q, page, limit: LIST_PAGE_SIZE } }),
   grant: (body: { coachId: string; subjectId: string; reason?: string }) => api<MarkerAuthorization>(M, { method: "POST", body }),
   revoke: (id: string, reason: string) => api<MarkerAuthorization>(`${M}/${id_(id)}/revoke`, { method: "POST", body: { reason } }),
 };
