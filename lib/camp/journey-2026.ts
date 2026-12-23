@@ -20,7 +20,8 @@ export type JourneyBlock =
   /** One photo in the middle of the text (owner 2026-12-22: Round 1). */
   | { figure: JourneyPhoto }
   /** The ROF useful links (owner 2026-12-23): the camp list, the registered schools, registration, the resources. */
-  | { links: true }
+  /** The ROF useful links: all of them (true), or only the ones with these addresses. */
+  | { links: true | readonly string[] }
   /** A letter's signature (owner 2026-12-23: the message to the students is signed by Theoneste). */
   | { signature: { name: string; org: string } };
 
@@ -333,6 +334,37 @@ export const JOURNEY_PAGES: readonly JourneyPage[] = [
       { p: "The road ahead will require commitment, discipline, and determination. After December Camp, you will have another opportunity to demonstrate your abilities through the Team Selection Tests. For some of you, this journey may eventually lead to the opportunity to represent Rwanda at an international Olympiad." },
       { quote: "Remember where you started. Appreciate where you are. Prepare for where you are going." },
       { strong: "Congratulations, and welcome to the ROF December Camp 2026!" },
+      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
+    ],
+  },
+  /* Owner 2026-12-23: a letter to the coaches, thanking them for the resources, the trainings, the marking and the selection. */
+  {
+    slug: "message-to-coaches", kicker: "", title: "A Message to the Coaches",
+    blocks: [
+      { strong: "To all the coaches of the Rwanda Olympiad Foundation:" },
+      { p: "Behind every student selected for the December Camp 2026 stands the work of dedicated coaches. On behalf of the Rwanda Olympiad Foundation, thank you." },
+      { p: "Thank you for preparing the resources: the training materials, problem sets and past papers that our students learn from, in every round and at every camp." },
+      { p: "Thank you for the trainings: the sessions at the Summer Camp and the December Camp, and every hour spent explaining, challenging and guiding the students until a difficult idea became clear." },
+      { p: "Thank you for marking the students' papers. Careful, fair and patient marking is what makes every result trustworthy, and it often took long hours, late evenings and weekends." },
+      { p: "Thank you for selecting the students. Deciding who moves forward is never easy, and you did it with fairness, care and attention to each student's potential." },
+      { p: "Your knowledge, your time and your belief in these young people are what turn talent into excellence. Many of the students at this camp will remember a coach who explained a problem one more time, or who encouraged them not to give up." },
+      { strong: "Thank you for everything you do for Rwanda's young talent. We look forward to working with you at the December Camp and beyond." },
+      { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
+    ],
+  },
+  /* Owner 2026-12-23: a letter to the students who were not selected: this is not the end; Round 1 of 2027. */
+  {
+    slug: "message-to-students-not-selected", kicker: "", title: "A Message to the Students Who Were Not Selected",
+    blocks: [
+      { strong: "To every student who took part but was not selected for the December Camp 2026:" },
+      { p: "This is not the end of your journey. Reaching any stage of the Rwanda Olympiad competitions is already an achievement, and everything you have learned stays with you." },
+      { p: "Many Olympiad students were not selected the first time they tried. What made the difference was that they kept learning, kept practising and came back stronger." },
+      { strong: "Your next opportunity is close: Round 1 of the Rwanda Olympiad Competitions 2027 takes place on 15 January 2027." },
+      { p: "The competition is open to all primary and secondary schools in Rwanda, and to all students in Rwanda. So far, over 1,142 schools and 219,497 students have registered for the Competitions 2027." },
+      { p: "Check whether your school is registered. If it is not, ask your school to register:" },
+      { links: ["/competitions/check", "/competitions/register"] },
+      { p: "Keep practising with the competition resources, ask your teachers and coaches for help, and believe in yourself." },
+      { quote: "This is not the end. It is the beginning of your next attempt." },
       { signature: { name: "Theoneste", org: "Rwanda Olympiad Foundation" } },
     ],
   },

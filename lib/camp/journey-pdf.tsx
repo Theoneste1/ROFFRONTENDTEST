@@ -228,9 +228,9 @@ function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
   if ("links" in b) {
     return (
       <View style={{ marginBottom: LINE }}>
-        {JOURNEY_LINKS.map((l) => (
+        {JOURNEY_LINKS.filter((l) => b.links === true || b.links.includes(l.href)).map((l) => (
           <Text key={l.href} style={{ fontSize: BODY, lineHeight: lh(BODY) }}>
-            →  <Link src={`${JOURNEY_SITE}${l.href}`} style={{ color: C.ink }}>{l.label}</Link>
+            –  <Link src={`${JOURNEY_SITE}${l.href}`} style={{ color: C.ink }}>{l.label}</Link>
           </Text>
         ))}
       </View>
@@ -249,7 +249,7 @@ function Block({ b, origin }: { b: JourneyBlock; origin: string }) {
           </View>
         ))}
         <Text style={{ fontSize: BODY, lineHeight: lh(BODY), fontWeight: 600 }}>
-          <Link src={`${JOURNEY_SITE}/competitions/camp/december-2026`} style={{ color: C.ink }}>See the full December 2026 Camp List → {JOURNEY_SITE.replace("https://", "")}/competitions/camp/december-2026</Link>
+          <Link src={`${JOURNEY_SITE}/competitions/camp/december-2026`} style={{ color: C.ink }}>See the full December 2026 Camp List: {JOURNEY_SITE.replace("https://", "")}/competitions/camp/december-2026</Link>
         </Text>
       </View>
     );

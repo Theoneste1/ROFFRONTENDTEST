@@ -324,7 +324,7 @@ function Block({ b }: { b: JourneyBlock }): ReactNode {
   if ("links" in b) {
     return (
       <ul>
-        {JOURNEY_LINKS.map((l) => (
+        {JOURNEY_LINKS.filter((l) => b.links === true || b.links.includes(l.href)).map((l) => (
           <li key={l.href} className="flex gap-2"><span aria-hidden="true">→</span><Link href={l.href} className="underline underline-offset-4 hover:opacity-80">{l.label}</Link></li>
         ))}
       </ul>
