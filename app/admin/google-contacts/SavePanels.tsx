@@ -200,7 +200,7 @@ export function AutoSyncCard({ status }: { status: GoogleContactsStatus }) {
         </label>
       </div>
       <p className="text-sm text-slate-600">
-        When a school registers or changes its registration, the LMS creates contacts for new numbers and keeps the contacts it saved named after the registration. Anything else waits for your review here.
+        When a school registers or changes its registration, or a new teacher joins the LMS, the LMS creates contacts for new numbers and keeps the contacts it saved named after the registration. Anything else waits for your review here.
       </p>
       {!a.on && !a.canSwitchOn && <p className="text-xs text-slate-500">Save the contacts once yourself first (dry run, then save).</p>}
       {a.lastAt && <p className="text-xs text-slate-500">Last checked {formatDateTime(a.lastAt)}.</p>}
