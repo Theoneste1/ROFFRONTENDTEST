@@ -271,6 +271,9 @@ export const queryKeys = {
     run: (id: string) => ["google-contacts", "run", id] as const,
     runs: () => ["google-contacts", "runs"] as const,
     proposals: (id: string, q: object) => ["google-contacts", "run", id, "proposals", q] as const,
+    summary: (id: string) => ["google-contacts", "run", id, "summary"] as const,
+    changes: (id: string, q: object) => ["google-contacts", "run", id, "changes", q] as const,
+    skips: (q: object) => ["google-contacts", "skips", q] as const,
   },
   communicationGroups: {
     all: ["communication-groups"] as const,
