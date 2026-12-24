@@ -28,6 +28,8 @@ export interface SavedRun {
 
 export interface RunCounts {
   schools: number; headTeachers: number; teachers: number;
+  /** People who come (also) from an LMS Teacher account (owner 2026-12-25); missing on older runs. */
+  lmsTeachers?: number;
   create: number; rename: number; alreadyCorrect: number; review: number; skipped: number;
   duplicatesAvoided: number; googleContactsRead: number; schoolsWithChanges: number;
 }
@@ -56,7 +58,7 @@ export interface GoogleContactsRun {
 
 export interface GoogleContactsProposal {
   id: string; schoolKey: string; schoolName: string; registrationId: string | null;
-  label: "HT" | "T"; fullName: string; phone: string; sources: ("HEAD_TEACHER" | "CONTACT" | "COORDINATOR")[];
+  label: "HT" | "T"; fullName: string; phone: string; sources: ("HEAD_TEACHER" | "CONTACT" | "COORDINATOR" | "LMS_TEACHER")[];
   targetName: string; action: ProposalAction; reason: string; detail: string | null; googleCurrentName: string | null;
   /** PR 2. */
   choice?: Choice | null; canRename?: boolean; result?: ApplyResult | null; resultDetail?: string | null;

@@ -47,8 +47,8 @@ test("every reason the backend gives has words; every action a label", () => {
 });
 
 test("the report: the owner's list, in reading order", () => {
-  const tiles = reportTiles({ schools: 831, headTeachers: 831, teachers: 900, create: 1500, rename: 120, alreadyCorrect: 3, review: 60, skipped: 0, duplicatesAvoided: 733, googleContactsRead: 2400, schoolsWithChanges: 800 });
-  assert.deepEqual(tiles.map((t) => t.label), ["Schools processed", "Head teachers", "Teachers", "New contacts", "Existing contacts renamed", "Already correct", "Duplicates avoided", "Skipped (no phone)", "To review", "Your contacts read", "Schools with changes"]);
+  const tiles = reportTiles({ schools: 831, headTeachers: 831, teachers: 900, lmsTeachers: 160, create: 1500, rename: 120, alreadyCorrect: 3, review: 60, skipped: 0, duplicatesAvoided: 733, googleContactsRead: 2400, schoolsWithChanges: 800 });
+  assert.deepEqual(tiles.map((t) => t.label), ["Schools processed", "Head teachers", "Teachers", "From LMS teacher accounts", "New contacts", "Existing contacts renamed", "Already correct", "Duplicates avoided", "Skipped (no phone)", "To review", "Your contacts read", "Schools with changes"]);
   assert.equal(tiles.find((t) => t.label === "Duplicates avoided").value, 733);
 });
 

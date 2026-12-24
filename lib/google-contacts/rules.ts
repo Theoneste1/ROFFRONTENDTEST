@@ -56,7 +56,7 @@ export const REASON_TEXT: Record<string, string> = {
   OWNER_SKIPPED: "You chose not to save this person (see “Not saved” below to change it).",
 };
 
-export const SOURCE_LABEL: Record<string, string> = { HEAD_TEACHER: "Head teacher", CONTACT: "Contact person", COORDINATOR: "Coordinating teacher" };
+export const SOURCE_LABEL: Record<string, string> = { HEAD_TEACHER: "Head teacher", CONTACT: "Contact person", COORDINATOR: "Coordinating teacher", LMS_TEACHER: "LMS teacher account" };
 
 /** The report tiles, in reading order. */
 export function reportTiles(c: RunCounts): { label: string; value: number; hint?: string }[] {
@@ -64,10 +64,12 @@ export function reportTiles(c: RunCounts): { label: string; value: number; hint?
     { label: "Schools processed", value: c.schools },
     { label: "Head teachers", value: c.headTeachers },
     { label: "Teachers", value: c.teachers },
+    // Owner 2026-12-25: active Teacher accounts of the LMS are saved too (absent from dry runs made before).
+    { label: "From LMS teacher accounts", value: c.lmsTeachers ?? 0, hint: "Active LMS teachers with a phone number; one already in a registration is the same contact." },
     { label: "New contacts", value: c.create },
     { label: "Existing contacts renamed", value: c.rename },
     { label: "Already correct", value: c.alreadyCorrect },
-    { label: "Duplicates avoided", value: c.duplicatesAvoided, hint: "The same person in two sections of a registration: one contact." },
+    { label: "Duplicates avoided", value: c.duplicatesAvoided, hint: "The same person twice (two sections of a registration, or also an LMS teacher): one contact." },
     { label: "Skipped (no phone)", value: c.skipped },
     { label: "To review", value: c.review },
     { label: "Your contacts read", value: c.googleContactsRead },

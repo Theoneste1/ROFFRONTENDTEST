@@ -70,7 +70,7 @@ export default function GoogleContactsClient() {
   return (
     <PageFrame
       title="Google Contacts"
-      description="Every registered school's head teacher and teachers as phone contacts in your Google account, named “School HT Name” or “School T Name”. A dry run only reads; you choose what is saved, and a saving can be undone."
+      description="Every registered school's head teacher and teachers, and every LMS teacher, as phone contacts in your Google account, named “School HT Name” or “School T Name”. A dry run only reads; you choose what is saved, and a saving can be undone."
     >
       <div className="space-y-4">
         {msg && <Notice tone={msg.tone} onClose={() => setMsg(null)}>{msg.text}</Notice>}
@@ -111,7 +111,7 @@ export default function GoogleContactsClient() {
               try { setStartedRun((await start.mutateAsync()).id); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
             }}><Play className="h-4 w-4" aria-hidden="true" /> {s.running ? "Running…" : "Run a dry run"}</button>
           </div>
-          <p className="text-sm text-slate-600">Reads each school&apos;s latest registration and your Google contacts, and lists what would be created, renamed or left for you to review. It changes nothing.</p>
+          <p className="text-sm text-slate-600">Reads each school&apos;s latest registration, the LMS teacher accounts and your Google contacts, and lists what would be created, renamed or left for you to review. It changes nothing.</p>
           {runId ? <RunReport runId={runId} latest={runId === s.latestDryRun?.id} pr2={pr2} busy={!!s.running} /> : <EmptyState title="No dry run yet" description={connected ? "Run one to see the proposed contacts." : "Connect the Google account first."} />}
         </Card>
 
@@ -145,7 +145,7 @@ function RunReport({ runId, latest, pr2, busy }: { runId: string; latest: boolea
   if (run.isPending) return <LoadingBlock />;
   if (run.isError) return <ErrorState error={run.error} onRetry={() => run.refetch()} />;
   const r = run.data;
-  if (r.status === "RUNNING") return <Alert tone="info">The dry run is reading the registrations and your contacts… (started {formatDateTime(r.startedAt)})</Alert>;
+  if (r.status === "RUNNING") return <Alert tone="info">The dry run is reading the registrations, the LMS teachers and your contacts… (started {formatDateTime(r.startedAt)})</Alert>;
   if (r.status === "FAILED") return <Alert tone="error">The dry run stopped: {r.error ?? "unknown problem"}</Alert>;
   // PR 2: choices on the latest dry run until it is saved.
   const editable = pr2 && latest && !r.appliedBy;
