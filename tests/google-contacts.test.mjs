@@ -40,7 +40,7 @@ test("Google's return in plain words: connected, every refusal, an unknown code,
 
 test("every reason the backend gives has words; every action a label", () => {
   for (const r of ["NEW_NUMBER", "NAME_MATCHES", "NAMELESS", "ALREADY_CORRECT", "MANAGED", "DIFFERENT_NAME", "OTHER_CONVENTION_NAME", "SEVERAL_CONTACTS",
-    "CONTACT_HAS_SEVERAL_PEOPLE", "SAME_PHONE_DIFFERENT_NAMES", "HEAD_TEACHER_SECOND_PHONE", "CONTACT_SAYS_HEAD_TEACHER", "PHONE_IN_SEVERAL_SCHOOLS", "NO_PHONE"]) {
+    "CONTACT_HAS_SEVERAL_PEOPLE", "SAME_PHONE_DIFFERENT_NAMES", "HEAD_TEACHER_SECOND_PHONE", "CONTACT_SAYS_HEAD_TEACHER", "PHONE_IN_SEVERAL_SCHOOLS", "NO_PHONE", "SHARED_WITH_HEAD_TEACHER"]) {
     assert.ok(REASON_TEXT[r], r);
   }
   assert.deepEqual(Object.keys(ACTION_LABEL).sort(), ["CREATE", "NONE", "RENAME", "REVIEW", "SKIP"]);
