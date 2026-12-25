@@ -40,6 +40,7 @@ export const ACTION_TONE: Record<ProposalAction, string> = {
 /** Why, in plain words (the backend's reason codes). */
 export const REASON_TEXT: Record<string, string> = {
   NEW_NUMBER: "None of your contacts has this number.",
+  SHARED_WITH_HEAD_TEACHER: "The contact person and coordinating teacher (one person) gave the head teacher's number: saved as a teacher too.",
   NAME_MATCHES: "Your contact with this number has this person's name: it will get the school and role.",
   NAMELESS: "Your contact with this number has no name.",
   ALREADY_CORRECT: "Already named this way.",
