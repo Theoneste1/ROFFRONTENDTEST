@@ -9,6 +9,7 @@
  * coach application pages) prefills the subject.
  */
 import { useState, type FormEvent } from "react";
+import { PHONE_HINT, normalisePhone } from "@/lib/accounts/phone";
 import { useSearchParams } from "next/navigation";
 import { Clock, ExternalLink, Globe, Mail, Phone, Send } from "lucide-react";
 import { useSendContact, useSupportInfo } from "@/lib/queries/account";
@@ -19,10 +20,10 @@ import SocialLinks from "./SocialLinks";
 import Reveal from "./Reveal";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-type Field = "name" | "email" | "subject" | "message";
+type Field = "name" | "email" | "whatsapp" | "subject" | "message";
 const TEACHER_SUBJECT = "Teacher: connect my school with ROF";
 /** Backend field names → form fields. */
-const SERVER_FIELD: Record<string, Field> = { fullName: "name", email: "email", subject: "subject", message: "message" };
+const SERVER_FIELD: Record<string, Field> = { fullName: "name", email: "email", whatsapp: "whatsapp", subject: "subject", message: "message" };
 type Errors = Partial<Record<Field, string>>;
 
 function safeUrl(url: string | null | undefined) {
@@ -44,7 +45,7 @@ export default function Contact() {
 
   const send = useSendContact();
   const intent = useSearchParams().get("subject");
-  const [form, setForm] = useState<Record<Field, string>>({ name: "", email: "", subject: intent === "teacher" ? TEACHER_SUBJECT : "", message: "" });
+  const [form, setForm] = useState<Record<Field, string>>({ name: "", email: "", whatsapp: "", subject: intent === "teacher" ? TEACHER_SUBJECT : "", message: "" });
   const [honeypot, setHoneypot] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -64,6 +65,9 @@ export default function Contact() {
     const e: Errors = {};
     if (form.name.trim().length < 2) e.name = "Please enter your full name.";
     if (!EMAIL.test(form.email.trim())) e.email = "Please enter a valid e-mail address.";
+    // Owner 2026-12-25: every message comes with a WhatsApp number, so the team can reply.
+    if (!form.whatsapp.trim()) e.whatsapp = "Please enter your WhatsApp number so we can reply.";
+    else if (!normalisePhone(form.whatsapp)) e.whatsapp = `Please enter a valid WhatsApp number. ${PHONE_HINT}`;
     if (form.subject.trim().length < 3) e.subject = "Please add a short subject (at least 3 characters).";
     if (form.message.trim().length < 10) e.message = "Please write a message of at least 10 characters.";
     return e;
@@ -77,11 +81,11 @@ export default function Contact() {
     setSentTo(null);
     if (Object.keys(e).length) return;
     send.mutate(
-      { fullName: form.name.trim(), email: form.email.trim(), subject: form.subject.trim(), message: form.message.trim(), ...(honeypot ? { website: honeypot } : {}) },
+      { fullName: form.name.trim(), email: form.email.trim(), whatsapp: normalisePhone(form.whatsapp) ?? form.whatsapp.trim(), subject: form.subject.trim(), message: form.message.trim(), ...(honeypot ? { website: honeypot } : {}) },
       {
         onSuccess: () => {
           setSentTo(form.email.trim());
-          setForm({ name: "", email: "", subject: "", message: "" });
+          setForm({ name: "", email: "", whatsapp: "", subject: "", message: "" });
         },
         onError: (err) => {
           const server = fieldErrors(err, Object.keys(SERVER_FIELD));
@@ -180,6 +184,11 @@ export default function Contact() {
                   {errors[k] && <p id={`contact-${k}-error`} className="mt-1.5 text-sm text-red-600">{errors[k]}</p>}
                 </div>
               ))}
+            </div>
+            <div className="mt-5">
+              <label htmlFor="contact-whatsapp" className="mb-2 block text-sm font-semibold text-slate-700">WhatsApp number <span className="text-red-500">*</span></label>
+              <input id="contact-whatsapp" name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" required maxLength={30} placeholder="07XX XXX XXX" value={form.whatsapp} onChange={(e) => set("whatsapp")(e.target.value)} aria-invalid={errors.whatsapp ? true : undefined} aria-describedby={errors.whatsapp ? "contact-whatsapp-error" : "contact-whatsapp-hint"} className={input(errors.whatsapp)} />
+              {errors.whatsapp ? <p id="contact-whatsapp-error" className="mt-1.5 text-sm text-red-600">{errors.whatsapp}</p> : <p id="contact-whatsapp-hint" className="mt-1.5 text-xs text-slate-500">We may reply on WhatsApp. {PHONE_HINT}</p>}
             </div>
             <div className="mt-5">
               <label htmlFor="contact-subject" className="mb-2 block text-sm font-semibold text-slate-700">Subject <span className="text-red-500">*</span></label>

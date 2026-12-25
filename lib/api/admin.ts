@@ -520,6 +520,8 @@ export interface ContactMessage {
   id: string;
   fullName: string;
   email: string;
+  /** E.164 (owner 2026-12-25); null on messages sent before the contact form asked for it. */
+  whatsapp?: string | null;
   subject: string;
   message: string;
   status: ContactMessageStatus;
