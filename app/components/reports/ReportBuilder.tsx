@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Lock, Plus, Star, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import {
-  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, customReportsApi, definitionProblems, hasCorrectedOnly, initialValue, needsValue, opsFor, saveProblems, templateDefinition,
+  OP_LABEL, REPORT_TEMPLATES, SOURCE_GROUPS, VALUE_LABEL, customReportsApi, definitionProblems, hasCorrectedOnly, initialValue, needsValue, opsFor, saveProblems, templateDefinition,
   withCorrectedOnly, type CustomReport, type FieldType, type FilterOp, type ReportDefinition, type ReportPage, type ReportSource,
 } from "@/lib/reports/custom-reports";
 import { useReportCatalogue, useReports, useSaveReport } from "@/lib/queries/custom-reports";
@@ -39,7 +39,7 @@ function move<T>(list: T[], i: number, by: -1 | 1): T[] {
 function ValueInput({ type, values, op, value, onChange, fieldKey }: { type: FieldType; values: string[] | null; op: FilterOp; value: unknown; onChange: (v: unknown) => void; fieldKey: string }) {
   const divisions = useDivisions();
   if (!needsValue(op)) return null;
-  const options = fieldKey === "olympiadLevel" ? activeDivisions(divisions.data).map((d) => ({ value: d.code, label: d.name })) : (values ?? []).map((v) => ({ value: v, label: v }));
+  const options = fieldKey === "olympiadLevel" ? activeDivisions(divisions.data).map((d) => ({ value: d.code, label: d.name })) : (values ?? []).map((v) => ({ value: v, label: VALUE_LABEL[v] ?? v }));
   if (type === "boolean") return <select className={field} value={value === false ? "false" : "true"} onChange={(e) => onChange(e.target.value === "true")}><option value="true">Yes</option><option value="false">No</option></select>;
   if (type === "date") return <input type="date" className={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
   if (type === "number") return <input type="number" inputMode="numeric" className={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;

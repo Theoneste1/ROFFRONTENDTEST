@@ -25,7 +25,13 @@ export interface ReportField {
   protected?: boolean;
 }
 /** The data groups of the builder's "Data" picker (newer backends send `group`). */
-export const SOURCE_GROUPS = ["People", "Schools", "Learning", "Applications", "Administration"] as const;
+export const SOURCE_GROUPS = ["People", "Schools", "Learning", "Applications", "Camps", "Administration"] as const;
+
+/** Plain words for coded filter choices (owner 2026-12-25, December Camp: the table shows the same words). */
+export const VALUE_LABEL: Record<string, string> = {
+  PENDING: "No answer yet", ATTENDING: "Coming", DECLINED: "Not coming",
+  ASSIGNED: "Selected, not sent", QUEUED: "Being sent", PUBLISHED: "Sent",
+};
 export interface ReportSource {
   key: string;
   label: string;
@@ -398,6 +404,9 @@ export const REPORT_TEMPLATES: Array<{ name: string; description: string; defini
   { name: "Last login", description: "Every account with its last sign-in, most recent first.", definition: { source: "USERS", columns: ["fullName", "role", "lastLoginAt"], filters: [], sort: [{ field: "lastLoginAt", dir: "desc" }] } },
   // Owner 2026-12-09: the registered schools, to share with coaches (Administrators add or remove any field).
   { name: "Registered schools", description: "Competition registrations: school, location, coordinating teacher and estimated students.", definition: { source: "COMPETITION_REGISTRATIONS", columns: ["reference", "edition", "status", "schoolName", "schoolDistrict", "schoolSector", "coordinatorName", "coordinatorEmail", "studentsP4P6", "studentsS1S3", "studentsS4S5", "studentsTotal"], filters: [], sort: [{ field: "schoolDistrict", dir: "asc" }] } },
+  // Owner 2026-12-25: the December Camp students (every field can be added; filter by answer, camp, school…).
+  { name: "December Camp: students coming", description: "Every student who said they are coming, with camp, school, arrival, parent or guardian and the parental form.", definition: { source: "CAMP_INVITATIONS", columns: ["studentName", "studentGender", "subject", "school", "schoolDistrict", "response", "arrivalDate", "arrivalTime", "arrivalPeriod", "guardianName", "consentUploaded"], filters: [{ field: "response", op: "eq", value: ["ATTENDING"] }], sort: [{ field: "subject", dir: "asc" }] } },
+  { name: "December Camp: every invited student", description: "Every invited student with their answer (coming, not coming, no answer yet) and the reason when not coming.", definition: { source: "CAMP_INVITATIONS", columns: ["studentName", "subject", "school", "status", "sentAt", "response", "respondedAt", "declineReason"], filters: [], sort: [{ field: "subject", dir: "asc" }] } },
   { name: "Coaches and their courses", description: "Each coach with the courses and divisions they teach.", definition: { source: "COACHES", columns: ["fullName", "role", "subjects", "coachCourses", "coachAssignments"], filters: [], sort: [{ field: "lastName", dir: "asc" }] } },
 ];
 
