@@ -48,6 +48,11 @@ function MessageRow({ m, onNotice }: { m: ContactMessage; onNotice: (tone: "succ
           <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`} className="text-indigo-600 hover:underline break-all">
             {m.email}
           </a>
+          {m.whatsapp && (
+            <a href={`https://wa.me/${m.whatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="block text-emerald-700 hover:underline whitespace-nowrap">
+              WhatsApp {m.whatsapp}
+            </a>
+          )}
         </td>
         <td className={`${td} text-gray-600 whitespace-nowrap`}>{formatDateTime(m.createdAt)}</td>
         <td className={`${td} text-gray-600 whitespace-nowrap`}>{m.notification === "QUEUED" ? "E-mail queued" : "No support e-mail set"}</td>

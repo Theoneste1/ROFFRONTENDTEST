@@ -217,6 +217,8 @@ export interface PublicStatistics {
 export interface ContactInput {
   fullName: string;
   email: string;
+  /** The sender's WhatsApp number (owner 2026-12-25). */
+  whatsapp: string;
   subject: string;
   message: string;
   /** Honeypot: always empty for people. */
