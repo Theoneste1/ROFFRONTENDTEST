@@ -98,6 +98,8 @@ export function SavedRuns({ status }: { status: GoogleContactsStatus }) {
       {running && (
         <Alert tone="info">
           {running.undoing ? "Undoing a saving…" : `Saving in your Google contacts… ${progressLine(running.counts as SavedRun["counts"])}`}
+          {/* Owner 2026-12-25: a save that stopped half-way is finished by a new dry run and save. */}
+          <span className="mt-1 block text-xs">About 50 contacts a minute; you can close this page. If it ever stops, run a new dry run and save again: nothing is saved twice.</span>
         </Alert>
       )}
       {!runs.length ? <EmptyState title="Nothing saved yet" description="Run a dry run, check the entries, then save." /> : runs.map((r) => <SavedRunItem key={r.id} run={r} busy={!!status.running} />)}
