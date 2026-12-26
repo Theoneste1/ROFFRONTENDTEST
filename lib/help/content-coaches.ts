@@ -104,7 +104,7 @@ const coachResults: HelpTopic = {
 };
 
 const sharedReports: HelpTopic = {
-  id: "coach-reports", paths: ["/mentor/reports"], title: "Shared reports",
+  id: "coach-reports", paths: ["/mentor/reports", "/mentor/camp-files/*/*"], title: "Shared reports",
   summary: "Reports an Administrator shared with you. Each shows only the rows you are allowed to see.",
   steps: ["Click a report to open it.", "Download it if your access allows."],
 };

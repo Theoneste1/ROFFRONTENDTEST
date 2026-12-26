@@ -146,7 +146,7 @@ export const TEACHER_GUIDE: RoleGuide = {
       steps: ["Click a test to see your students by name with their totals.", "Click Details for one student's marks per question and comments.", "Click All results to go back."],
     },
     {
-      id: "teacher-reports", paths: ["/teacher/reports"], title: "Shared reports",
+      id: "teacher-reports", paths: ["/teacher/reports", "/teacher/camp-files/*/*"], title: "Shared reports",
       summary: "Reports an Administrator shared with you. Each shows only the rows you are allowed to see.",
       steps: ["Click a report to open it.", "Download it if your access allows (View, Download or Edit)."],
     },
