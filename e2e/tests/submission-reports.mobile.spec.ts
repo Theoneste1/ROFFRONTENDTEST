@@ -40,6 +40,7 @@ test("phone: Find a submission, the report viewer and the share dialog fit the s
 
   await page.goto(`/admin/custom-reports/${reportId}`);
   await expect(page.getByTestId("report-table")).toContainText(f.students.a.first);
+  await page.getByTestId("report-summary-toggle").click();   // hidden until asked for (owner 2026-12-26)
   await expect(page.getByTestId("report-summary-total")).toHaveText("1");
   await expect(page.getByTestId("export-pdf")).toBeVisible();
   await noSidewaysScroll(page);

@@ -78,6 +78,7 @@ test.describe.serial("Submission reports", () => {
     await expect(row).toContainText("Senior");
     await expect(row).toContainText(f.reason);
     await expect(table.locator("tbody tr").filter({ hasText: f.students.b.first })).toContainText(f.tests.junior);
+    await admin.getByTestId("report-summary-toggle").click();   // hidden until asked for (owner 2026-12-26)
     const summary = admin.getByTestId("report-summary");
     await expect(summary).toBeVisible();
     await expect(admin.getByTestId("report-summary-total")).toHaveText("2");
