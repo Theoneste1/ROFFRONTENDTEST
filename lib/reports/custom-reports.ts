@@ -152,7 +152,8 @@ export const customReportsApi = {
   remove: (id: string) => api<{ id: string; deleted: true }>(`/reports/${enc(id)}`, { method: "DELETE" }),
   preview: (d: ReportDefinition, page = 1) => api<ReportPage>("/reports/preview", { method: "POST", body: d, query: { page, limit: LIST_PAGE_SIZE } }),
   previewFor: (id: string, d: ReportDefinition, page = 1) => api<ReportPage>(`/reports/${enc(id)}/preview`, { method: "POST", body: d, query: { page, limit: LIST_PAGE_SIZE } }),
-  run: (id: string, page = 1) => api<ReportPage>(`/reports/${enc(id)}/run`, { query: { page, limit: LIST_PAGE_SIZE } }),
+  /** A page of a saved report's rows; `search` (owner 2026-12-26): every word in one of its text fields. */
+  run: (id: string, page = 1, search = "") => api<ReportPage>(`/reports/${enc(id)}/run`, { query: { page, limit: LIST_PAGE_SIZE, ...(search.trim() && { search: search.trim().slice(0, 100) }) } }),
   export: (id: string, format: ExportFormat): Promise<DownloadedFile> => apiBlob(`/reports/${enc(id)}/export`, { query: { format } }, `report.${format}`),
   summary: (id: string) => api<ReportSummary>(`/reports/${enc(id)}/summary`),
   accessLog: (id: string) => api<{ report: { id: string; name: string }; entries: AccessLogEntry[] }>(`/reports/${enc(id)}/access-log`),

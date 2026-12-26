@@ -14,8 +14,8 @@ export function useReports(enabled = true) {
 export function useReport(id: string | undefined) {
   return useQuery({ queryKey: queryKeys.reports.one(id ?? ""), queryFn: () => customReportsApi.get(id!), enabled: !!id });
 }
-export function useReportRun(id: string, page: number) {
-  return useQuery({ queryKey: queryKeys.reports.run(id, page), queryFn: () => customReportsApi.run(id, page), placeholderData: keepPreviousData });
+export function useReportRun(id: string, page: number, search = "") {
+  return useQuery({ queryKey: queryKeys.reports.run(id, page, search), queryFn: () => customReportsApi.run(id, page, search), placeholderData: keepPreviousData });
 }
 export function useReportGrants(id: string) {
   return useQuery({ queryKey: queryKeys.reports.grants(id), queryFn: () => customReportsApi.grants(id) });
