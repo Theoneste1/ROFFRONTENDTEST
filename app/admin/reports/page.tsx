@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { BarChart3, ChevronDown } from "lucide-react";
 import { REPORT_EXPORTS, downloadCsv, reportsApi } from "@/lib/api/admin";
 import type { ReportFilters } from "@/lib/api/types";
 import { useAdminDashboard, useAdminDivisions, useAssignmentReport, useCourseParticipation, useResultsReport, useReviewsReport } from "@/lib/queries/admin";
@@ -9,13 +9,13 @@ import { useCourses } from "@/lib/queries/learning";
 import { useNow } from "@/lib/hooks/useNow";
 import { formatNumber } from "@/lib/format";
 import { ErrorState, Spinner } from "@/app/components/ui/feedback";
-import { CsvButton } from "../components/adminUi";
+import { CsvButton, btnSecondary } from "../components/adminUi";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { hasFeature } from "@/lib/api/capabilities";
 import { exportPlan } from "@/lib/admin/report-exports";
-import Link from "next/link";
 import { useSession } from "@/lib/auth/session";
 import { customReportsNavVisible } from "@/lib/reports/custom-reports";
+import { NewReportButton, SavedReports } from "@/app/components/reports/ReportsHome";
 
 interface ReportItemProps {
   label: string;
@@ -72,16 +72,60 @@ function FilterSelect({ label, value, onChange, children }: { label: string; val
 const card = "bg-white rounded-2xl p-6 shadow-xs border border-gray-100/80";
 const pct = (n: number | null | undefined) => (n === undefined ? undefined : n === null ? "—" : `${Math.round(n)}%`);
 
+/**
+ * Reports (owner 2026-12-26: "when I come here I should automatically see the reports created and the button to create
+ * the new one"): the saved reports and "New report" first; the live figures and the CSV exports stay closed until asked
+ * for, and are read only then. Without custom reports (an older server or no permission) the figures show as before.
+ */
 export default function ReportsContent() {
+  const { knownPermissions } = useSession();
+  const customReports = customReportsNavVisible(useBackendCapabilities().detection, knownPermissions, true);
+  const [showFigures, setShowFigures] = useState(false);
+  if (!customReports) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800 font-sans">
+        <div className="mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Reports</h1>
+          <p className="text-sm text-gray-600 mt-1 font-medium">Live figures for the current academic year, filtered by course, division and period.</p>
+        </div>
+        <LiveFigures />
+      </div>
+    );
+  }
+  return (
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800 font-sans">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Reports</h1>
+          <p className="text-sm text-gray-600 mt-1 font-medium">Your saved reports: open one, or create a new one.</p>
+        </div>
+        <NewReportButton base="/admin/custom-reports" />
+      </div>
+      <div data-testid="saved-reports"><SavedReports base="/admin/custom-reports" /></div>
+      <section className="mt-10 border-t border-gray-200 pt-6" aria-labelledby="r-live">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="r-live" className="text-lg font-bold text-gray-900">Live figures and CSV exports</h2>
+            <p className="text-xs text-gray-600 mt-0.5">Figures for the current academic year, by course, division and period.</p>
+          </div>
+          <button type="button" className={btnSecondary} aria-expanded={showFigures} aria-controls="live-figures" onClick={() => setShowFigures((v) => !v)} data-testid="live-figures-toggle">
+            <BarChart3 className="h-4 w-4" aria-hidden="true" /> {showFigures ? "Hide live figures" : "Show live figures"}
+          </button>
+        </div>
+        <div id="live-figures">{showFigures && <LiveFigures />}</div>
+      </section>
+    </div>
+  );
+}
+
+/** The live figures (filters and four cards) and the CSV exports. */
+function LiveFigures() {
   const now = useNow(60 * 60_000);
   const courses = useCourses();
   const divisions = useAdminDivisions();
   const [courseId, setCourseId] = useState("");
   const [divisionId, setDivisionId] = useState("");
   const [timeframe, setTimeframe] = useState<"30" | "7" | "all">("30");
-  // Custom reports (customReports + reports.build) open from here: the Administrator menu keeps its size.
-  const { knownPermissions } = useSession();
-  const customReports = customReportsNavVisible(useBackendCapabilities().detection, knownPermissions, true);
 
   // Plain dates (stable query keys within a day); the backend reads a date as the whole day.
   const filters = useMemo<ReportFilters>(() => {
@@ -120,20 +164,7 @@ export default function ReportsContent() {
   const serverFilters = hasFeature(caps.detection, "reportExportFilters");
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-10 text-gray-800 font-sans">
-      {/* Header Section */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Reports</h1>
-          <p className="text-sm text-gray-600 mt-1 font-medium">Live figures for the current academic year, filtered by course, division and period.</p>
-        </div>
-        {customReports && (
-          <Link href="/admin/custom-reports" className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark" data-testid="open-custom-reports">
-            Custom reports
-          </Link>
-        )}
-      </div>
-
+    <div>
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3 mb-8">
         <FilterSelect label="Course" value={courseId} onChange={setCourseId}>
