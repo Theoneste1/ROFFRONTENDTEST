@@ -23,7 +23,7 @@ const SOURCE_TEXT: Record<string, string> = {
   STUDENTS: "Students", COACHES: "Coaches", TEACHERS: "Teachers", USERS: "All users", SCHOOLS: "Schools", SCHOOL_TEACHERS: "School teachers", COMPETITION_REGISTRATIONS: "Competition registrations",
   TEST_RESULTS: "Test results", ASSIGNMENT_GRADES: "Assignment grades", ENROLMENTS: "Course enrolments", TEACHER_APPLICATIONS: "Teacher applications",
   COACH_APPLICATIONS: "Coach applications", BANKING: "Banking information", PROGRAMME_MEMBERS: "Programmes and members", SUBSCRIBERS: "News subscribers", ACTIVITY: "Activity log",
-  SUBMISSIONS: "Test submissions",
+  SUBMISSIONS: "Test submissions", CAMP_INVITATIONS: "December Camp: invited students",
 };
 
 function Frame({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
@@ -48,15 +48,31 @@ function useAccess() {
 }
 
 export function ReportsList({ base }: { base: string }) {
-  const { on, builder } = useAccess();
-  const reports = useReports(on);
-  const { pageRows, pager } = usePagedRows(reports.data ?? []);
+  const { builder } = useAccess();
   return (
     <Frame
       title={builder ? "Custom reports" : "Shared reports"}
       description={builder ? "Build reports on live data, save them, export them and share them with people or roles." : "Reports an administrator shared with you. Each shows only the rows you are allowed to see."}
-      action={builder ? <Link href={`${base}/new`} className={btnPrimary} data-testid="new-report"><Plus className="h-4 w-4" aria-hidden="true" /> New report</Link> : undefined}
+      action={<NewReportButton base={base} />}
     >
+      <SavedReports base={base} />
+    </Frame>
+  );
+}
+
+/** "New report" for those who build reports (nothing for the others). */
+export function NewReportButton({ base }: { base: string }) {
+  const { builder } = useAccess();
+  return builder ? <Link href={`${base}/new`} className={btnPrimary} data-testid="new-report"><Plus className="h-4 w-4" aria-hidden="true" /> New report</Link> : null;
+}
+
+/** The saved reports (every report for builders, the shared ones for the others), 15 per page. */
+export function SavedReports({ base }: { base: string }) {
+  const { on, builder } = useAccess();
+  const reports = useReports(on);
+  const { pageRows, pager } = usePagedRows(reports.data ?? []);
+  return (
+    <>
       {!on ? (
         <EmptyState title="Custom reports are not available yet" />
       ) : reports.isPending ? (
@@ -82,7 +98,7 @@ export function ReportsList({ base }: { base: string }) {
         </ul>
       )}
       {on && reports.data && <Pagination {...pager} />}
-    </Frame>
+    </>
   );
 }
 

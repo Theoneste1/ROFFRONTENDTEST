@@ -15,7 +15,7 @@
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { coachDashboardApi, coachResultsApi, myResultsApi, schoolResultsApi, testResultsApi, type PublishedResult } from "@/lib/api/test-results";
 import { isApiError } from "@/lib/api/errors";
@@ -31,7 +31,7 @@ import { SUBMISSION_STATUS_LABEL, teacherStudentsText } from "@/lib/test-managem
 import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import Pagination from "@/app/components/ui/Pagination";
 import { PageFrame } from "@/app/components/ui/PageFrame";
-import { MetricCard, Notice, SearchInput, TableCard, TableMessage, td, th } from "@/app/admin/components/adminUi";
+import { MetricCard, Notice, SearchInput, TableCard, TableMessage, btnSecondary, td, th } from "@/app/admin/components/adminUi";
 import StudentName from "@/app/components/students/StudentName";
 
 /** The results pages when the backend has no Phase 4 or the user lacks the permission; otherwise the children. */
@@ -337,16 +337,26 @@ function Widget({ title, testId, children, link }: { title: string; testId: stri
 
 const small = "text-sm text-slate-800";
 
-/** Administrators and Head Coaches (spec 12.1 / 12.3). `portal`: where the test pages are. */
+/**
+ * Administrators and Head Coaches (spec 12.1 / 12.3). `portal`: where the test pages are. The numbers are hidden until
+ * someone asks for them (owner 2026-12-26: "Hide this, I should see them when I want to check them"); read only then.
+ */
 export function StaffTestsWidget({ portal }: { portal: "admin" | "mentor" }) {
   const show = useWidget("tests.view");
   const { can } = useSession();
-  const d = useQuery({ queryKey: queryKeys.tests.dashboard("staff"), queryFn: testResultsApi.dashboard, enabled: show });
+  const [open, setOpen] = useState(false);
+  const d = useQuery({ queryKey: queryKeys.tests.dashboard("staff"), queryFn: testResultsApi.dashboard, enabled: show && open });
   if (!show) return null;
   return (
     <Widget title="Tests" testId="tests-widget-staff" link={{ href: `/${portal}/tests`, label: "All tests" }}>
-      {can(TESTS_VIEW_RESULTS) && <Link href={`/${portal}/test-reports`} className="mb-3 inline-block text-sm font-medium text-indigo-700 hover:underline" data-testid="widget-test-reports">Test reports</Link>}
-      {d.isPending ? <LoadingBlock /> : d.isError ? <ErrorState error={d.error} title="Couldn't load the tests overview" onRetry={() => d.refetch()} /> : (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {can(TESTS_VIEW_RESULTS) ? <Link href={`/${portal}/test-reports`} className="text-sm font-medium text-indigo-700 hover:underline" data-testid="widget-test-reports">Test reports</Link> : <span />}
+        <button type="button" className={btnSecondary} aria-expanded={open} aria-controls="tests-widget-details" onClick={() => setOpen((v) => !v)} data-testid="tests-widget-toggle">
+          {open ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />} {open ? "Hide details" : "Show details"}
+        </button>
+      </div>
+      <div id="tests-widget-details" className={open ? "mt-4" : undefined}>
+      {!open ? null : d.isPending ? <LoadingBlock /> : d.isError ? <ErrorState error={d.error} title="Couldn't load the tests overview" onRetry={() => d.refetch()} /> : (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             {d.data.subjects.map((s) => (
@@ -407,6 +417,7 @@ export function StaffTestsWidget({ portal }: { portal: "admin" | "mentor" }) {
           </div>
         </div>
       )}
+      </div>
     </Widget>
   );
 }
