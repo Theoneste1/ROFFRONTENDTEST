@@ -38,7 +38,7 @@ export default function ReportTable({ data, types, page, onPage, busy }: { data:
                   {r.map((v, j) => (
                     <td key={j} className="px-3 py-2 text-gray-800">
                       {lmsPath(v)
-                        ? <a href={lmsPath(v)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">Open</a>
+                        ? <a href={lmsPath(v)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline hover:text-brand-dark">File</a>
                         : cellText(v, types?.[data.columns[j].key] ?? data.columns[j].type)}
                     </td>
                   ))}
