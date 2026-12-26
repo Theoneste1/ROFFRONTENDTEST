@@ -8,7 +8,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, Pencil, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, Download, Pencil, Share2, Trash2 } from "lucide-react";
 import { saveFile } from "@/lib/api/client";
 import { errorMessage, isApiError } from "@/lib/api/errors";
 import { customReportsApi, topCounts, type ExportFormat, type ReportSummary } from "@/lib/reports/custom-reports";
@@ -32,7 +32,9 @@ export default function ReportViewer({ id, base, openShare = false }: { id: stri
   const [shareOpened, setShareOpened] = useState(false);
   if (openShare && !shareOpened && report.data?.myAccess.manage) { setShareOpened(true); setSharing(true); }
   const [deleting, setDeleting] = useState(false);
-  const summary = useReportSummary(id, report.isSuccess);
+  // The summary is hidden until someone asks for it (owner 2026-12-26); read only then.
+  const [showSummary, setShowSummary] = useState(false);
+  const summary = useReportSummary(id, report.isSuccess && showSummary);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -84,10 +86,17 @@ export default function ReportViewer({ id, base, openShare = false }: { id: stri
       </div>
       {!r.myAccess.download && <p className="mb-3 text-xs text-gray-600" data-testid="report-view-only">You can view this report; downloading is not allowed.</p>}
       {problem && <div className="mb-3"><Alert tone="error">{problem}</Alert></div>}
-      <div className="mb-3 max-w-md" data-testid="report-search">
-        <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by name, school, username…" label="Search this report" />
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="w-full max-w-md" data-testid="report-search">
+          <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by name, school, username…" label="Search this report" />
+        </div>
+        <button type="button" className={btnSecondary} aria-expanded={showSummary} aria-controls="report-summary-area" onClick={() => setShowSummary((v) => !v)} data-testid="report-summary-toggle">
+          <BarChart3 className="h-4 w-4" aria-hidden="true" /> {showSummary ? "Hide summary" : "Show summary"}
+        </button>
       </div>
-      {summary.data && summary.data.groups.length > 0 && <SummaryPanel summary={summary.data} />}
+      <div id="report-summary-area">
+        {showSummary && (summary.isPending ? <LoadingBlock label="Counting…" /> : summary.data && summary.data.groups.length > 0 ? <SummaryPanel summary={summary.data} /> : summary.data ? <p className="mb-3 text-sm text-gray-600">No summary for this report.</p> : null)}
+      </div>
       {run.isPending ? <LoadingBlock /> : run.isError ? <ErrorState error={run.error} onRetry={() => run.refetch()} /> : <ReportTable data={run.data} page={page} onPage={setPage} busy={run.isFetching} />}
       {sharing && <ShareDialog reportId={id} onClose={() => setSharing(false)} />}
       {deleting && (
