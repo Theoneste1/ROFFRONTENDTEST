@@ -5,12 +5,12 @@ import type { FieldType, ReportPage } from "@/lib/reports/custom-reports";
 import { cellText } from "@/lib/reports/custom-reports";
 import Pagination from "@/app/components/ui/Pagination";
 
-/** A link to a page of the LMS in a cell (e.g. the parental form, owner 2026-12-26): its path on this site, else null. */
+/** A link to a camp file in a cell (the parental form, the letter; owner 2026-12-26): its path on this site, else null. */
 export function lmsPath(v: unknown): string | null {
   if (typeof v !== "string" || !/^https?:\/\/\S+$/.test(v)) return null;
   try {
     const u = new URL(v);
-    return u.pathname.startsWith("/admin/camp-files/") ? u.pathname : null;
+    return u.pathname.startsWith("/camp-files/") ? `${u.pathname}${u.search}` : null;
   } catch {
     return null;
   }
