@@ -5,6 +5,17 @@ import type { FieldType, ReportPage } from "@/lib/reports/custom-reports";
 import { cellText } from "@/lib/reports/custom-reports";
 import Pagination from "@/app/components/ui/Pagination";
 
+/** A link to a page of the LMS in a cell (e.g. the parental form, owner 2026-12-26): its path on this site, else null. */
+export function lmsPath(v: unknown): string | null {
+  if (typeof v !== "string" || !/^https?:\/\/\S+$/.test(v)) return null;
+  try {
+    const u = new URL(v);
+    return u.pathname.startsWith("/admin/camp-files/") ? u.pathname : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ReportTable({ data, types, page, onPage, busy }: { data: ReportPage; types?: Record<string, FieldType>; page: number; onPage: (p: number) => void; busy?: boolean }) {
   return (
     <div data-testid="report-table">
@@ -25,7 +36,11 @@ export default function ReportTable({ data, types, page, onPage, busy }: { data:
               data.rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((v, j) => (
-                    <td key={j} className="px-3 py-2 text-gray-800">{cellText(v, types?.[data.columns[j].key] ?? data.columns[j].type)}</td>
+                    <td key={j} className="px-3 py-2 text-gray-800">
+                      {lmsPath(v)
+                        ? <a href={lmsPath(v)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">Open</a>
+                        : cellText(v, types?.[data.columns[j].key] ?? data.columns[j].type)}
+                    </td>
                   ))}
                 </tr>
               ))
