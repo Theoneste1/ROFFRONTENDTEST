@@ -7,7 +7,7 @@ const { lmsPath } = await import("../app/components/reports/ReportTable.tsx");
 const { campFilePath } = await import("../app/components/camp-invitations/CampFile.tsx");
 const { campFileTarget } = await import("../app/components/camp-invitations/CampFileRedirect.tsx");
 
-test("a camp-file link in a report shows as Open on this site (with its report); anything else stays text", () => {
+test("a camp-file link in a report shows as File on this site (with its report); anything else stays text", () => {
   assert.equal(lmsPath("https://lms.rwandaolympiadfoundation.org/camp-files/parental-form/abc?report=r1"), "/camp-files/parental-form/abc?report=r1");
   assert.equal(lmsPath("https://staging.example/camp-files/letter/abc"), "/camp-files/letter/abc");
   assert.equal(lmsPath("https://example.org/other"), null);
