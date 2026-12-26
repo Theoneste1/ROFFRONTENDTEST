@@ -15,7 +15,7 @@ import { customReportsApi, topCounts, type ExportFormat, type ReportSummary } fr
 import { useDeleteReport, useReport, useReportRun, useReportSummary } from "@/lib/queries/custom-reports";
 import { formatDateTime } from "@/lib/format";
 import { Alert, EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
-import { ConfirmDialog, btnDanger, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
+import { ConfirmDialog, SearchInput, btnDanger, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import ReportTable from "./ReportTable";
 import ShareDialog from "./ShareDialog";
 
@@ -23,7 +23,9 @@ export default function ReportViewer({ id, base, openShare = false }: { id: stri
   const router = useRouter();
   const report = useReport(id);
   const [page, setPage] = useState(1);
-  const run = useReportRun(id, page);
+  // Search the report (owner 2026-12-26: "on the report I should be able to search anyone").
+  const [search, setSearch] = useState("");
+  const run = useReportRun(id, page, search);
   const remove = useDeleteReport();
   const [sharing, setSharing] = useState(false);
   // Arriving from Registration data's "Share with people" (?share=1): the sharing opens once the report is loaded.
@@ -82,6 +84,9 @@ export default function ReportViewer({ id, base, openShare = false }: { id: stri
       </div>
       {!r.myAccess.download && <p className="mb-3 text-xs text-gray-600" data-testid="report-view-only">You can view this report; downloading is not allowed.</p>}
       {problem && <div className="mb-3"><Alert tone="error">{problem}</Alert></div>}
+      <div className="mb-3 max-w-md" data-testid="report-search">
+        <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by name, school, username…" label="Search this report" />
+      </div>
       {summary.data && summary.data.groups.length > 0 && <SummaryPanel summary={summary.data} />}
       {run.isPending ? <LoadingBlock /> : run.isError ? <ErrorState error={run.error} onRetry={() => run.refetch()} /> : <ReportTable data={run.data} page={page} onPage={setPage} busy={run.isFetching} />}
       {sharing && <ShareDialog reportId={id} onClose={() => setSharing(false)} />}
