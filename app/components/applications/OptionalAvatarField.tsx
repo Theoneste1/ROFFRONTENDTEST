@@ -4,19 +4,37 @@
  * Optional profile picture at registration (REG-02): never required; same file rules as My Profile. Shown as a dashed
  * drop zone (the approved reference design): click it (or focus it and press Space / Enter) to choose a file, or drop a
  * file on it. A dropped file goes through the same `onChange` as a chosen one, so the form's own check
- * (registrationAvatarProblem) and upload are unchanged.
+ * (registrationAvatarProblem) and upload are unchanged. A chosen or dropped picture opens in "Position your picture" first
+ * (PicturePositioner; owner 2026-12-27) and the positioned picture is the one the form holds; a file that cannot be
+ * positioned (wrong type, too big) goes to the form as it is, so its own message shows.
  */
-import { useId, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { Camera } from "lucide-react";
 import { AVATAR_RULES } from "@/lib/accounts/avatar";
-
-/** "2 MB" (the limit of AVATAR_RULES). */
-const MAX_SIZE = `${Math.round((AVATAR_RULES.maxBytes / (1024 * 1024)) * 10) / 10} MB`;
+import { positionProblem } from "@/lib/accounts/picture-crop";
+import PicturePositioner from "@/app/components/account/PicturePositioner";
 
 export default function OptionalAvatarField({ file, onChange, error }: { file: File | null; onChange: (f: File | null) => void; error?: string | null }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
+  const [positioning, setPositioning] = useState<File | null>(null);
+  // A round preview of the chosen (positioned) picture, read as a data URL; shown only for the file it was read from.
+  const [read, setRead] = useState<{ file: File; url: string } | null>(null);
+  useEffect(() => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" && setRead({ file, url: reader.result });
+    reader.readAsDataURL(file);
+    return () => reader.abort();
+  }, [file]);
+  const preview = read && read.file === file ? read.url : null;
+  // Every chosen or dropped file: position it first when it can be positioned.
+  const choose = (f: File | null) => {
+    if (input.current) input.current.value = ""; // the same file can be chosen again
+    if (f && !positionProblem(f)) setPositioning(f);
+    else onChange(f);
+  };
 
   const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
   const onDrag = (e: DragEvent<HTMLLabelElement>, entering: boolean) => {
@@ -31,9 +49,7 @@ export default function OptionalAvatarField({ file, onChange, error }: { file: F
     setOver(false);
     const dropped = e.dataTransfer.files?.[0];
     if (!dropped) return;
-    // The input keeps no stale choice: the dropped file is the one the form holds.
-    if (input.current) input.current.value = "";
-    onChange(dropped);
+    choose(dropped);
   };
 
   const tone = over ? "border-brand bg-brand/5" : error ? "border-red-400 bg-red-50/40" : "border-slate-300 bg-slate-50/70 hover:border-brand/60 hover:bg-brand/5";
@@ -57,18 +73,24 @@ export default function OptionalAvatarField({ file, onChange, error }: { file: F
           name="avatar"
           type="file"
           accept={AVATAR_RULES.accept}
-          onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+          onChange={(e) => choose(e.target.files?.[0] ?? null)}
           className="sr-only"
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-types ${id}-status`}
           aria-invalid={error ? true : undefined}
         />
         <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
-          <Camera className="h-5 w-5 flex-shrink-0 text-brand" aria-hidden="true" />
+          {preview && !error ? (
+            // A data URL of the chosen picture (next/image cannot optimise it).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="" className="h-10 w-10 flex-shrink-0 rounded-full object-cover ring-2 ring-white shadow" data-testid="avatar-preview" />
+          ) : (
+            <Camera className="h-5 w-5 flex-shrink-0 text-brand" aria-hidden="true" />
+          )}
           {file ? file.name : "Click to upload or drag and drop"}
         </span>
         <span id={`${id}-types`} className="text-xs text-slate-600">
-          JPEG, PNG or WebP (max {MAX_SIZE})
+          JPEG, PNG or WebP. You can move and zoom it to fit the circle.
         </span>
       </label>
       <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
@@ -89,6 +111,16 @@ export default function OptionalAvatarField({ file, onChange, error }: { file: F
           </button>
         )}
       </div>
+      {positioning && (
+        <PicturePositioner
+          file={positioning}
+          onCancel={() => setPositioning(null)}
+          onDone={(f) => {
+            setPositioning(null);
+            onChange(f);
+          }}
+        />
+      )}
     </div>
   );
 }
