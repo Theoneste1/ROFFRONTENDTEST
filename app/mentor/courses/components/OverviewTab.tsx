@@ -77,7 +77,7 @@ function OverviewPanel({ scope, data, onOpenTab }: { scope: TeachingScope; data:
   const counts = useMemo(() => {
     const list = resources.data ?? [];
     const c = (types: string[]) => list.filter((r) => types.includes(r.type)).length;
-    return { books: c(['BOOK', 'EBOOK']), papers: c(['PAST_PAPER']), notes: c(['NOTE', 'ATTACHMENT']) };
+    return { books: c(['BOOK', 'EBOOK']), papers: c(['PAST_PAPER']), notes: c(['NOTE', 'ATTACHMENT', 'BOOK', 'EBOOK']) };
   }, [resources.data]);
 
   const upcoming = (assignments.data?.data ?? [])
