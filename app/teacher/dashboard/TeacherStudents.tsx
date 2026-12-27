@@ -109,9 +109,8 @@ export default function TeacherStudents() {
                 <TableMessage colSpan={canOpen ? 6 : 5}>
                   {q || grade || access
                     ? "No student matches these filters."
-                    : selfService
-                      ? "No students yet. Students appear here as soon as they register with your school code."
-                      : "No students to show yet. Students appear here once an administrator has assigned you their school and verified their affiliation with it."}
+                    // Owner 2026-12-27: teachers without students are told when they will find them.
+                    : "No students yet. You will be able to find your students after the Round 1 results are published."}
                 </TableMessage>
               ) : (
                 rows.map((s) => {
