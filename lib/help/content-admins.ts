@@ -105,10 +105,10 @@ const ADMIN_TOPICS: HelpTopic[] = [
   t("submission", ["/admin/submissions"], "A submission",
     "One student's assignment submission, its review and its history."),
   t("reports", ["/admin/reports", "/admin/custom-reports"], "Reports",
-    "Live figures for the current year, and custom reports on any data.",
+    "Your saved reports on any data, and the live figures for the current year.",
     [
-      "Filter the figures by course, division and dates; export them.",
-      "Custom reports → New report: name it, choose the list, the columns, filters and sort, then save.",
+      "Open a saved report from the list, or press New report: name it, choose the list, the columns, filters and sort, then save.",
+      "Show live figures: filter the figures by course, division and dates; export them.",
       "Share a report with people or roles, and export it as CSV or Excel.",
     ],
     ["Over 20,000 rows: add a filter before exporting."]),

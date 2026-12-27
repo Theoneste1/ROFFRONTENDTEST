@@ -114,9 +114,9 @@ test("Users list: per-role columns, a saved layout, sorting by last login", asyn
 
 test("custom report: example, preview, save, share with Teachers (View)", async ({ page }) => {
   await signIn(page, "admin");
+  // Owner 2026-12-26: Reports opens with the saved reports and "New report".
   await page.goto("/admin/reports");
-  await page.getByTestId("open-custom-reports").click();
-  await expect(page).toHaveURL(/\/admin\/custom-reports$/);
+  await expect(page.getByTestId("saved-reports")).toBeVisible();
   await page.getByTestId("new-report").click();
   await page.getByTestId("report-templates").getByRole("button", { name: "Never logged in" }).click();
   await page.getByTestId("report-name").fill(reportName);

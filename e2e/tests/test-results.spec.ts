@@ -276,11 +276,15 @@ test.describe.serial("publication, results, rankings, withdrawal (G6)", () => {
     test.setTimeout(180_000);
     await admin.goto("/admin/dashboard");
     await expect(admin.getByTestId("tests-widget-staff")).toBeVisible({ timeout: 30_000 });
+    // Owner 2026-12-26: the numbers are hidden until asked for.
+    await expect(admin.getByTestId("tests-widget-staff").getByTestId("subject-PHYSICS")).toHaveCount(0);
+    await admin.getByTestId("tests-widget-toggle").click();
     await expect(admin.getByTestId("tests-widget-staff").getByTestId("subject-PHYSICS")).toBeVisible();
     await noSeriousA11y(admin);
     await head.goto("/mentor/dashboard");
     const hw = head.getByTestId("tests-widget-staff");
     await expect(hw).toBeVisible({ timeout: 30_000 });
+    await hw.getByTestId("tests-widget-toggle").click();
     await expect(hw.getByTestId("subject-PHYSICS")).toBeVisible();
     await expect(hw.getByTestId("subject-MATHEMATICS")).toHaveCount(0);
     const coach = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
