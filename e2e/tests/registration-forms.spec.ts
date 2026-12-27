@@ -72,7 +72,12 @@ async function studentForm(page: Page, username: string, withPicture: boolean) {
   await page.locator('input[name="gender"][value="FEMALE"]').check();
   await page.locator('input[name="dateOfBirth"]').fill("2011-06-15");
   await pickCountry(page, "home-country", "Rwanda");
-  if (withPicture) await page.locator('input[name="avatar"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+  if (withPicture) {
+    // Owner 2026-12-27: a chosen picture is positioned first ("Use this picture"), then held by the form.
+    await page.locator('input[name="avatar"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+    await page.getByTestId("picture-use").click();
+    await expect(page.getByTestId("optional-avatar")).toContainText("Chosen: me.jpg.");
+  }
   await page.locator('input[name="guardianPhone"]').fill("0788123456");
   await page.locator('select[name="gradeLevel"]').selectOption("S2");
   await page.getByTestId("olympiad-interests").getByLabel("Mathematics").check();

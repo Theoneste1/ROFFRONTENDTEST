@@ -4,6 +4,8 @@
  * The profile picture on My Profile: the picture or the generated avatar ("Theoneste N"), and — on a
  * backend advertising `profilePictures` — Upload / Change picture and Remove picture.
  *
+ * - A chosen picture opens in "Position your picture" first (PicturePositioner; owner 2026-12-27): the square
+ *   shown in the round frame is what is uploaded. A chosen original may be up to 25 MB (positionProblem).
  * - Checked before sending: JPEG, PNG or WebP, at most 2 MB (lib/accounts/avatar.ts); the backend
  *   checks the detected type again.
  * - The upload goes through the API client (XHR, so its progress is shown here as a bar).
@@ -21,7 +23,9 @@ import { AVATAR_RULES, avatarFileProblem, avatarUploadErrorText } from "@/lib/ac
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { useRemoveAvatar, useUploadAvatar } from "@/lib/queries/account";
 import { Alert } from "@/app/components/ui/feedback";
+import { positionProblem } from "@/lib/accounts/picture-crop";
 import { AvatarTile } from "./UserAvatar";
+import PicturePositioner from "./PicturePositioner";
 
 /** Upload progress of the request in flight (the API client reports every multipart upload). */
 function UploadBar() {
@@ -48,12 +52,24 @@ export default function AvatarEditor({ user }: { user: CurrentUser }) {
   const remove = useRemoveAvatar();
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [positioning, setPositioning] = useState<File | null>(null);
   const busy = upload.isPending || remove.isPending;
   const hasPicture = !!user.avatarUrl;
 
   function onFile(file: File | undefined) {
     if (input.current) input.current.value = ""; // the same file can be chosen again
     if (!file) return;
+    const problem = positionProblem(file);
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
+    setMessage(null);
+    setPositioning(file);
+  }
+
+  function send(file: File) {
+    setPositioning(null);
     const problem = avatarFileProblem(file);
     if (problem) {
       setMessage({ tone: "error", text: problem });
@@ -113,11 +129,12 @@ export default function AvatarEditor({ user }: { user: CurrentUser }) {
               </button>
             )}
           </div>
-          <p className="mt-2 text-[11px] text-slate-600">JPEG, PNG or WebP, up to 2 MB.</p>
+          <p className="mt-2 text-[11px] text-slate-600">JPEG, PNG or WebP. You can move and zoom it to fit the circle.</p>
         </>
       ) : (
         <p className="mt-3 text-[11px] text-slate-600" data-testid="avatar-unavailable">Profile pictures are not available yet; your avatar is generated from your name.</p>
       )}
+      {positioning && <PicturePositioner file={positioning} onCancel={() => setPositioning(null)} onDone={send} />}
       {message && (
         <div className="mt-3 w-full text-left" role="status">
           <Alert tone={message.tone}>{message.text}</Alert>

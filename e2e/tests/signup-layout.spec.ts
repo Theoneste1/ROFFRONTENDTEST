@@ -210,7 +210,7 @@ test.describe("the registration forms: one continuous form that fits every windo
     await page.locator('input[name="firstName"]').waitFor({ timeout: 60_000 });
     const zone = page.locator('[data-testid="signup-fields"] [data-testid="avatar-drop-zone"]');
     await expect(zone).toContainText("Click to upload or drag and drop");
-    await expect(zone).toContainText("JPEG, PNG or WebP (max 2 MB)");
+    await expect(zone).toContainText("JPEG, PNG or WebP. You can move and zoom it to fit the circle.");
 
     // A file of another type: the existing message; sending stays on the form, focus on the picture, nothing sent.
     await dropFile(page, { name: "notes.txt", type: "text/plain", base64: "bm90IGEgcGljdHVyZQ==" });
@@ -221,14 +221,17 @@ test.describe("the registration forms: one continuous form that fits every windo
     await expect(page.getByTestId("register-done")).toHaveCount(0);
     expect(await layoutProblems(page), "with the picture's error").toEqual([]);
 
-    // A picture: chosen, the error gone; it can be removed and dropped again.
+    // A picture: positioned (owner 2026-12-27), chosen, the error gone; it can be removed and dropped again.
     await dropFile(page, { name: "drop.png", type: "image/png", base64: PNG_B64 });
-    await expect(page.getByTestId("optional-avatar")).toContainText("Chosen: drop.png.");
+    await expect(page.getByTestId("picture-positioner")).toBeVisible();
+    await page.getByTestId("picture-use").click();
+    await expect(page.getByTestId("optional-avatar")).toContainText("Chosen: drop.jpg.");
     await expect(page.getByTestId("optional-avatar")).not.toContainText("Use a JPEG");
     await page.getByRole("button", { name: "Remove the chosen picture" }).click();
     await expect(zone).toContainText("Click to upload or drag and drop");
     await dropFile(page, { name: "drop.png", type: "image/png", base64: PNG_B64 });
-    await expect(zone).toContainText("drop.png");
+    await page.getByTestId("picture-use").click();
+    await expect(zone).toContainText("drop.jpg");
     expect(await layoutProblems(page), "with a dropped picture").toEqual([]);
 
     // Sent: the dropped picture is the new account's picture.
