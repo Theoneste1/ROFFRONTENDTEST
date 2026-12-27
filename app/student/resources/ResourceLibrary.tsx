@@ -68,7 +68,9 @@ export default function ResourceLibrary() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const topics = lib.sections.map((s) => s.course);
+  // Owner 2026-12-27: a topic without resources for the student's level is not shown.
+  const sections = lib.sections.filter((s) => !s.course.counts || s.course.counts.resources > 0);
+  const topics = sections.map((s) => s.course);
   // The filters live in this component (read once from the URL, then mirrored to it), so quick
   // successive changes never start from a URL that hasn't caught up yet.
   const [chosen, setChosen] = useState<LibraryFilters>(() => parseLibraryParams(params, null));
@@ -146,13 +148,13 @@ export default function ResourceLibrary() {
       <div className="p-6">
         {header}
         <Panel>
-          <EmptyState title="No Mathematics topics are available yet" description="Resources appear here once the Mathematics courses are published." />
+          <EmptyState title="No resources yet" description="Books, notes and past papers appear here as soon as your coaches share them." />
         </Panel>
       </div>
     );
   }
 
-  const visibleSections = lib.sections.filter((s) => !filters.topic || s.course.id === filters.topic);
+  const visibleSections = sections.filter((s) => !filters.topic || s.course.id === filters.topic);
 
   return (
     <div className="p-6">

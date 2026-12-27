@@ -4,13 +4,15 @@ import Link from "next/link";
 import { ChevronRight, GitFork, Layers } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useCourses } from "@/lib/queries/learning";
+import { withContent } from "@/lib/learning/library";
 import { EmptyState, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { courseStyle, divisionLabel } from "../components/studentUi";
 
-/** The four courses of the student's division (published only; enforced by the API). */
+/** The courses of the student's division (published only; enforced by the API), only those with content (withContent). */
 export default function CoursesPage() {
   const { user } = useSession();
   const courses = useCourses();
+  const list = withContent(courses.data ?? []);
 
   return (
     <div className="p-6">
@@ -21,13 +23,13 @@ export default function CoursesPage() {
         <LoadingBlock label="Loading courses…" />
       ) : courses.isError ? (
         <ErrorState error={courses.error} title="Couldn't load courses" onRetry={() => courses.refetch()} />
-      ) : courses.data.length === 0 ? (
+      ) : list.length === 0 ? (
         <div className="rounded-2xl bg-white border border-gray-100">
-          <EmptyState title="No courses are available yet" />
+          <EmptyState title="No courses are available yet" description="Your courses appear here as soon as your coaches add resources or assignments." />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {courses.data.map((course) => {
+          {list.map((course) => {
             const style = courseStyle(course.code);
             const href = `/student/courses/${course.id}`;
             return (

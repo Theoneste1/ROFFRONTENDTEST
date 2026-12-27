@@ -50,6 +50,19 @@ export function slugOf(category: CompetitionCategory): CategorySlug {
   return CATEGORY_SLUG[category];
 }
 
+/**
+ * A student's own competition category (owner 2026-12-27: Juniors see the Juniors past papers, Seniors the Seniors'):
+ * by class, S1–S3 Juniors and S4–S6 Seniors (the registration counts' split); without a class, by Olympiad level
+ * (Senior or Advanced → Seniors, any other → Juniors). Nobody known → Juniors (LMS students are in secondary school).
+ */
+export function studentCategory(user: { gradeLevel?: string | null; division?: { code?: string | null } | null } | null | undefined): CompetitionCategory {
+  const grade = user?.gradeLevel ?? "";
+  if (/^S[1-3]$/.test(grade)) return "JUNIOR";
+  if (/^S[4-6]$/.test(grade)) return "SENIOR";
+  const level = (user?.division?.code ?? "").toUpperCase();
+  return level === "SENIOR" || level === "ADVANCED" ? "SENIOR" : "JUNIOR";
+}
+
 // ─── Labels ─────────────────────────────────────────────────────────────────
 
 export const SUBJECTS: readonly CompetitionSubject[] = ["MATHEMATICS", "PHYSICS", "COMPUTING"];
