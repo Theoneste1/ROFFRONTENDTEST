@@ -23,32 +23,15 @@ export function StatusBadge({ status, className = "" }: { status: StudentDisplay
   );
 }
 
-/** Per-course accent (symbol + colours) from the original dashboard cards. */
+/**
+ * Per-course accent (symbol + colours). Every course uses the ROF blues (owner 2026-12-27: "use ROF colors"), each its
+ * own mix of the brand shades so the topics stay easy to tell apart; white text stays readable on every shade.
+ */
 export const COURSE_STYLE: Record<CourseCode, { symbol: string; chip: string; button: string; banner: string }> = {
-  ALGEBRA: {
-    symbol: "∑",
-    chip: "bg-blue-50 text-blue-600",
-    button: "bg-brand-900 hover:bg-brand-800",
-    banner: "from-blue-300 via-blue-400 to-indigo-300",
-  },
-  NUMBER_THEORY: {
-    symbol: "#",
-    chip: "bg-teal-50 text-teal-700",
-    button: "bg-[#003B46] hover:bg-[#005662]",
-    banner: "from-teal-300 via-cyan-400 to-blue-300",
-  },
-  COMBINATORICS: {
-    symbol: "☍",
-    chip: "bg-purple-50 text-purple-600",
-    button: "bg-[#6c2bd9] hover:bg-[#5b21b6]",
-    banner: "from-purple-300 via-indigo-400 to-blue-300",
-  },
-  GEOMETRY: {
-    symbol: "△",
-    chip: "bg-red-50 text-red-600",
-    button: "bg-red-600 hover:bg-red-700",
-    banner: "from-rose-300 via-red-300 to-orange-200",
-  },
+  ALGEBRA: { symbol: "∑", chip: "bg-brand-50 text-brand-700", button: "bg-brand-900 hover:bg-brand-800", banner: "from-brand-700 via-brand-600 to-brand-500" },
+  GEOMETRY: { symbol: "△", chip: "bg-brand-50 text-brand-700", button: "bg-brand-900 hover:bg-brand-800", banner: "from-brand-900 via-brand-700 to-brand-600" },
+  NUMBER_THEORY: { symbol: "#", chip: "bg-brand-50 text-brand-700", button: "bg-brand-900 hover:bg-brand-800", banner: "from-brand-600 via-brand-500 to-brand-700" },
+  COMBINATORICS: { symbol: "☍", chip: "bg-brand-50 text-brand-700", button: "bg-brand-900 hover:bg-brand-800", banner: "from-brand-500 via-brand-600 to-brand-800" },
 };
 
 export function courseStyle(code: string) {
