@@ -60,28 +60,28 @@ export default function MentorDashboard() {
       value: scopes.isPending || analytics.some((q) => q.isPending) ? '…' : String(totalStudents),
       change: `In ${scopes.data?.length ?? 0} course × division scope${scopes.data?.length === 1 ? '' : 's'}`,
       icon: <Users className="w-6 h-6" />,
-      color: 'bg-blue-500',
+      color: 'bg-brand-500',
     },
     {
       title: 'Active Assignments',
       value: loading ? '…' : String(total(publishedQ)),
       change: `${dueThisWeek} due this week · ${pendingApproval} awaiting approval`,
       icon: <FileText className="w-6 h-6" />,
-      color: 'bg-purple-500',
+      color: 'bg-brand-600',
     },
     {
       title: 'Reviews To Do',
       value: loading ? '…' : String(toReview),
       change: `${queue.data?.counts?.all ?? queue.data?.meta.total ?? 0} assigned to you in total`,
       icon: <ClipboardCheck className="w-6 h-6" />,
-      color: 'bg-emerald-500',
+      color: 'bg-brand-700',
     },
     {
       title: 'Avg. Performance',
       value: avgScore === null ? '—' : `${avgScore}%`,
       change: 'Average of published results',
       icon: <TrendingUp className="w-6 h-6" />,
-      color: 'bg-amber-500',
+      color: 'bg-brand-800',
     },
   ];
 
@@ -195,12 +195,12 @@ export default function MentorDashboard() {
               <FileText className="w-5 h-5 text-blue-600" />
               <span className="text-sm font-semibold text-gray-700">Create Assignment</span>
             </Link>
-            <Link href="/mentor/courses" className="flex items-center gap-3 p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-purple-500 hover:bg-purple-50 transition-colors">
-              <BookOpen className="w-5 h-5 text-purple-600" />
+            <Link href="/mentor/courses" className="flex items-center gap-3 p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-brand-500 hover:bg-brand-50 transition-colors">
+              <BookOpen className="w-5 h-5 text-brand-600" />
               <span className="text-sm font-semibold text-gray-700">Course Resources</span>
             </Link>
-            <Link href="/mentor/reviews" className="flex items-center gap-3 p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 transition-colors">
-              <Award className="w-5 h-5 text-emerald-600" />
+            <Link href="/mentor/reviews" className="flex items-center gap-3 p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-brand-500 hover:bg-brand-50 transition-colors">
+              <Award className="w-5 h-5 text-brand-600" />
               <span className="text-sm font-semibold text-gray-700">Grade Submissions{toReview > 0 && ` (${toReview})`}</span>
             </Link>
           </div>
