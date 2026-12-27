@@ -16,8 +16,8 @@ const base = { subject: "Exam timetable", body: "The timetable is attached below
 // ─── E-mail ─────────────────────────────────────────────────────────────────
 
 test("e-mail: only the roles the API accepts are offered", () => {
-  assert.deepEqual([...EMAIL_ROLES], ["STUDENT", "MENTOR", "ADMIN"]);
-  assert.ok(validateComposer({ ...base, role: "TEACHER" }).recipients);
+  assert.deepEqual([...EMAIL_ROLES], ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"]);
+  assert.equal(validateComposer({ ...base, role: "TEACHER" }).recipients, undefined); // owner 2026-12-27: every role
   assert.ok(validateComposer({ ...base, role: "SUPER_ADMIN" }).recipients);
   assert.deepEqual(validateComposer(base), {});
 });

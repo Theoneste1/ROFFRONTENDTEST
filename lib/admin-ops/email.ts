@@ -3,9 +3,9 @@
  *
  * Mirrors the backend SendEmailDto (src/email/dto/send-email.dto.ts): subject
  * 2–200 and body 5–10 000 characters after trimming, an idempotency key of
- * 8–128 characters, and one recipient mode. The ROLE mode accepts only
- * STUDENT, MENTOR and ADMIN — the API refuses every other role, so the
- * composer offers exactly these three. EXPLICIT takes 1–500 user IDs.
+ * 8–128 characters, and one recipient mode. The ROLE mode accepts every role
+ * but the Super Administrator (owner 2026-12-27: "I should be able to email any
+ * role"; backend EMAIL_RECIPIENT_ROLES). EXPLICIT takes 1–500 user IDs.
  */
 import { isApiError } from "../api/errors";
 
@@ -20,10 +20,17 @@ export const RECIPIENT_MODES = ["ROLE", "DIVISION", "SCHOOL", "EXPLICIT", "ALL"]
 export type RecipientMode = (typeof RECIPIENT_MODES)[number];
 
 /** The roles POST /admin/email/send accepts (recipientRole) and GET /admin/email/users filters by. */
-export const EMAIL_ROLES = ["STUDENT", "MENTOR", "ADMIN"] as const;
+export const EMAIL_ROLES = ["STUDENT", "TEACHER", "MENTOR", "HEAD_COACH", "ROF_STAFF", "ADMIN"] as const;
 export type EmailRole = (typeof EMAIL_ROLES)[number];
 
-export const EMAIL_ROLE_LABEL: Record<EmailRole, string> = { STUDENT: "Students", MENTOR: "Coaches", ADMIN: "Administrators" };
+export const EMAIL_ROLE_LABEL: Record<EmailRole, string> = {
+  STUDENT: "Students",
+  TEACHER: "Teachers",
+  MENTOR: "Coaches",
+  HEAD_COACH: "Head Coaches",
+  ROF_STAFF: "ROF Staff",
+  ADMIN: "Administrators",
+};
 
 export const RECIPIENT_MODE_LABEL: Record<RecipientMode, string> = {
   ROLE: "Everyone with a role",
@@ -73,7 +80,7 @@ export function validateComposer(s: ComposerState): ComposerErrors {
   }
   switch (s.mode) {
     case "ROLE":
-      if (!(EMAIL_ROLES as readonly string[]).includes(s.role)) errors.recipients = "Choose who receives it: students, coaches or administrators.";
+      if (!(EMAIL_ROLES as readonly string[]).includes(s.role)) errors.recipients = "Choose who receives it: pick a role.";
       break;
     case "DIVISION":
       if (!s.divisionId) errors.recipients = "Choose a division.";
