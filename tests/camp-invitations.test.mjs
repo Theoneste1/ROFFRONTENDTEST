@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { KNOWN_FEATURES } from "../lib/api/capabilities.ts";
 import { ADMIN_CAMP_INVITATIONS, MENTOR_CAMP_INVITATIONS, MENTOR_CAMP_SHARED, STUDENT_CAMP_INVITATIONS, TEACHER_CAMP_INVITATIONS } from "../lib/auth/navigation.ts";
 import {
-  MANAGE, SEND, answerProblems, arrivalOf, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, parsePeriods, parseRecipients,
+  MANAGE, SEND, SELECT, answerProblems, arrivalOf, campInvitationsNavVisible, campTabs, fromKigaliInput, invitationState, parsePeriods, parseRecipients,
   schoolCampNavVisible, sharedCampNavVisible, studentCampNavVisible, toKigaliInput, EMAIL_KIND_LABEL, MAX_ATTACHED_LETTERS, MAX_ZIP_LETTERS,
 } from "../lib/camp-invitations/rules.ts";
 import { newRequestKey } from "../lib/camp-invitations/request-key.ts";
@@ -32,6 +32,10 @@ test("tabs follow the two permissions: senders Dashboard, Select, Review & publi
   assert.deepEqual(campTabs(OLD, new Set([MANAGE, SEND])), []);
   assert.equal(campInvitationsNavVisible(NEW, new Set([SEND])), true);
   assert.equal(campInvitationsNavVisible(OLD, new Set([SEND])), false);
+  // Owner 2026-12-27: a chosen Coach with "select students only" sees just Select students (and the menu item).
+  assert.deepEqual(campTabs(NEW, new Set([SELECT])), ["select"]);
+  assert.deepEqual(campTabs(NEW, new Set([SEND, SELECT])), ["dashboard", "list", "select", "publish", "invitations", "notices"]);
+  assert.equal(campInvitationsNavVisible(NEW, new Set([SELECT])), true);
 });
 
 test("the students' and the teachers' menu items: the feature AND an invitation, or the page open", () => {

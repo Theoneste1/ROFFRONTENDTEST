@@ -4,6 +4,7 @@
  *
  *  - campInvitations.send (Super Administrators, Administrators; chosen ROF Staff and Head Coaches): Dashboard, Select
  *    students, Review & publish, Invitations.
+ *  - campInvitations.select only (owner 2026-12-27: chosen Coaches, Head Coaches or ROF Staff): Select students.
  *  - campInvitations.manage (Super Administrators, Administrators): Camps, Letter text, Access.
  */
 import { hasFeature, type BackendDetection } from "../api/capabilities";
@@ -11,6 +12,8 @@ import type { ArrivalMode, CampAnswer, CampResponse, DeliveryStatus, EmailState,
 
 export const MANAGE = "campInvitations.manage";
 export const SEND = "campInvitations.send";
+/** Select students only (owner 2026-12-27); a sender holds it too. */
+export const SELECT = "campInvitations.select";
 
 export type CampTab = "dashboard" | "list" | "select" | "publish" | "invitations" | "notices" | "camps" | "template" | "access";
 
@@ -19,6 +22,7 @@ export function campTabs(detection: BackendDetection | null | undefined, permiss
   if (!hasFeature(detection, "campManagement") || !permissions) return [];
   const tabs: CampTab[] = [];
   if (permissions.has(SEND)) tabs.push("dashboard", "list", "select", "publish", "invitations", "notices");
+  else if (permissions.has(SELECT)) tabs.push("select");
   if (permissions.has(MANAGE)) tabs.push("camps", "template", "access");
   return tabs;
 }

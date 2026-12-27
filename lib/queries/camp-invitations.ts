@@ -65,7 +65,7 @@ export const useRestoreCampTemplate = () => useStaffMutation(() => campInvitatio
 /** Create a camp (no id) or change one. */
 export const useSaveCamp = () => useStaffMutation((c: { campId?: string; input: CampInput }) => (c.campId ? campInvitationsApi.saveCamp(c.campId, c.input) : campInvitationsApi.createCamp(c.input)));
 export const useDeleteCamp = () => useStaffMutation((campId: string) => campInvitationsApi.deleteCamp(campId));
-export const useGrantSender = () => useStaffMutation((g: { userId: string; reason: string; expiresAt?: string }) => campInvitationsApi.grantSender(g.userId, g.reason, g.expiresAt));
+export const useGrantSender = () => useStaffMutation((g: { userId: string; reason: string; expiresAt?: string; access?: "SEND" | "SELECT" }) => campInvitationsApi.grantSender(g.userId, g.reason, g.expiresAt, g.access));
 export const useRevokeSender = () => useStaffMutation((overrideId: string) => campInvitationsApi.revokeSender(overrideId));
 export const useAssignCampers = () => useStaffMutation((a: { campId: string; disciplineId?: string; studentIds: string[] }) => campInvitationsApi.assign(a.campId, a.disciplineId, a.studentIds));
 export const useUnassignCamper = () => useStaffMutation((id: string) => campInvitationsApi.unassign(id));

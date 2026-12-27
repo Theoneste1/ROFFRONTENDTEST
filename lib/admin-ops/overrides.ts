@@ -42,7 +42,7 @@ export const SCHOOL_SCOPED_GRANTS: readonly string[] = ["students.viewProfile"];
  * Olympiad Camp Invitations for chosen Administrators, ROF Staff and Head Coaches (2026-12-06); sending predefined
  * e-mails for chosen Coaches, Head Coaches, ROF Staff and Teachers, and e-mailing whole groups (2026-12-09).
  */
-export const GLOBAL_GRANTS: readonly string[] = ["users.impersonate", "campInvitations.manage", "campInvitations.send", "emails.sendPredefined", "emails.sendToGroups"];
+export const GLOBAL_GRANTS: readonly string[] = ["users.impersonate", "campInvitations.manage", "campInvitations.send", "campInvitations.select", "emails.sendPredefined", "emails.sendToGroups"];
 
 export type OverrideState = "ACTIVE" | "EXPIRED" | "REVOKED";
 

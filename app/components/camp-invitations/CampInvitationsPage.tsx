@@ -8,7 +8,8 @@
  *    every invitation with filters, letter, e-mail history, resend, retry, reminders, stream, corrections, CSV;
  *  - Notices (owner 2026-12-11): ticked students (or a camp) shared, whenever chosen, with their schools, people in the
  *    LMS and any e-mail address; the ticked letters as one ZIP; the history of notices, with withdrawal.
- *  - Camps, Letter text, Access (campInvitations.manage): the camps, the letter's text, who may send.
+ *  - Select students only (campInvitations.select; owner 2026-12-27): chosen Coaches pick and remove students (drafts).
+ *  - Camps, Letter text, Access (campInvitations.manage): the camps, the letter's text, who may send or select.
  * Nothing is sent without a person pressing Publish, Resend or Remind; the backend checks every permission again.
  */
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
@@ -17,7 +18,7 @@ import { ArrowLeftRight, Archive, Bell, Download, Eye, FileText, History, Mail, 
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import {
-  campInvitationsApi, type CampCandidate, type CampInput, type CampInvitationRow, type CampListItem, type CampOptions, type CampTemplate,
+  campInvitationsApi, type CampAccess, type CampCandidate, type CampInput, type CampInvitationRow, type CampListItem, type CampOptions, type CampTemplate,
   type CandidateFilters, type InvitationFilters, type ReviewSchool,
 } from "@/lib/api/camp-invitations";
 import { useSession } from "@/lib/auth/session";
@@ -32,7 +33,7 @@ import {
   useSaveCamp, useSaveCampTemplate, useUnassignCamper, useUpdateCampInvitation,
 } from "@/lib/queries/camp-invitations";
 import {
-  DELIVERY_LABEL, EMAIL_KIND_LABEL, MANAGE, MAX_ZIP_LETTERS, RESPONSE_LABEL, TAB_LABEL, arrivalOf, campTabs, fromKigaliInput, invitationState, parsePeriods,
+  DELIVERY_LABEL, EMAIL_KIND_LABEL, MANAGE, SEND, MAX_ZIP_LETTERS, RESPONSE_LABEL, TAB_LABEL, arrivalOf, campTabs, fromKigaliInput, invitationState, parsePeriods,
   parseRecipients, toKigaliInput, type CampTab,
 } from "@/lib/camp-invitations/rules";
 import { NoticesTab, NotifyDialog } from "@/app/components/camp-invitations/CampNotices";
@@ -290,7 +291,7 @@ function DashboardTab({ options }: { options: CampOptions }) {
 
 const GRADES = ["S1", "S2", "S3", "S4", "S5", "S6"] as const;
 
-function SelectTab({ options, manage }: { options: CampOptions; manage: boolean }) {
+function SelectTab({ options, manage, canPublish = true }: { options: CampOptions; manage: boolean; canPublish?: boolean }) {
   const { camps, camp, setCampId } = useCampChoice(options);
   const [disciplineId, setDisciplineId] = useState<string>("");
   if (!camp) return <NoCamp manage={manage} />;
@@ -310,12 +311,12 @@ function SelectTab({ options, manage }: { options: CampOptions; manage: boolean 
         )}
       </div>
       {/* Keyed by camp and subject: the ticks and messages start afresh. */}
-      <SelectList key={`${camp.id}:${subjectId}`} camp={camp} subjectId={subjectId} options={options} />
+      <SelectList key={`${camp.id}:${subjectId}`} camp={camp} subjectId={subjectId} options={options} canPublish={canPublish} />
     </div>
   );
 }
 
-function SelectList({ camp, subjectId, options }: { camp: CampListItem; subjectId: string; options: CampOptions }) {
+function SelectList({ camp, subjectId, options, canPublish }: { camp: CampListItem; subjectId: string; options: CampOptions; canPublish: boolean }) {
   const locations = useSchoolLocations();
   const subject = options.subjects.find((s) => s.id === subjectId);
   const [f, setF] = useState<Omit<CandidateFilters, "campId" | "disciplineId">>({ page: 1, limit: LIST_PAGE_SIZE, assigned: "no" });
@@ -325,6 +326,7 @@ function SelectList({ camp, subjectId, options }: { camp: CampListItem; subjectI
   const filters: CandidateFilters = { campId: camp.id, disciplineId: subjectId || undefined, schoolId: school?.id, ...f };
   const candidates = useCampCandidates(filters);
   const assign = useAssignCampers();
+  const unassign = useUnassignCamper();
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
   const [busyAll, setBusyAll] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
@@ -371,7 +373,7 @@ function SelectList({ camp, subjectId, options }: { camp: CampListItem; subjectI
           try {
             const r = await assign.mutateAsync({ campId: camp.id, disciplineId: camp.disciplineId ? undefined : subjectId, studentIds: [...ticked] });
             setTicked(new Set());
-            setMsg({ tone: "success", text: `${plural(r.assigned, "student")} assigned to the ${camp.campName}${camp.disciplineId ? "" : ` (${subject?.subject})`}.${r.alreadyInCamp ? ` ${r.alreadyInCamp} already in this camp.` : ""} Nothing is sent until you publish under Review & publish.` });
+            setMsg({ tone: "success", text: `${plural(r.assigned, "student")} assigned to the ${camp.campName}${camp.disciplineId ? "" : ` (${subject?.subject})`}.${r.alreadyInCamp ? ` ${r.alreadyInCamp} already in this camp.` : ""} ${canPublish ? "Nothing is sent until you publish under Review & publish." : "Nothing is sent: someone with sending access publishes the invitations."}` });
           } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
         }}>
           <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Assign {plural(ticked.size, "ticked student")} to this camp
@@ -410,6 +412,15 @@ function SelectList({ camp, subjectId, options }: { camp: CampListItem; subjectI
                   <td className={td}>{s.selectedPapers.length ? s.selectedPapers.map((p) => <div key={p.test} className="text-xs text-emerald-700">{p.test} ({p.subject}): {p.status === "CONFIRMED" ? "Confirmed" : "Selected"}</div>) : <span className="text-xs text-gray-500">—</span>}</td>
                   <td className={td}>
                     {s.thisCamp && <Badge className={TONE.blue}>In this camp ({s.thisCamp.subject})</Badge>}
+                    {/* Owner 2026-12-27: a draft (not yet published) can be taken out here. */}
+                    {s.thisCamp?.id && s.thisCamp.status === "ASSIGNED" && (
+                      <div className="mt-1.5">
+                        <button type="button" className={`${btnSecondary} !px-2.5 !py-1 text-xs`} disabled={unassign.isPending} data-testid="camp-remove-draft" onClick={async () => {
+                          setMsg(null);
+                          try { await unassign.mutateAsync(s.thisCamp!.id!); setMsg({ tone: "success", text: `${s.name} was taken out of the ${camp.campName}.` }); } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
+                        }}><X className="h-3.5 w-3.5" aria-hidden="true" /> Remove</button>
+                      </div>
+                    )}
                     {s.otherCamps.map((c) => <div key={c} className="text-xs text-gray-500">{c}</div>)}
                     {!s.thisCamp && !s.otherCamps.length && <span className="text-xs text-gray-500">—</span>}
                   </td>
@@ -956,7 +967,10 @@ function TemplateEditor({ t, options, msg, setMsg }: { t: CampTemplate; options:
 
 // ── Access (manage) ─────────────────────────────────────────────────────────────────────────────────────────────
 
-const GRANTABLE_ROLES = ["ROF_STAFF", "HEAD_COACH"] as const;
+/** Sending access: ROF Staff and Head Coaches; select students only (owner 2026-12-27): Coaches too. */
+const SEND_ROLES = ["ROF_STAFF", "HEAD_COACH"] as const;
+const SELECT_ROLES = ["ROF_STAFF", "HEAD_COACH", "MENTOR"] as const;
+const ACCESS_LABEL: Record<CampAccess, string> = { SEND: "Full sending access", SELECT: "Select students only" };
 
 function AccessTab() {
   const senders = useCampSenders(true);
@@ -968,16 +982,24 @@ function AccessTab() {
   const [expires, setExpires] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [access, setAccess] = useState<CampAccess>("SELECT");
   const users = useAdminUsers({ search: search.trim() || undefined, limit: 20, isActive: true });
-  const candidates = useMemo(() => (users.data?.data ?? []).filter((u) => (GRANTABLE_ROLES as readonly string[]).includes(u.role)), [users.data]);
+  const roles: readonly string[] = access === "SEND" ? SEND_ROLES : SELECT_ROLES;
+  const candidates = useMemo(() => (users.data?.data ?? []).filter((u) => roles.includes(u.role)), [users.data, roles]);
   const already = new Set((senders.data ?? []).map((s) => s.user.id));
   return (
     <div className="space-y-4">
-      <Alert tone="info">Administrators and Super Administrators manage the camps and send invitations by default. Here you can let chosen ROF Staff and Head Coaches select students, publish invitations and follow the answers, one person at a time; it can expire and be revoked at any time.</Alert>
+      <Alert tone="info">Administrators and Super Administrators manage the camps and send invitations by default. Here you can give chosen people access, one person at a time: <strong>Select students only</strong> (Coaches, Head Coaches or ROF Staff choose and remove students; they never publish or see the answers) or <strong>Full sending access</strong> (Head Coaches or ROF Staff also publish invitations and follow the answers). It can expire and be revoked at any time.</Alert>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       <Card className="p-4 sm:p-6">
-        <h2 className="text-base font-bold text-gray-900">Give sending access</h2>
+        <h2 className="text-base font-bold text-gray-900">Give access</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className={`${label} sm:col-span-2`}>Access
+            <select className={field} value={access} onChange={(e) => { setAccess(e.target.value as CampAccess); setUserId(""); }} data-testid="camp-access-kind">
+              <option value="SELECT">{ACCESS_LABEL.SELECT} — Coaches, Head Coaches, ROF Staff</option>
+              <option value="SEND">{ACCESS_LABEL.SEND} — Head Coaches, ROF Staff</option>
+            </select>
+          </label>
           <label className={label}>Find a person<input className={field} placeholder="Name, username or e-mail" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
           <label className={label}>Person
             <select className={field} value={userId} onChange={(e) => setUserId(e.target.value)}>
@@ -985,27 +1007,28 @@ function AccessTab() {
               {candidates.map((u) => <option key={u.id} value={u.id} disabled={already.has(u.id)}>{u.firstName} {u.lastName} ({roleLabel(u.role)}){already.has(u.id) ? " — has access" : ""}</option>)}
             </select>
           </label>
-          <label className={`${label} sm:col-span-2`}>Reason<input className={field} placeholder="e.g. Sends the December camp invitations" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></label>
+          <label className={`${label} sm:col-span-2`}>Reason<input className={field} placeholder={access === "SELECT" ? "e.g. Selects the Mathematics campers" : "e.g. Sends the December camp invitations"} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></label>
           <label className={label}>Expires (optional, Kigali time)<input className={field} type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
         </div>
         <div className="mt-4 flex justify-end">
           <button type="button" className={btnPrimary} disabled={!userId || reason.trim().length < 3 || grant.isPending} onClick={async () => {
             setMsg(null);
             try {
-              await grant.mutateAsync({ userId, reason: reason.trim(), expiresAt: expires ? fromKigaliInput(expires) ?? undefined : undefined });
+              await grant.mutateAsync({ userId, reason: reason.trim(), expiresAt: expires ? fromKigaliInput(expires) ?? undefined : undefined, access });
               setUserId(""); setReason(""); setExpires("");
-              setMsg({ tone: "success", text: "Sending access given." });
+              setMsg({ tone: "success", text: `${ACCESS_LABEL[access]} given.` });
             } catch (e) { setMsg({ tone: "error", text: errorMessage(e) }); }
           }}><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Give access</button>
         </div>
       </Card>
       {senders.isPending ? <LoadingBlock /> : senders.isError ? <ErrorState error={senders.error} onRetry={() => senders.refetch()} /> : (
         <TableCard>
-          <thead><tr className="border-b border-gray-100 bg-gray-50/60 text-left"><th className={th}>Person</th><th className={th}>Reason</th><th className={th}>Given</th><th className={th}>Expires</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr className="border-b border-gray-100 bg-gray-50/60 text-left"><th className={th}>Person</th><th className={th}>Access</th><th className={th}>Reason</th><th className={th}>Given</th><th className={th}>Expires</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-gray-100">
-            {senders.data.length === 0 ? <TableMessage colSpan={5}>Nobody has been given sending access.</TableMessage> : senders.data.map((s) => (
+            {senders.data.length === 0 ? <TableMessage colSpan={6}>Nobody has been given access.</TableMessage> : senders.data.map((s) => (
               <tr key={s.overrideId}>
                 <td className={td}><div className="font-semibold text-gray-900">{s.user.firstName} {s.user.lastName}</div><div className="text-xs text-gray-500">{roleLabel(s.user.role)} · {s.user.username}</div></td>
+                <td className={td}><Badge className={(s.access ?? "SEND") === "SEND" ? TONE.blue : TONE.gray}>{ACCESS_LABEL[s.access ?? "SEND"]}</Badge></td>
                 <td className={td}>{s.reason}</td>
                 <td className={td}>{formatDateTime(s.grantedAt)}{s.grantedBy ? <div className="text-xs text-gray-500">by {s.grantedBy}</div> : null}</td>
                 <td className={td}>{s.expiresAt ? formatDateTime(s.expiresAt) : "—"}</td>
@@ -1016,8 +1039,8 @@ function AccessTab() {
         </TableCard>
       )}
       {revoking && (
-        <ConfirmDialog title="Revoke sending access?" body="This person can no longer select students, publish invitations or see the answers." confirmLabel="Revoke" tone="danger"
-          onClose={() => setRevoking(null)} onConfirm={async () => { await revoke.mutateAsync(revoking); setMsg({ tone: "success", text: "Sending access revoked." }); }} />
+        <ConfirmDialog title="Revoke this access?" body="This person can no longer select students for the camps (nor publish invitations or see the answers)." confirmLabel="Revoke" tone="danger"
+          onClose={() => setRevoking(null)} onConfirm={async () => { await revoke.mutateAsync(revoking); setMsg({ tone: "success", text: "Access revoked." }); }} />
       )}
     </div>
   );
@@ -1032,6 +1055,7 @@ export default function CampInvitationsPage() {
   const [tab, setTab] = useState<CampTab | null>(null);
   const current = tabs.includes(tab as CampTab) ? (tab as CampTab) : tabs[0];
   const manage = !!knownPermissions?.has(MANAGE);
+  const canPublish = !!knownPermissions?.has(SEND);
   const options = useCampOptions(tabs.length > 0);
   return (
     <AdminPage title="Camps" description="December Camps: select students for the Mathematics, Physics and Computing camps, publish their personal invitation letters to them and their schools, and follow their attendance confirmations.">
@@ -1042,7 +1066,7 @@ export default function CampInvitationsPage() {
           {tabs.length > 1 && <div className="mb-4"><FilterPills label="Section" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={current} onChange={setTab} /></div>}
           {current === "dashboard" && <DashboardTab options={options.data} />}
           {current === "list" && <CampListTab />}
-          {current === "select" && <SelectTab options={options.data} manage={manage} />}
+          {current === "select" && <SelectTab options={options.data} manage={manage} canPublish={canPublish} />}
           {current === "publish" && <PublishTab options={options.data} manage={manage} />}
           {current === "invitations" && <InvitationsTab options={options.data} canManage={manage} />}
           {current === "notices" && <NoticesTab camps={options.data.camps} />}
