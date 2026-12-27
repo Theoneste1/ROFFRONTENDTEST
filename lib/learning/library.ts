@@ -29,7 +29,8 @@ export const TOPIC_LABEL: Readonly<Record<string, string>> = {
 export type ResourceKind = "books" | "notes" | "papers";
 export const KIND_TYPES: Readonly<Record<ResourceKind, readonly ResourceType[]>> = {
   books: ["BOOK", "EBOOK"],
-  notes: ["NOTE", "ATTACHMENT"],
+  // Owner 2026-12-27: every book also appears in Notes (a book's own kind stays "books": kindOf takes the first match).
+  notes: ["NOTE", "ATTACHMENT", "BOOK", "EBOOK"],
   papers: ["PAST_PAPER"],
 };
 export const KIND_LABEL: Readonly<Record<ResourceKind, string>> = { books: "Books", notes: "Notes", papers: "Past papers" };
@@ -111,7 +112,8 @@ export function yearsOf(resources: readonly CourseResource[]): number[] {
 
 export function countByKind(resources: readonly CourseResource[]): Record<ResourceKind, number> {
   const out: Record<ResourceKind, number> = { books: 0, notes: 0, papers: 0 };
-  for (const r of resources) out[kindOf(r.type)]++;
+  // A resource counts in every kind that shows it (a book in Books and in Notes).
+  for (const r of resources) for (const k of Object.keys(KIND_TYPES) as ResourceKind[]) if (KIND_TYPES[k].includes(r.type)) out[k]++;
   return out;
 }
 

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   NO_FILTERS,
   countByKind,
+  KIND_TYPES,
   filterResources,
   kindOf,
   mathematicsCourses,
@@ -31,13 +32,14 @@ test("only Mathematics courses, in topic order (Algebra, Geometry, Number Theory
   assert.equal(topicLabel({ code: "NUMBER_THEORY", title: "x" }), "Number Theory");
 });
 
-test("kinds: books = BOOK + EBOOK, notes = NOTE + ATTACHMENT, past papers = PAST_PAPER", () => {
+test("kinds: books = BOOK + EBOOK, notes = NOTE + ATTACHMENT + books (owner 2026-12-27), past papers = PAST_PAPER", () => {
   assert.equal(kindOf("BOOK"), "books");
   assert.equal(kindOf("EBOOK"), "books");
   assert.equal(kindOf("NOTE"), "notes");
   assert.equal(kindOf("ATTACHMENT"), "notes");
   assert.equal(kindOf("PAST_PAPER"), "papers");
-  assert.deepEqual(countByKind([res("1", "c1", "BOOK"), res("2", "c1", "EBOOK"), res("3", "c2", "PAST_PAPER")]), { books: 2, notes: 0, papers: 1 });
+  assert.deepEqual(countByKind([res("1", "c1", "BOOK"), res("2", "c1", "EBOOK"), res("3", "c2", "PAST_PAPER")]), { books: 2, notes: 2, papers: 1 });
+  assert.deepEqual([...KIND_TYPES.notes], ["NOTE", "ATTACHMENT", "BOOK", "EBOOK"]);
 });
 
 test("search: every word must appear in title, description, author, source or tags; accents and case ignored", () => {

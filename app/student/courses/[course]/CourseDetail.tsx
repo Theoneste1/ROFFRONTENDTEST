@@ -32,7 +32,8 @@ const TABS: { id: Tab; label: string }[] = [
 const TAB_TYPES: Record<"books" | "papers" | "notes", ResourceType[]> = {
   books: ["BOOK", "EBOOK"],
   papers: ["PAST_PAPER"],
-  notes: ["NOTE", "ATTACHMENT"],
+  // Owner 2026-12-27: every book also appears in Notes & Materials (a book still opens on Books: tabForType takes the first match).
+  notes: ["NOTE", "ATTACHMENT", "BOOK", "EBOOK"],
 };
 
 function tabForType(type: ResourceType): Tab {

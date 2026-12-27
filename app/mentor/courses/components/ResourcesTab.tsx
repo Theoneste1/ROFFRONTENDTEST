@@ -28,7 +28,8 @@ export type ResourceKind = "books" | "papers" | "notes";
 export const KIND: Record<ResourceKind, { title: string; subtitle: string; types: ResourceType[]; add: string; defaultType: ResourceType; icon: typeof BookOpen }> = {
   books: { title: "Books", subtitle: "Books and e-books for this course", types: ["BOOK", "EBOOK"], add: "Upload a Book", defaultType: "BOOK", icon: BookOpen },
   papers: { title: "Past Papers", subtitle: "Previous Olympiad papers for practice", types: ["PAST_PAPER"], add: "Upload Past Paper", defaultType: "PAST_PAPER", icon: FileText },
-  notes: { title: "Notes & Materials", subtitle: "Notes, worksheets and other files", types: ["NOTE", "ATTACHMENT"], add: "Upload Material", defaultType: "NOTE", icon: NotebookPen },
+  // Owner 2026-12-27: every book also appears in Notes & Materials.
+  notes: { title: "Notes & Materials", subtitle: "Notes, worksheets, books and other files", types: ["NOTE", "ATTACHMENT", "BOOK", "EBOOK"], add: "Upload Material", defaultType: "NOTE", icon: NotebookPen },
 };
 
 export const TYPE_LABEL: Record<ResourceType, string> = { BOOK: "Book", EBOOK: "E-book", NOTE: "Note", PAST_PAPER: "Past paper", ATTACHMENT: "Attachment" };
