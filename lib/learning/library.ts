@@ -46,6 +46,21 @@ export function kindOf(type: ResourceType): ResourceKind {
 }
 
 /** The library's courses: Mathematics only, in topic order (unknown codes last, by sortOrder). */
+/**
+ * Owner 2026-12-27: "When the course does not have the contents, no need to show the course title to the students."
+ * A course has content for a student when their level has a published resource or a published (or closed) assignment
+ * in it (the counts the backend sends a student). A course without counts (an older server) is kept.
+ */
+export function hasContent(course: Pick<Course, "counts">): boolean {
+  if (!course.counts) return true;
+  return course.counts.resources + course.counts.assignments > 0;
+}
+
+/** The courses with content (hasContent), in their order. */
+export function withContent<T extends Pick<Course, "counts">>(courses: readonly T[]): T[] {
+  return courses.filter(hasContent);
+}
+
 export function mathematicsCourses(courses: readonly Course[]): Course[] {
   const rank = (c: Course) => {
     const i = (TOPIC_ORDER as readonly string[]).indexOf(c.code);

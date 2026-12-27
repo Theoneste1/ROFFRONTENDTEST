@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { Bell, BookOpen, Calculator, CheckCircle2, ChevronRight, FileText, MessageSquare, Trophy } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { useCourses, useMyCourses } from "@/lib/queries/learning";
+import { withContent } from "@/lib/learning/library";
 import { useMyAssignments } from "@/lib/queries/assessment";
 import { dayStart, monthWindow } from "@/lib/assessment/my-assignments-query";
 import { HIDDEN_TEXT, leaderboardHidden, rankLabel } from "@/lib/community/leaderboard";
@@ -19,6 +20,7 @@ import DeadlineCalendar from "./components/DeadlineCalendar";
 import { NotificationLink } from "@/app/components/notifications/notificationUi";
 import { useNow } from "@/lib/hooks/useNow";
 import { StudentTestsWidget } from "@/app/components/test-management/ResultViews";
+import StudentPastPapers from "@/app/components/competitions/StudentPastPapers";
 
 /** The profile loaded this recently (e.g. by the sign-in or the page load) is fresh enough for points and problems. */
 const PROFILE_FRESH_MS = 60_000;
@@ -64,6 +66,8 @@ export default function StudentDashboard() {
           </div>
         </div>
 
+        {/* Owner 2026-12-27: the student's own past papers as soon as they sign in. */}
+        <StudentPastPapers />
         <StudentTestsWidget />
         <ActiveCourses />
         <CurrentAssignments />
@@ -96,6 +100,9 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 function ActiveCourses() {
   const courses = useCourses();
   const mine = useMyCourses();
+  // Owner 2026-12-27: a course without content is not shown; with none, the section is left out.
+  const list = withContent(courses.data ?? []);
+  if (courses.isSuccess && list.length === 0) return null;
 
   return (
     <div>
@@ -104,13 +111,9 @@ function ActiveCourses() {
         <LoadingBlock label="Loading courses…" />
       ) : courses.isError ? (
         <ErrorState error={courses.error} title="Couldn't load your courses" onRetry={() => courses.refetch()} />
-      ) : courses.data.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-100">
-          <EmptyState title="No courses available yet" />
-        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {courses.data.map((course) => {
+          {list.map((course) => {
             const style = courseStyle(course.code);
             const progress = mine.data?.find((m) => m.course.id === course.id);
             return (

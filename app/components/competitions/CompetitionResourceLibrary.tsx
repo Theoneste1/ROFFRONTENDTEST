@@ -158,7 +158,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   );
 }
 
-function ResourceCard({ resource: r, source }: { resource: PublicCompetitionResource; source: Source }) {
+export function ResourceCard({ resource: r, source }: { resource: PublicCompetitionResource; source: Source }) {
   const papers = source === "public" ? competitionPublicResourcesApi : competitionResourcesApi;
   return (
     <article className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" data-testid="competition-resource-card">

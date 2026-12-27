@@ -65,3 +65,25 @@ test("resource language (owner 2026-12-09): English by default, sent with the fo
   const f = resourceFormData(d, new File(["%PDF-1.4"], "paper.pdf", { type: "application/pdf" }), null);
   assert.equal(f.get("language"), "KINYARWANDA");
 });
+
+// Owner 2026-12-27: Juniors see the Juniors past papers, Seniors the Seniors' (dashboard + Competitions → Resources).
+import { studentCategory } from "../lib/competitions/rules.ts";
+test("studentCategory: S1–S3 Juniors, S4–S6 Seniors; else by Olympiad level; nobody → Juniors", () => {
+  for (const g of ["S1", "S2", "S3"]) assert.equal(studentCategory({ gradeLevel: g }), "JUNIOR");
+  for (const g of ["S4", "S5", "S6"]) assert.equal(studentCategory({ gradeLevel: g }), "SENIOR");
+  assert.equal(studentCategory({ gradeLevel: "S2", division: { code: "SENIOR" } }), "JUNIOR", "the class wins");
+  assert.equal(studentCategory({ gradeLevel: null, division: { code: "SENIOR" } }), "SENIOR");
+  assert.equal(studentCategory({ gradeLevel: null, division: { code: "advanced" } }), "SENIOR");
+  assert.equal(studentCategory({ gradeLevel: null, division: { code: "MIDDLE" } }), "JUNIOR");
+  assert.equal(studentCategory(null), "JUNIOR");
+});
+
+// Owner 2026-12-27: a course without content is not shown to students.
+import { hasContent, withContent } from "../lib/learning/library.ts";
+test("hasContent / withContent: a resource or an assignment makes a course shown", () => {
+  assert.equal(hasContent({ counts: { resources: 0, assignments: 0 } }), false);
+  assert.equal(hasContent({ counts: { resources: 1, assignments: 0 } }), true);
+  assert.equal(hasContent({ counts: { resources: 0, assignments: 2 } }), true);
+  assert.equal(hasContent({}), true, "an older server without counts keeps the course");
+  assert.deepEqual(withContent([{ id: "a", counts: { resources: 0, assignments: 0 } }, { id: "b", counts: { resources: 3, assignments: 0 } }]).map((c) => c.id), ["b"]);
+});
