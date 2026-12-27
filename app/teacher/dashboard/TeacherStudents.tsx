@@ -110,7 +110,7 @@ export default function TeacherStudents() {
                   {q || grade || access
                     ? "No student matches these filters."
                     // Owner 2026-12-27: teachers without students are told when they will find them.
-                    : "No students yet. You will be able to find your students after the Round 1 results are published."}
+                    : "No students yet. At the Rwanda Olympiad Foundation, students are registered when they submit their papers, so you will be able to find your students after the Round 1 results are published."}
                 </TableMessage>
               ) : (
                 rows.map((s) => {
