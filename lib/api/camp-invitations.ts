@@ -88,8 +88,13 @@ export interface CampInput {
   signatoryTitle: string | null;
 }
 
+/** SEND: select, publish and follow; SELECT (owner 2026-12-27): select students only. */
+export type CampAccess = "SEND" | "SELECT";
+
 export interface CampSender {
   overrideId: string;
+  /** Missing on an older server (then SEND). */
+  access?: CampAccess;
   user: { id: string; firstName: string; lastName: string; username: string; role: string };
   reason: string;
   expiresAt: string | null;
@@ -109,7 +114,8 @@ export interface CampCandidate {
   district: string | null;
   hasEmail: boolean;
   selectedPapers: { test: string; subject: string; status: "SELECTED" | "CONFIRMED" }[];
-  thisCamp: { status: InvitationStatus; response: CampResponse; subject: string } | null;
+  /** id: the invitation (an older server leaves it out); a draft (ASSIGNED) can be removed. */
+  thisCamp: { id?: string; status: InvitationStatus; response: CampResponse; subject: string } | null;
   otherCamps: string[];
 }
 
@@ -359,7 +365,7 @@ export const campInvitationsApi = {
   saveCamp: (campId: string, input: CampInput) => api<CampDetails>(`${A}/camps/${id_(campId)}`, { method: "PUT", body: input }),
   deleteCamp: (campId: string) => api<{ deleted: boolean }>(`${A}/camps/${id_(campId)}`, { method: "DELETE" }),
   senders: () => api<CampSender[]>(`${A}/senders`),
-  grantSender: (userId: string, reason: string, expiresAt?: string) => api<CampSender[]>(`${A}/senders`, { method: "POST", body: { userId, reason, ...(expiresAt && { expiresAt }) } }),
+  grantSender: (userId: string, reason: string, expiresAt?: string, access: CampAccess = "SEND") => api<CampSender[]>(`${A}/senders`, { method: "POST", body: { userId, reason, access, ...(expiresAt && { expiresAt }) } }),
   revokeSender: (overrideId: string) => api<CampSender[]>(`${A}/senders/${id_(overrideId)}`, { method: "DELETE" }),
   correctResponse: (id: string, answer: CampAnswer & { reason: string }) => api<{ corrected: boolean; changed: string[] }>(`${A}/invitations/${id_(id)}/response`, { method: "PATCH", body: answer }),
   // campInvitations.send
