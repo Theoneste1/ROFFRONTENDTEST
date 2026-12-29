@@ -182,10 +182,21 @@ export function homeCompetitionLinks(detection: BackendDetection | null | undefi
   return [
     { href: "/competitions/register", label: "Register your school" },
     { href: "/competitions/check", label: "Check registered schools" },
-    ...CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], group: publicResourcesSupported(detection) ? "Resources" : "Resources (sign in required)" })),
+    // The resources have their own menu item (owner 2026-12-29: homeResourceLinks).
     // The public December Camp list (owner 2026-12-22), on a backend that has it.
     ...(hasFeature(detection, "publicCampList") ? [{ href: PUBLIC_CAMP_LIST_HREF, label: "December 2026 List", group: "Camp" }] : []),
   ];
+}
+
+/**
+ * The home-page "Resources" menu (owner 2026-12-29: "make the resources visible on the menu, not under Competitions —
+ * many people are not finding them"): the three categories, next to Competitions. Until the backend has the public
+ * library, each needs a sign-in (said under a heading).
+ */
+export function homeResourceLinks(detection: BackendDetection | null | undefined): { href: string; label: string; group?: string }[] {
+  if (!competitionsSupported(detection)) return [];
+  const group = publicResourcesSupported(detection) ? undefined : "Sign in required";
+  return CATEGORIES.map((c) => ({ href: `/competitions/resources?category=${CATEGORY_SLUG[c]}`, label: CATEGORY_LABEL[c], ...(group && { group }) }));
 }
 
 /**
