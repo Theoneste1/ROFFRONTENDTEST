@@ -11,12 +11,13 @@ import { portalHome } from "@/lib/auth/roles";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { homeCompetitionLinks, homeResourceLinks } from "@/lib/competitions/rules";
 
-const LINKS = [
+/** Owner 2026-12-29: Our community, Why join and Partners sit under one "About Us" menu. */
+const ABOUT_LINKS = [
   { href: "#impact", label: "Our community" },
   { href: "#why-join", label: "Why join" },
   { href: "#partners", label: "Partners" },
-  { href: "#contact", label: "Contact" },
 ];
+const LINKS = [{ href: "#contact", label: "Contact" }];
 
 /**
  * Sticky public navigation: section links and sign in / join. Signed-in users
@@ -41,16 +42,17 @@ export default function HomeNav() {
     if (session.status === "authenticated" && session.role) router.replace(portalHome(session.role));
   }, [session.status, session.role, router]);
   const solid = scrolled || open;
-  // Competitions (2026-12-08) and Resources (owner 2026-12-29: its own item, easier to find): menus just before
+  // About Us (owner 2026-12-29), Competitions (2026-12-08) and Resources (owner 2026-12-29: its own item, easier to find): menus just before
   // Contact, only on a backend with the feature.
   const { detection } = useBackendCapabilities();
   const competitions = homeCompetitionLinks(detection);
   const resources = homeResourceLinks(detection);
   const dropdowns: DropdownMenu[] = [
+    { key: "about", label: "About Us", links: ABOUT_LINKS },
     ...(competitions.length ? [{ key: "competitions", label: "Competitions", links: competitions }] : []),
     ...(resources.length ? [{ key: "resources", label: "Resources", links: resources }] : []),
   ];
-  const menu: (typeof LINKS[number] | DropdownMenu)[] = [...LINKS.filter((l) => l.href !== "#contact"), ...dropdowns, ...LINKS.filter((l) => l.href === "#contact")];
+  const menu: (typeof LINKS[number] | DropdownMenu)[] = [...dropdowns, ...LINKS];
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? "bg-brand-950/95 shadow-lg backdrop-blur" : "bg-transparent"}`}>
