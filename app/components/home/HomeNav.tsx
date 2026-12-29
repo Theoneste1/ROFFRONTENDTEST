@@ -9,7 +9,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { portalHome } from "@/lib/auth/roles";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
-import { homeCompetitionLinks } from "@/lib/competitions/rules";
+import { homeCompetitionLinks, homeResourceLinks } from "@/lib/competitions/rules";
 
 const LINKS = [
   { href: "#impact", label: "Our community" },
@@ -41,9 +41,16 @@ export default function HomeNav() {
     if (session.status === "authenticated" && session.role) router.replace(portalHome(session.role));
   }, [session.status, session.role, router]);
   const solid = scrolled || open;
-  // Competitions (2026-12-08): a menu just before Contact, only on a backend with the feature.
-  const competitions = homeCompetitionLinks(useBackendCapabilities().detection);
-  const menu = [...LINKS.filter((l) => l.href !== "#contact"), ...(competitions.length ? [null] : []), ...LINKS.filter((l) => l.href === "#contact")];
+  // Competitions (2026-12-08) and Resources (owner 2026-12-29: its own item, easier to find): menus just before
+  // Contact, only on a backend with the feature.
+  const { detection } = useBackendCapabilities();
+  const competitions = homeCompetitionLinks(detection);
+  const resources = homeResourceLinks(detection);
+  const dropdowns: DropdownMenu[] = [
+    ...(competitions.length ? [{ key: "competitions", label: "Competitions", links: competitions }] : []),
+    ...(resources.length ? [{ key: "resources", label: "Resources", links: resources }] : []),
+  ];
+  const menu: (typeof LINKS[number] | DropdownMenu)[] = [...LINKS.filter((l) => l.href !== "#contact"), ...dropdowns, ...LINKS.filter((l) => l.href === "#contact")];
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? "bg-brand-950/95 shadow-lg backdrop-blur" : "bg-transparent"}`}>
@@ -58,15 +65,15 @@ export default function HomeNav() {
 
         <ul className="hidden lg:flex items-center gap-8 text-sm font-medium text-blue-50">
           {menu.map((l) =>
-            l ? (
+            "href" in l ? (
               <li key={l.href}>
                 <a href={l.href} className="rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
                   {l.label}
                 </a>
               </li>
             ) : (
-              <li key="competitions">
-                <CompetitionsMenu links={competitions} />
+              <li key={l.key}>
+                <CompetitionsMenu menu={l} />
               </li>
             ),
           )}
@@ -105,15 +112,15 @@ export default function HomeNav() {
         <div id="home-mobile-menu" className="lg:hidden border-t border-white/10 bg-brand-950 px-4 pb-6 pt-2">
           <ul className="space-y-1">
             {menu.map((l) =>
-              l ? (
+              "href" in l ? (
                 <li key={l.href}>
                   <a href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-base font-medium text-blue-50 hover:bg-white/10">
                     {l.label}
                   </a>
                 </li>
               ) : (
-                <li key="competitions">
-                  <MobileCompetitions links={competitions} onNavigate={() => setOpen(false)} />
+                <li key={l.key}>
+                  <MobileCompetitions menu={l} onNavigate={() => setOpen(false)} />
                 </li>
               ),
             )}
@@ -141,6 +148,8 @@ export default function HomeNav() {
 }
 
 type CompetitionLink = { href: string; label: string; group?: string };
+/** A drop-down item of the menu: Competitions or Resources. */
+type DropdownMenu = { key: string; label: string; links: CompetitionLink[] };
 
 /** The grouped links under their headings, in order ("Resources", then "Camp", owner 2026-12-22). */
 function linkGroups(links: CompetitionLink[]): { group: string; links: CompetitionLink[] }[] {
@@ -153,8 +162,8 @@ function linkGroups(links: CompetitionLink[]): { group: string; links: Competiti
   return out;
 }
 
-/** Desktop: "Competitions" opens a menu (Escape, a click outside or choosing a link closes it; ↓ / ↑ move through it). */
-function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
+/** Desktop: "Competitions" / "Resources" opens a menu (Escape, a click outside or choosing a link closes it; ↓ / ↑ move through it). */
+function CompetitionsMenu({ menu: { key, label, links } }: { menu: DropdownMenu }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -196,7 +205,7 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
         ref={buttonRef}
         type="button"
         aria-expanded={open}
-        aria-controls="home-competitions-menu"
+        aria-controls={`home-${key}-menu`}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
@@ -206,13 +215,13 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
           }
         }}
         className="inline-flex items-center gap-1 rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-        data-testid="home-competitions-toggle"
+        data-testid={`home-${key}-toggle`}
       >
-        Competitions
+        {label}
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       <div
-        id="home-competitions-menu"
+        id={`home-${key}-menu`}
         hidden={!open}
         className="absolute left-1/2 top-full z-50 mt-3 w-64 -translate-x-1/2 rounded-xl bg-white p-2 text-slate-800 shadow-xl ring-1 ring-slate-200"
         onKeyDown={(e) => {
@@ -250,8 +259,8 @@ function CompetitionsMenu({ links }: { links: CompetitionLink[] }) {
   );
 }
 
-/** Phones and tablets: "Competitions" expands its links inside the menu. */
-function MobileCompetitions({ links, onNavigate }: { links: CompetitionLink[]; onNavigate: () => void }) {
+/** Phones and tablets: "Competitions" / "Resources" expands its links inside the menu. */
+function MobileCompetitions({ menu: { key, label, links }, onNavigate }: { menu: DropdownMenu; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   const plain = links.filter((l) => !l.group);
   const grouped = linkGroups(links);
@@ -261,14 +270,14 @@ function MobileCompetitions({ links, onNavigate }: { links: CompetitionLink[]; o
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="home-mobile-competitions"
+        aria-controls={`home-mobile-${key}`}
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-base font-medium text-blue-50 hover:bg-white/10"
       >
-        Competitions
+        {label}
         <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      <div id="home-mobile-competitions" hidden={!open} className="ml-3 border-l border-white/15 pl-2">
+      <div id={`home-mobile-${key}`} hidden={!open} className="ml-3 border-l border-white/15 pl-2">
         {plain.map((l) => (
           <Link key={l.href} href={l.href} onClick={onNavigate} className={item}>
             {l.label}

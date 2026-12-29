@@ -7,7 +7,7 @@ import { SIDEBAR_CATALOGUE, effectiveHidden, withoutHidden } from "../lib/naviga
 import { postLoginPath } from "../lib/auth/roles.ts";
 import {
   CATEGORY_LABEL, CATEGORY_SLUG, COUNT_LABEL, COUNTS_HELP, COUNTS_TITLE, RESOURCES_MANAGE, RESOURCES_VIEW, REGISTRATIONS_MANAGE, REGISTRATIONS_VIEW,
-  RESOURCE_TYPE_LABEL, categoryFromSlug, competitionsSupported, homeCompetitionLinks, publicResourcesSupported, resourcesDestination, signInForResources, slugOf, statusReasonRequired,
+  RESOURCE_TYPE_LABEL, categoryFromSlug, competitionsSupported, homeCompetitionLinks, homeResourceLinks, publicResourcesSupported, resourcesDestination, signInForResources, slugOf, statusReasonRequired,
   visibleCompetitionChildren,
 } from "../lib/competitions/rules.ts";
 
@@ -64,19 +64,21 @@ test("Sidebar Menu Management: the Competitions group is in every catalogue and 
   }
 });
 
-test("home menu: Register, Check, then the three resources, in that order (sign in required until the backend has the public library)", () => {
-  const groups = (d) => homeCompetitionLinks(d).map((l) => l.group ?? null);
-  assert.deepEqual(groups(NEW), [null, null, "Resources (sign in required)", "Resources (sign in required)", "Resources (sign in required)"]);
+test("home menu: Competitions has Register and Check; Resources is its own item with the three categories (owner 2026-12-29)", () => {
   const PUBLIC = { ...NEW, features: [...NEW.features, "competitionPublicResources"] };
   assert.equal(publicResourcesSupported(NEW), false);
   assert.equal(publicResourcesSupported(PUBLIC), true);
   assert.deepEqual(homeCompetitionLinks(PUBLIC), [
     { href: "/competitions/register", label: "Register your school" },
     { href: "/competitions/check", label: "Check registered schools" },
-    { href: "/competitions/resources?category=primary", label: "Primary School", group: "Resources" },
-    { href: "/competitions/resources?category=juniors", label: "Juniors", group: "Resources" },
-    { href: "/competitions/resources?category=seniors", label: "Seniors", group: "Resources" },
   ]);
+  assert.deepEqual(homeResourceLinks(PUBLIC), [
+    { href: "/competitions/resources?category=primary", label: "Primary School" },
+    { href: "/competitions/resources?category=juniors", label: "Juniors" },
+    { href: "/competitions/resources?category=seniors", label: "Seniors" },
+  ]);
+  // Sign in required (under a heading) until the backend has the public library; nothing without competitions.
+  assert.deepEqual(homeResourceLinks(NEW).map((l) => l.group), ["Sign in required", "Sign in required", "Sign in required"]);
 });
 
 test("category slugs ↔ categories, and the labels of the contract", () => {
