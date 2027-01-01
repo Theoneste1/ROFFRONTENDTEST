@@ -21,7 +21,7 @@ export interface ReportField {
   values: string[] | null;
   filterable: boolean;
   sortable: boolean;
-  /** Personal data (newer backends): only the Super Admin is offered it; anyone else sees it blank. */
+  /** Personal data (newer backends): only Administrators are offered it (bank details: the Super Admin only). */
   protected?: boolean;
 }
 /** The data groups of the builder's "Data" picker (newer backends send `group`). */

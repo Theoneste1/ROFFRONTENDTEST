@@ -227,7 +227,7 @@ export default function ReportBuilder({ report, base, builder, start, preset }: 
         {builder && unused.some((f) => f.protected) && (
           <div className="mt-4 border-t border-dashed border-gray-300 pt-3" data-testid="report-protected-fields">
             <p className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Personal data — Super Admin only. Every run and download that shows it is recorded in the audit log; anyone you share the report with sees it blank.
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Personal data — Administrators only. Every run and download that shows it is recorded in the audit log.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {unused.filter((f) => f.protected).map((f) => (
