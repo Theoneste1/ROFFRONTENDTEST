@@ -66,34 +66,58 @@ const card = "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200";
 
 // ── One published result (student or teacher) ──────────────────────────────────
 
+/**
+ * One published result (owner 2027-01-01 design: "just show the question and marks gotten"): the total with its
+ * percentage and a bar in ROF blue, then each question with the marks out of its maximum (a marker's comment under it).
+ */
 function ResultBody({ r }: { r: PublishedResult }) {
+  const total = r.result.totalMarks;
+  const pct = total === null || total === undefined || !r.result.maxMarks ? null : Math.round((total / r.result.maxMarks) * 100);
+  const qs = r.result.questions;
   return (
     <div className="space-y-4" data-testid="published-result">
-      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Total</p>
-          <p className="text-3xl font-bold text-slate-900" data-testid="result-total">{scoreText(r.result.totalMarks, r.result.maxMarks)}</p>
+      <section className={`${card} sm:p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            Total score
+            {pct !== null && <span className="rounded-full bg-brand-light px-2 py-0.5 text-xs font-extrabold normal-case tracking-normal text-brand" data-testid="result-percentage">{pct}%</span>}
+          </p>
+          <p className="text-xs text-slate-600">Published {r.publishedAt ? formatDateTime(r.publishedAt) : ""}</p>
         </div>
-        <p className="text-xs text-slate-700">Published {r.publishedAt ? formatDateTime(r.publishedAt) : ""}</p>
-      </div>
+        <p className="mt-1 flex items-baseline gap-2">
+          <span className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl" data-testid="result-total">{scoreText(total, r.result.maxMarks)}</span>
+          <span className="text-sm font-bold text-slate-600">marks</span>
+        </p>
+        {pct !== null && (
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Total score">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+          </div>
+        )}
+      </section>
       {r.result.comment && (
         <div className={card}>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Comment</p>
           <p className="mt-1 whitespace-pre-wrap text-sm text-slate-900" data-testid="result-comment">{r.result.comment}</p>
         </div>
       )}
-      {r.result.questions.length > 0 && (
-        <ol className="space-y-3" data-testid="result-questions">
-          {r.result.questions.map((q) => (
-            <li key={q.order} className={card} data-testid={`result-q${q.order}`}>
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm text-slate-900"><span className="font-bold">{q.order}.</span> <span className="whitespace-pre-wrap">{q.prompt}</span></p>
-                <span className="whitespace-nowrap text-sm font-bold text-slate-900">{scoreText(q.marks, q.maxMarks)}</span>
-              </div>
-              {q.comment && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800">{q.comment}</p>}
-            </li>
-          ))}
-        </ol>
+      {qs.length > 0 && (
+        <section className={`${card} sm:p-5`}>
+          <div className="flex items-baseline justify-between gap-3 border-b border-slate-200 pb-2">
+            <h2 className="text-base font-bold text-slate-900">Marks per question</h2>
+            <span className="text-xs font-bold text-slate-600">{qs.length} {qs.length === 1 ? "question" : "questions"}</span>
+          </div>
+          <ol className="divide-y divide-slate-200" data-testid="result-questions">
+            {qs.map((q) => (
+              <li key={q.order} className="py-3" data-testid={`result-q${q.order}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-sm font-semibold text-slate-900"><span className="font-bold">{q.order}.</span> <span className="whitespace-pre-wrap">{q.prompt}</span></p>
+                  <span className="whitespace-nowrap text-base font-extrabold text-slate-900">{scoreText(q.marks, q.maxMarks)}</span>
+                </div>
+                {q.comment && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800">{q.comment}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </div>
   );

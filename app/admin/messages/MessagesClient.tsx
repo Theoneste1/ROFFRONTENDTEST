@@ -5,6 +5,7 @@
  * (GET/PATCH /admin/contact-messages). Every message is stored, so it is
  * readable here even when no support e-mail is configured in Settings.
  */
+import { SocialIcon } from "@/app/components/home/SocialLinks";
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useState } from "react";
 import { useContactMessages, useSetContactMessageStatus } from "@/lib/queries/admin";
@@ -49,8 +50,8 @@ function MessageRow({ m, onNotice }: { m: ContactMessage; onNotice: (tone: "succ
             {m.email}
           </a>
           {m.whatsapp && (
-            <a href={`https://wa.me/${m.whatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="block text-emerald-700 hover:underline whitespace-nowrap">
-              WhatsApp {m.whatsapp}
+            <a href={`https://wa.me/${m.whatsapp.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-emerald-700 hover:underline whitespace-nowrap">
+              <SocialIcon name="whatsapp" className="h-3.5 w-3.5" /> WhatsApp {m.whatsapp}
             </a>
           )}
         </td>

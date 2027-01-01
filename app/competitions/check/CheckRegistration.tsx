@@ -7,10 +7,11 @@
  * school picker or by its exact 6-digit code; the answer shows only whether it is registered and the date — never the
  * status, the reference, names, contacts, numbers of students or bank details.
  */
+import { TheonesteIcons } from "@/app/components/contact/TheonesteIcons";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2, CheckCircle2, CircleSlash, MessageCircle, Search } from "lucide-react";
+import { Building2, CheckCircle2, CircleSlash, Search } from "lucide-react";
 import { clearJustRegistered, readJustRegistered, registeredCodeFrom, type JustRegistered } from "@/lib/competitions/just-registered";
 import { JustRegisteredNotice, RegisteredSchoolsList } from "@/app/components/competitions/RegisteredSchools";
 import PublicCompetitionsHeader from "@/app/components/competitions/PublicCompetitionsHeader";
@@ -124,10 +125,9 @@ function CheckAndList({ year }: { year?: number | null }) {
         <Link href="/competitions/register" className={REGISTER_BUTTON}>Register your school</Link>
       </article>
       {/* Owner 2026-12-22: WhatsApp is for questions only — a school that is not on the list registers. */}
-      <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 pt-1 text-xs text-slate-600 sm:text-sm" data-testid="competitions-contact">
-        <MessageCircle className="h-4 w-4 text-brand" aria-hidden="true" />
-        <span>Any question? Contact {COMPETITIONS_CONTACT.name} on WhatsApp:</span>
-        <a href={COMPETITIONS_CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline-offset-2 hover:underline">{COMPETITIONS_CONTACT.phone}</a>
+      <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-1 text-xs text-slate-600 sm:text-sm" data-testid="competitions-contact">
+        <span>Any question? Contact {COMPETITIONS_CONTACT.name}</span>
+        <TheonesteIcons size="sm" />
       </p>
     </>
   );

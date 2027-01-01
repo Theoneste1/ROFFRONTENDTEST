@@ -6,8 +6,9 @@
  * With a support phone: "Ask on WhatsApp" opens a chat with it (the first message names the page). Without one: the
  * Help and Support page, which lists whatever the settings hold.
  */
+import { SocialIcon } from "@/app/components/home/SocialLinks";
 import Link from "next/link";
-import { Clock, LifeBuoy, Mail, MessageCircle, Phone } from "lucide-react";
+import { Clock, LifeBuoy, Mail, Phone } from "lucide-react";
 import { useSupportInfo } from "@/lib/queries/account";
 import { SUPPORT_PAGE, whatsappUrl } from "@/lib/help/rules";
 
@@ -17,7 +18,7 @@ export function SupportButton({ pageTitle, className, testId, onNavigate }: { pa
   const wa = whatsappUrl(info?.phone, pageTitle);
   return wa ? (
     <a href={wa} target="_blank" rel="noopener noreferrer" data-testid={testId} className={className}>
-      <MessageCircle className="h-4 w-4" aria-hidden="true" /> Ask on WhatsApp
+      <SocialIcon name="whatsapp" /> Ask on WhatsApp
     </a>
   ) : (
     <Link href={SUPPORT_PAGE} onClick={onNavigate} data-testid={testId} className={className}>
