@@ -1,6 +1,7 @@
 "use client";
 
 /** December Camp management (owner 2026-12-06/10/11): staff, student and school-representative queries. */
+import { customReportsApi } from "@/lib/reports/custom-reports";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   campInvitationsApi, type CampAnswer, type CampInput, type CampInvitationRow, type CandidateFilters, type InvitationFilters, type NotifyInput, type StudentInvitation,
@@ -68,6 +69,8 @@ export const useDeleteCamp = () => useStaffMutation((campId: string) => campInvi
 export const useGrantSender = () => useStaffMutation((g: { userId: string; reason: string; expiresAt?: string; access?: "SEND" | "SELECT" }) => campInvitationsApi.grantSender(g.userId, g.reason, g.expiresAt, g.access));
 export const useRevokeSender = () => useStaffMutation((overrideId: string) => campInvitationsApi.revokeSender(overrideId));
 export const useAssignCampers = () => useStaffMutation((a: { campId: string; disciplineId?: string; studentIds: string[] }) => campInvitationsApi.assign(a.campId, a.disciplineId, a.studentIds));
+/** Invite the students of a saved report (owner 2027-01-01). */
+export const useAssignFromReport = () => useStaffMutation((a: { reportId: string; campId: string; disciplineId?: string }) => customReportsApi.assignToCamp(a.reportId, a.campId, a.disciplineId));
 export const useUnassignCamper = () => useStaffMutation((id: string) => campInvitationsApi.unassign(id));
 export const useUpdateCampInvitation = () => useStaffMutation((u: { id: string; stream?: string; disciplineId?: string }) => campInvitationsApi.updateInvitation(u.id, { stream: u.stream, disciplineId: u.disciplineId }));
 export const usePublishCamp = () => useStaffMutation((p: { campId: string; schoolRecipients?: Record<string, string[]>; notifySchools?: boolean }) => campInvitationsApi.publish(p.campId, p.schoolRecipients, p.notifySchools ?? true));
