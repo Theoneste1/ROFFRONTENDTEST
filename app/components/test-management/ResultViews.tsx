@@ -24,6 +24,7 @@ import { useSession } from "@/lib/auth/session";
 import { queryKeys } from "@/lib/query/keys";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
 import { formatDateTime, personName } from "@/lib/format";
+import { TestsContact } from "./TestsContact";
 import {
   TESTS_VIEW_OWN_RESULTS, TESTS_VIEW_PROGRAMME_RESULTS, TESTS_VIEW_RESULTS, TESTS_VIEW_SCHOOL_RESULTS, resultsPageMode, resultsTabVisible, scoreText, statText, testPageOf,
 } from "@/lib/test-management/results";
@@ -142,6 +143,7 @@ function MyResultsList() {
           <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} />
         </>
       )}
+      <TestsContact className="mt-6" />
     </PageFrame>
   );
 }
@@ -165,6 +167,7 @@ function MyResultView({ testId }: { testId: string }) {
     <PageFrame title={r.data.test.title} description={`${r.data.test.subject.name} · your result`}>
       {back}
       <ResultBody r={r.data} />
+      <TestsContact className="mt-6" />
     </PageFrame>
   );
 }

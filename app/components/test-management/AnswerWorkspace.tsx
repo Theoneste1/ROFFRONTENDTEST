@@ -33,6 +33,7 @@ import {
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import FileButton from "@/app/components/ui/FileButton";
 import { PageFrame } from "@/app/components/ui/PageFrame";
+import { TestsContact } from "./TestsContact";
 import { Notice, btnPrimary, btnSecondary } from "@/app/admin/components/adminUi";
 import { inputCls, inputOk, labelCls } from "./shared";
 
@@ -171,6 +172,8 @@ function Workspace({ target, backHref, backLabel }: { target: AnswerTarget; back
 
         <Versions view={v} target={target} />
       </div>
+      {/* Students only (owner 2027-01-01): who to contact about a test. */}
+      {!forStudent && <TestsContact className="mt-6" />}
     </PageFrame>
   );
 }
