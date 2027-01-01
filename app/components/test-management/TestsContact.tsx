@@ -23,7 +23,7 @@ export function TestsContact({ className = "" }: { className?: string }) {
           <Mail className="h-4 w-4" aria-hidden="true" /> E-mail
         </a>
         <a href={c.instagram} target="_blank" rel="noopener noreferrer" className={`${btn} bg-white text-brand ring-brand/30 hover:bg-brand-50`} data-testid="tests-contact-instagram">
-          <Camera className="h-4 w-4" aria-hidden="true" /> Instagram
+          <Camera className="h-4 w-4" aria-hidden="true" /> Instagram @theoneste99
         </a>
       </div>
     </section>
