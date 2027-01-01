@@ -15,7 +15,7 @@ export function TestsContact({ className = "" }: { className?: string }) {
         <p className="font-bold text-slate-900">Problem or question about a test?</p>
         <p className="mt-0.5 text-sm text-slate-700">Contact {c.name} on WhatsApp, by e-mail or on Instagram.</p>
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-0 sm:flex sm:shrink-0">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-0 sm:flex sm:flex-wrap sm:justify-end">
         <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className={`${btn} bg-brand text-white ring-brand hover:bg-brand-dark`} data-testid="tests-contact-whatsapp">
           <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp {c.phone}
         </a>
