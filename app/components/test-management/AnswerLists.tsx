@@ -34,6 +34,7 @@ import { TeacherTestsWidget } from "@/app/components/test-management/ResultViews
 import { MetricCard, Notice, SearchInput, TableCard, TableMessage, td, th } from "@/app/admin/components/adminUi";
 import { FilterBar } from "@/app/components/ui/FilterBar";
 import { AnswerGate, WindowBadge } from "./AnswerWorkspace";
+import { TestsContact } from "./TestsContact";
 import StudentName from "@/app/components/students/StudentName";
 
 const WINDOWS: { label: string; value: "" | AnswerWindow }[] = [
@@ -106,6 +107,7 @@ function Mine() {
           <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} disabled={list.isFetching} />
         </>
       )}
+      <TestsContact className="mt-6" />
     </PageFrame>
   );
 }
