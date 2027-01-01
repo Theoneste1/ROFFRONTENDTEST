@@ -38,6 +38,7 @@ import {
 } from "@/lib/camp-invitations/rules";
 import { NoticesTab, NotifyDialog } from "@/app/components/camp-invitations/CampNotices";
 import CampListTab from "@/app/components/camp-invitations/CampListTab";
+import { CampFromReport } from "@/app/components/camp-invitations/CampFromReport";
 import { formatDateTime } from "@/lib/format";
 import PdfPages from "@/app/components/ui/PdfPages";
 import { Alert, ErrorState, LoadingBlock, Spinner } from "@/app/components/ui/feedback";
@@ -310,6 +311,8 @@ function SelectTab({ options, manage, canPublish = true }: { options: CampOption
           </label>
         )}
       </div>
+      {/* Owner 2027-01-01: add everyone a saved Students report lists. */}
+      <CampFromReport key={`report:${camp.id}:${subjectId}`} campId={camp.id} campName={camp.campName} subjectId={camp.disciplineId ? undefined : subjectId || undefined} canPublish={canPublish} />
       {/* Keyed by camp and subject: the ticks and messages start afresh. */}
       <SelectList key={`${camp.id}:${subjectId}`} camp={camp} subjectId={subjectId} options={options} canPublish={canPublish} />
     </div>
@@ -523,11 +526,19 @@ function ReviewCamp({ campId }: { campId: string }) {
                 {s.schoolId && <SchoolRecipients school={s} value={valueOf(s)} onChange={(v) => setRecipients((p) => ({ ...p, [s.schoolId!]: v }))} />}
               </Card>
             ))}
+            {/* Owner 2027-01-01: "I want to choose whether notifying the school or not". */}
+            <fieldset className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm" data-testid="camp-notify-schools">
+              <legend className="px-1 text-sm font-bold text-gray-900">The students&apos; schools</legend>
+              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                {([[true, "Notify the schools", "Each school gets one e-mail listing its invited students."], [false, "Do not notify the schools", "Only the students are told. You can notify the schools later from Invitations."]] as const).map(([v, title, hint]) => (
+                  <label key={String(v)} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm ${notifySchools === v ? "border-brand bg-brand-light" : "border-gray-200 hover:border-brand/40"}`}>
+                    <input type="radio" name="notify-schools" className="mt-0.5 accent-brand" checked={notifySchools === v} onChange={() => setNotifySchools(v)} data-testid={v ? "camp-notify-yes" : "camp-notify-no"} />
+                    <span><span className="block font-semibold text-gray-900">{title}</span><span className="block text-gray-600">{hint}</span></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div className="flex flex-wrap items-center justify-end gap-4">
-              <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" className="accent-brand" checked={notifySchools} onChange={(e) => setNotifySchools(e.target.checked)} />
-                E-mail the schools now (otherwise notify them later from Invitations)
-              </label>
               <button type="button" className={btnPrimary} disabled={!r.camp.open || invalid || publish.isPending} onClick={() => setConfirm(true)}><Send className="h-3.5 w-3.5" aria-hidden="true" /> Publish {plural(r.total, "invitation")}</button>
             </div>
           </>

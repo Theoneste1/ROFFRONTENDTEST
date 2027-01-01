@@ -158,6 +158,11 @@ export const customReportsApi = {
   summary: (id: string) => api<ReportSummary>(`/reports/${enc(id)}/summary`),
   accessLog: (id: string) => api<{ report: { id: string; name: string }; entries: AccessLogEntry[] }>(`/reports/${enc(id)}/access-log`),
   grants: (id: string) => api<ReportGrantsView>(`/reports/${enc(id)}/grants`),
+  /** How many students a saved report lists today (owner 2027-01-01: inviting them to a camp). */
+  students: (id: string) => api<{ report: { id: string; name: string }; students: number }>(`/reports/${enc(id)}/students`),
+  /** Invite a saved report's students to a camp: draft invitations (published later in Camp invitations). */
+  assignToCamp: (id: string, campId: string, disciplineId?: string) =>
+    api<{ report: { id: string; name: string }; listed: number; assigned: number; alreadyInCamp: number; notStudents: number }>(`/reports/${enc(id)}/camp-assignments`, { method: "POST", body: { campId, ...(disciplineId && { disciplineId }) } }),
   setGrants: (id: string, grants: GrantInput[]) => api<ReportGrantsView>(`/reports/${enc(id)}/grants`, { method: "PUT", body: { grants } }),
   revokeGrant: (id: string, grantId: string) => api<ReportGrantsView>(`/reports/${enc(id)}/grants/${enc(grantId)}/revoke`, { method: "POST" }),
 };
