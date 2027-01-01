@@ -7,8 +7,9 @@
  * four tappable totals that filter, search, camp and answer chips, a compact three-column list (student · camp ·
  * status) and a WhatsApp contact card. Computers get the full table. Re-read every minute.
  */
+import { TheonesteIcons } from "@/app/components/contact/TheonesteIcons";
 import { useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileCheck2, MessageCircle, Search, SlidersHorizontal, UserSearch, X, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileCheck2, Search, SlidersHorizontal, UserSearch, X, XCircle } from "lucide-react";
 import type { CampInvitationRow, CampResponse } from "@/lib/api/camp-invitations";
 import type { PublicCampStudent } from "@/lib/api/public-camp-list";
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
@@ -138,24 +139,15 @@ function Chips<T extends string>({ label, options, value, onChange, scroll = fal
   );
 }
 
-/** "Questions about the camp?" card with Theoneste's WhatsApp (owner 2026-12-22). */
+/** "Questions about the camp?" card (owner 2026-12-22; 2027-01-01: "Contact Theoneste" with icons only). */
 function CampContactCard() {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="camp-contact">
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><MessageCircle className="h-5 w-5" aria-hidden="true" /></span>
-        <div>
-          <h3 className="text-base font-bold text-slate-900">Questions about the camp?</h3>
-          <p className="mt-0.5 text-[13px] leading-snug text-slate-600">Contact {CAMP_CONTACT.name} on WhatsApp for arrival or invitation questions.</p>
-        </div>
+      <div>
+        <h3 className="text-base font-bold text-slate-900">Questions about the camp?</h3>
+        <p className="mt-0.5 text-[13px] leading-snug text-slate-600">Contact {CAMP_CONTACT.name} for arrival or invitation questions.</p>
       </div>
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        <span className="text-sm font-semibold text-slate-900">{CAMP_CONTACT.phone}</span>
-        <a href={CAMP_CONTACT.whatsapp} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-100 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-          <MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp
-        </a>
-      </div>
+      <div className="border-t border-slate-100 pt-3"><TheonesteIcons /></div>
     </article>
   );
 }
