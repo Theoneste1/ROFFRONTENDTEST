@@ -11,6 +11,13 @@ export const GALLERY_MAX_YEAR = 2100;
 /** "1 photo", "3 photos". */
 export const photoCount = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 
+/** How many photos show at first, and how many more each "Show more photos" adds (owner 2027-01-02: "you cannot put all the pics on one page"). */
+export const GALLERY_PAGE = 12;
+/** The next number of photos to show: GALLERY_PAGE more, never more than there are. */
+export const showMore = (shown: number, total: number) => Math.min(total, shown + GALLERY_PAGE);
+/** "Show more photos" label: how many come next and how many are left (e.g. "Show 12 more (30 left)"). */
+export const moreLabel = (shown: number, total: number) => { const left = Math.max(0, total - shown); const next = Math.min(GALLERY_PAGE, left); return left > next ? `Show ${next} more (${left} left)` : left === 1 ? "Show the last photo" : `Show the last ${photoCount(left)}`; };
+
 /** The viewer's next (+1) or previous (-1) photo, wrapping around. */
 export function stepIndex(current: number, delta: number, length: number): number {
   if (length <= 0) return 0;

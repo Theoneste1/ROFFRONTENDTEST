@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriesIn, categoryLabel, galleryFormProblems, inCategory, photoCount, stepIndex } from "../lib/gallery/rules.ts";
+import { categoriesIn, categoryLabel, galleryFormProblems, inCategory, moreLabel, photoCount, showMore, stepIndex } from "../lib/gallery/rules.ts";
 
 const ok = { title: "December Camp 2026 Full Cohort", year: "2026", place: "Kigali", caption: "", sortOrder: "" };
 
@@ -65,4 +65,12 @@ test("gallery: what a photo is for; the filter offers only the categories a year
   assert.deepEqual(inCategory(photos, "OTHER").map((p) => p.id), ["c"]);
   assert.equal(categoryLabel("SUMMER_CAMP"), "Summer Camp");
   assert.equal(categoryLabel(undefined), "Other");
+});
+
+test("gallery: a few photos at a time, with Show more", () => {
+  assert.equal(showMore(12, 50), 24);
+  assert.equal(showMore(48, 50), 50);
+  assert.equal(moreLabel(12, 50), "Show 12 more (38 left)");
+  assert.equal(moreLabel(12, 20), "Show the last 8 photos");
+  assert.equal(moreLabel(12, 13), "Show the last photo");
 });

@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus, Move, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
 import { shrinkPhoto } from "@/lib/gallery/shrink";
-import { GALLERY_BATCH_MAX, GALLERY_CATEGORIES, categoryLabel, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
+import { GALLERY_BATCH_MAX, GALLERY_CATEGORIES, GALLERY_PAGE, moreLabel, showMore, categoryLabel, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -40,17 +40,29 @@ function GalleryManager() {
         {list.isPending ? <LoadingBlock /> : list.isError ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : list.data.total === 0 ? (
           <Card className="p-6 text-center text-sm text-gray-600">No photo yet. Add the first one above: the Gallery shows &ldquo;Photos coming soon&rdquo; until then.</Card>
         ) : (
-          list.data.years.map((y) => (
-            <section key={y.year} aria-labelledby={`year-${y.year}`}>
-              <h2 id={`year-${y.year}`} className="mb-3 text-lg font-bold text-gray-900">{y.year} <span className="text-sm font-semibold text-gray-500">· {photoCount(y.photos.length)}</span></h2>
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {y.photos.map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}:${p.category}`} p={p} onDone={(text) => setMsg({ tone: "success", text })} />)}
-              </ul>
-            </section>
-          ))
+          list.data.years.map((y) => <YearSection key={y.year} year={y.year} photos={y.photos} onDone={(text) => setMsg({ tone: "success", text })} />)
         )}
       </div>
     </AdminPage>
+  );
+}
+
+/** One year's photos, a few at a time (owner 2027-01-02), with "Show more". */
+function YearSection({ year, photos, onDone }: { year: number; photos: GalleryPhoto[]; onDone: (text: string) => void }) {
+  const [limit, setLimit] = useState(GALLERY_PAGE);
+  return (
+    <section aria-labelledby={`year-${year}`}>
+      <h2 id={`year-${year}`} className="mb-3 text-lg font-bold text-gray-900">{year} <span className="text-sm font-semibold text-gray-500">· {photoCount(photos.length)}</span></h2>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {photos.slice(0, limit).map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}:${p.category}`} p={p} onDone={onDone} />)}
+      </ul>
+      {photos.length > limit && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" className={btnSecondary} onClick={() => setLimit((n) => showMore(n, photos.length))}>{moreLabel(limit, photos.length)}</button>
+          <span className="text-sm text-gray-600">Showing {limit} of {photoCount(photos.length)}</span>
+        </div>
+      )}
+    </section>
   );
 }
 
