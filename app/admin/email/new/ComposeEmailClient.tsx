@@ -1,5 +1,6 @@
 "use client";
 
+import { useCustomGroups } from "@/lib/queries/predefined-emails";
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -39,12 +40,14 @@ export default function ComposeEmailClient() {
   );
 }
 
-const INITIAL: ComposerState = { subject: "", body: "", mode: "ROLE", role: "", divisionId: "", schoolId: "", userIds: [], confirmAll: false };
+const INITIAL: ComposerState = { subject: "", body: "", mode: "ROLE", role: "", divisionId: "", schoolId: "", groupId: "", userIds: [], confirmAll: false };
 
 function Composer() {
   const router = useRouter();
   const send = useSendEmail();
   const divisions = useAdminDivisions();
+  // The e-mail groups (owner 2027-01-02): Emails can go to one of them.
+  const groups = useCustomGroups(true);
   const [state, setState] = useState<ComposerState>(INITIAL);
   const [school, setSchool] = useState<SchoolRef | null>(null);
   const [picked, setPicked] = useState<Map<string, EmailUser>>(new Map());
@@ -66,6 +69,10 @@ function Composer() {
         return `the students of the ${divisions.data?.find((d) => d.id === state.divisionId)?.name ?? "chosen"} division`;
       case "SCHOOL":
         return `the students of ${school?.name ?? "the chosen school"}`;
+      case "GROUP": {
+        const g = groups.data?.find((x) => x.id === state.groupId);
+        return g ? `the ${g.memberCount} ${g.memberCount === 1 ? "member" : "members"} of the group "${g.name}"` : "the chosen group";
+      }
       case "EXPLICIT":
         return `${state.userIds.length} chosen ${state.userIds.length === 1 ? "person" : "people"}`;
       case "ALL":
@@ -200,6 +207,21 @@ function Composer() {
               }}
             />
           )}
+          {state.mode === "GROUP" &&
+            (groups.isError ? (
+              <Alert tone="error">{errorMessage(groups.error, "Couldn't load the groups.")}</Alert>
+            ) : (
+              <>
+                <SelectInput
+                  label="Group"
+                  required
+                  value={state.groupId ?? ""}
+                  onChange={(v) => set("groupId", v)}
+                  options={[{ label: groups.isPending ? "Loading…" : (groups.data ?? []).length ? "Choose a group" : "No group yet", value: "" }, ...(groups.data ?? []).map((g) => ({ label: `${g.name} (${g.memberCount})`, value: g.id }))]}
+                />
+                <p className="text-xs text-gray-600">Create or change groups under <Link href="/admin/predefined-emails" className="font-semibold text-brand hover:underline">Predefined e-mails → Groups</Link>. Each member receives it once.</p>
+              </>
+            ))}
           {state.mode === "EXPLICIT" && (
             <p className="text-xs text-gray-600">
               {picked.size === 0 ? "Choose people in the list below." : `${picked.size} ${picked.size === 1 ? "person" : "people"} chosen (at most ${EMAIL_RULES.explicitMax}).`}
@@ -211,7 +233,7 @@ function Composer() {
               <span>I understand that every active, approved user of the platform — students, coaches and staff — will receive this e-mail.</span>
             </label>
           )}
-          {state.mode !== "EXPLICIT" && state.mode !== "ALL" && <p className="text-xs text-gray-500">Division and school e-mails go to students only.</p>}
+          {(state.mode === "DIVISION" || state.mode === "SCHOOL") && <p className="text-xs text-gray-500">Division and school e-mails go to students only.</p>}
           {errors.recipients && <Alert tone="error">{errors.recipients}</Alert>}
           {sendError && (
             <div data-testid="send-error">
