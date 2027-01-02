@@ -59,3 +59,27 @@ export function shrinkSize(width: number, height: number, max = GALLERY_MAX_SIDE
 /** Whether a photo should be shrunk before upload. */
 export const needsShrink = (bytes: number, width: number, height: number) =>
   bytes > GALLERY_SHRINK_ABOVE_BYTES || Math.max(width, height) > GALLERY_MAX_SIDE;
+
+/** The card frame's default centre (owner 2027-01-02): the middle across, 30% from the top (faces sit in the upper part). */
+export const GALLERY_FOCUS_DEFAULT = { x: 50, y: 30 } as const;
+
+/** CSS object-position for a photo's card frame. */
+export const focusPosition = (p: { focusX?: number | null; focusY?: number | null }) =>
+  `${p.focusX ?? GALLERY_FOCUS_DEFAULT.x}% ${p.focusY ?? GALLERY_FOCUS_DEFAULT.y}%`;
+
+/**
+ * Dragging a photo inside its frame (owner 2027-01-02: "position the pictures to make them look good"): moving it by
+ * `dragPx` moves the frame's centre the other way, in proportion to how much of the photo lies outside the frame
+ * (`overflowPx`, 0 when the photo fits that way). Kept within 0–100, whole numbers.
+ */
+export function dragFocus(focus: number, dragPx: number, overflowPx: number): number {
+  if (overflowPx <= 0) return Math.round(Math.min(100, Math.max(0, focus)));
+  return Math.round(Math.min(100, Math.max(0, focus - (dragPx / overflowPx) * 100)));
+}
+
+/** How much of a photo lies outside a frame it covers, across and down (object-fit: cover). */
+export function coverOverflow(photoW: number, photoH: number, frameW: number, frameH: number): { x: number; y: number } {
+  if (!photoW || !photoH || !frameW || !frameH) return { x: 0, y: 0 };
+  const scale = Math.max(frameW / photoW, frameH / photoH);
+  return { x: Math.max(0, photoW * scale - frameW), y: Math.max(0, photoH * scale - frameH) };
+}

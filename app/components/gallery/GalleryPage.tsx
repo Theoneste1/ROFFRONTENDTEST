@@ -11,7 +11,7 @@ import { ChevronLeft, ChevronRight, Expand, ImageOff, X } from "lucide-react";
 import HomeNav from "@/app/components/home/HomeNav";
 import HomeFooter from "@/app/components/home/HomeFooter";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
-import { photoCount, stepIndex } from "@/lib/gallery/rules";
+import { focusPosition, photoCount, stepIndex } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 
 export default function GalleryPage() {
@@ -83,7 +83,7 @@ export default function GalleryPage() {
                     className="group block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:border-brand/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                     <span className="relative block aspect-[4/3] overflow-hidden bg-slate-100">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a public photo served by the backend through the /api proxy */}
-                      <img src={p.url} alt={p.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                      <img src={p.url} alt={p.title} loading="lazy" style={{ objectPosition: focusPosition(p) }} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                     </span>
                     <span className="flex items-start justify-between gap-3 p-4">
                       <span className="min-w-0">

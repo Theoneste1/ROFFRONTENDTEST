@@ -44,3 +44,15 @@ test("gallery: big camera photos are shrunk before upload (longest side 2,560 px
   assert.equal(needsShrink(2 * 1024 * 1024, 3000, 2000), true);          // too wide
   assert.equal(needsShrink(1 * 1024 * 1024, 2000, 1500), false);
 });
+
+test("gallery: positioning a photo in its card frame (drag moves the frame's centre, within 0–100)", async () => {
+  const { focusPosition, dragFocus, coverOverflow } = await import("../lib/gallery/rules.ts");
+  assert.equal(focusPosition({}), "50% 30%");
+  assert.equal(focusPosition({ focusX: 40, focusY: 10 }), "40% 10%");
+  // A tall photo (portrait) in a 4:3 frame: only up and down can move.
+  assert.deepEqual(coverOverflow(3000, 4000, 400, 300), { x: 0, y: 233.33333333333337 });
+  assert.equal(dragFocus(30, 100, 200), 0);     // dragging the photo down shows more of its top
+  assert.equal(dragFocus(30, -50, 200), 55);
+  assert.equal(dragFocus(50, 80, 0), 50);       // no room that way: unchanged
+  assert.equal(dragFocus(95, -400, 100), 100);
+});

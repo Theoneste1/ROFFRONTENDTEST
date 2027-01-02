@@ -6,10 +6,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, ImagePlus, Move, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
 import { shrinkPhoto } from "@/lib/gallery/shrink";
-import { GALLERY_BATCH_MAX, GALLERY_IMAGE_TYPES, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
+import { GALLERY_BATCH_MAX, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -202,6 +202,7 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [positioning, setPositioning] = useState(false);
   const [f, setF] = useState<GalleryForm>({ title: p.title, year: String(p.year), place: p.place ?? "", caption: p.caption ?? "", sortOrder: String(p.sortOrder ?? 0) });
   const [errors, setErrors] = useState<GalleryFormErrors>({});
   const [error, setError] = useState<string | null>(null);
@@ -209,8 +210,12 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
   const remove = useMutation({ mutationFn: () => galleryApi.remove(p.id), onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) });
   return (
     <li className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a public photo served by the backend through the /api proxy */}
-      <img src={p.url} alt={p.title} loading="lazy" className="aspect-[4/3] w-full bg-gray-100 object-cover" />
+      {positioning ? (
+        <Positioner p={p} onDone={(text) => { setPositioning(false); if (text) onDone(text); }} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- a public photo served by the backend through the /api proxy
+        <img src={p.url} alt={p.title} loading="lazy" style={{ objectPosition: focusPosition(p) }} className="aspect-[4/3] w-full bg-gray-100 object-cover" />
+      )}
       {editing ? (
         <form className="space-y-3 p-4" onSubmit={async (e) => {
           e.preventDefault(); setError(null);
@@ -232,6 +237,7 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
           {p.caption && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{p.caption}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnSecondary} onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
+            <button type="button" className={btnSecondary} onClick={() => setPositioning(true)} disabled={positioning} data-testid="gallery-position"><Move className="h-4 w-4" aria-hidden="true" /> Position</button>
             <button type="button" className={`${btnSecondary} !text-red-700`} onClick={() => setRemoving(true)}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button>
           </div>
         </div>
@@ -241,5 +247,61 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
           onClose={() => setRemoving(false)} onConfirm={async () => { await remove.mutateAsync(); onDone(`"${p.title}" was removed from the Gallery.`); }} />
       )}
     </li>
+  );
+}
+
+/**
+ * Position a photo in its card frame (owner 2027-01-02: "position the pictures to make them look good"): drag the photo
+ * inside the frame (or use the arrow keys) until it looks right, then Save. The frame is the card's, so the public
+ * Gallery shows exactly this; the viewer still shows the whole photo.
+ */
+function Positioner({ p, onDone }: { p: GalleryPhoto; onDone: (text: string | null) => void }) {
+  const qc = useQueryClient();
+  const frame = useRef<HTMLDivElement>(null);
+  const natural = useRef({ w: 0, h: 0 });
+  const drag = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
+  const [focus, setFocus] = useState({ x: p.focusX ?? GALLERY_FOCUS_DEFAULT.x, y: p.focusY ?? GALLERY_FOCUS_DEFAULT.y });
+  const [error, setError] = useState<string | null>(null);
+  const save = useMutation({ mutationFn: () => galleryApi.update(p.id, { focusX: focus.x, focusY: focus.y }), onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) });
+  const overflow = () => coverOverflow(natural.current.w, natural.current.h, frame.current?.clientWidth ?? 0, frame.current?.clientHeight ?? 0);
+  const move = (dx: number, dy: number, from = focus) => {
+    const o = overflow();
+    setFocus({ x: dragFocus(from.x, dx, o.x), y: dragFocus(from.y, dy, o.y) });
+  };
+  return (
+    <div>
+      <div ref={frame} className="relative aspect-[4/3] w-full cursor-grab touch-none select-none overflow-hidden bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-brand active:cursor-grabbing"
+        tabIndex={0} role="application" aria-label={`Position ${p.title}: drag the photo, or use the arrow keys`} data-testid="gallery-positioner"
+        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, fx: focus.x, fy: focus.y }; }}
+        onPointerMove={(e) => { const d = drag.current; if (d) move(e.clientX - d.x, e.clientY - d.y, { x: d.fx, y: d.fy }); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 10 : 2;
+          const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+          if (!k) return;
+          e.preventDefault();
+          // The arrow moves the frame's centre (what you see moves the other way, as when dragging).
+          setFocus((f) => ({ x: Math.min(100, Math.max(0, f.x + k[0] * step)), y: Math.min(100, Math.max(0, f.y + k[1] * step)) }));
+        }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a public photo served by the backend through the /api proxy */}
+        <img src={p.url} alt="" draggable={false} onLoad={(e) => { natural.current = { w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight }; }}
+          style={{ objectPosition: `${focus.x}% ${focus.y}%` }} className="pointer-events-none h-full w-full object-cover" />
+        <span className="pointer-events-none absolute inset-x-0 top-2 mx-auto w-fit rounded-full bg-brand-950/75 px-3 py-1 text-xs font-semibold text-white">
+          <Move className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Drag the photo to frame it
+        </span>
+      </div>
+      <div className="space-y-2 p-4">
+        <p className="text-xs text-gray-600">This is how the card looks on the Gallery. Opening the photo always shows all of it.</p>
+        {error && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btnPrimary} disabled={save.isPending} data-testid="gallery-position-save"
+            onClick={async () => { setError(null); try { await save.mutateAsync(); onDone(`"${p.title}" is framed as you set it.`); } catch (err) { setError(errorMessage(err)); } }}>
+            {save.isPending ? "Saving…" : "Save position"}
+          </button>
+          <button type="button" className={btnSecondary} onClick={() => setFocus({ ...GALLERY_FOCUS_DEFAULT })}><RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset</button>
+          <button type="button" className={btnSecondary} onClick={() => onDone(null)}>Cancel</button>
+        </div>
+      </div>
+    </div>
   );
 }
