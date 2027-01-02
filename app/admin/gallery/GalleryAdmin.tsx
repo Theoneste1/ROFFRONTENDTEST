@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus, Move, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
 import { shrinkPhoto } from "@/lib/gallery/shrink";
-import { GALLERY_BATCH_MAX, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
+import { GALLERY_BATCH_MAX, GALLERY_CATEGORIES, categoryLabel, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -17,8 +17,8 @@ import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecon
 const KEY = ["admin-gallery"];
 const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 const label = "block text-sm font-semibold text-gray-700";
-const blank = (): GalleryForm => ({ title: "", year: String(new Date().getFullYear()), place: "", caption: "", sortOrder: "" });
-const asInput = (f: GalleryForm) => ({ title: f.title.trim(), year: Number(f.year), place: f.place.trim(), caption: f.caption.trim(), ...(f.sortOrder.trim() && { sortOrder: Number(f.sortOrder) }) });
+const blank = (): GalleryForm => ({ title: "", year: String(new Date().getFullYear()), place: "", caption: "", sortOrder: "", category: "DECEMBER_CAMP" });
+const asInput = (f: GalleryForm) => ({ title: f.title.trim(), year: Number(f.year), place: f.place.trim(), caption: f.caption.trim(), category: f.category, ...(f.sortOrder.trim() && { sortOrder: Number(f.sortOrder) }) });
 
 export default function GalleryAdmin() {
   return (
@@ -44,7 +44,7 @@ function GalleryManager() {
             <section key={y.year} aria-labelledby={`year-${y.year}`}>
               <h2 id={`year-${y.year}`} className="mb-3 text-lg font-bold text-gray-900">{y.year} <span className="text-sm font-semibold text-gray-500">· {photoCount(y.photos.length)}</span></h2>
               <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {y.photos.map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}`} p={p} onDone={(text) => setMsg({ tone: "success", text })} />)}
+                {y.photos.map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}:${p.category}`} p={p} onDone={(text) => setMsg({ tone: "success", text })} />)}
               </ul>
             </section>
           ))
@@ -59,6 +59,11 @@ function Fields({ f, set, errors, shared = false }: { f: GalleryForm; set: (k: k
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {!shared && <label className={`${label} sm:col-span-2`}>Title<input className={field} value={f.title} maxLength={120} onChange={(e) => set("title", e.target.value)} placeholder="e.g. December Camp 2026 full cohort" />{err("title")}</label>}
+      <label className={`${label} sm:col-span-2`}>What is it for?
+        <select className={field} value={f.category} onChange={(e) => set("category", e.target.value)} data-testid="gallery-category">
+          {GALLERY_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </select>
+      </label>
       <label className={label}>Year<input className={field} inputMode="numeric" value={f.year} onChange={(e) => set("year", e.target.value)} />{err("year")}</label>
       <label className={label}>Place (optional)<input className={field} value={f.place} maxLength={120} onChange={(e) => set("place", e.target.value)} placeholder="e.g. Kigali" />{err("place")}</label>
       <label className={`${label} sm:col-span-2`}>Caption (optional)<textarea className={field} rows={2} value={f.caption} maxLength={500} onChange={(e) => set("caption", e.target.value)} placeholder="What is happening in the photo" />{err("caption")}</label>
@@ -135,7 +140,7 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
     await qc.invalidateQueries({ queryKey: KEY });
     const failed = todo.length - ok;
     if (ok) onDone(`${photoCount(ok)} added to ${f.year} on the Gallery.${failed ? ` ${failed} could not be added: see the list.` : ""}`);
-    if (!failed) { setChosen([]); setF((x) => ({ ...blank(), year: x.year, place: x.place })); setErrors({}); }
+    if (!failed) { setChosen([]); setF((x) => ({ ...blank(), year: x.year, place: x.place, category: x.category })); setErrors({}); }
     else setError(`${failed} ${failed === 1 ? "photo" : "photos"} could not be added: see why in the list, then try again.`);
   };
 
@@ -146,7 +151,7 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
       <form onSubmit={submit} className="space-y-4" data-testid="gallery-add">
         <div>
           <h2 className="text-base font-bold text-gray-900">Add photos</h2>
-          <p className="mt-0.5 text-sm text-gray-600">Choose one photo or many at once (up to {GALLERY_BATCH_MAX}). Each gets its own title; the year, place and caption below are for all of them.</p>
+          <p className="mt-0.5 text-sm text-gray-600">Choose one photo or many at once (up to {GALLERY_BATCH_MAX}). Each gets its own title; what it is for, the year, place and caption below are for all of them.</p>
         </div>
         <label className={label}>Photos (JPEG, PNG or WebP; big camera photos are made smaller automatically)
           <input ref={input} type="file" multiple accept={GALLERY_IMAGE_TYPES.join(",")} disabled={busy}
@@ -203,7 +208,7 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [positioning, setPositioning] = useState(false);
-  const [f, setF] = useState<GalleryForm>({ title: p.title, year: String(p.year), place: p.place ?? "", caption: p.caption ?? "", sortOrder: String(p.sortOrder ?? 0) });
+  const [f, setF] = useState<GalleryForm>({ title: p.title, year: String(p.year), place: p.place ?? "", caption: p.caption ?? "", sortOrder: String(p.sortOrder ?? 0), category: p.category ?? "OTHER" });
   const [errors, setErrors] = useState<GalleryFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({ mutationFn: () => galleryApi.update(p.id, asInput(f)), onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) });
@@ -233,7 +238,7 @@ function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => v
       ) : (
         <div className="p-4">
           <p className="font-bold text-gray-900">{p.title}</p>
-          <p className="text-sm text-gray-600">{[String(p.year), p.place].filter(Boolean).join(" · ")}{` · order ${p.sortOrder ?? 0}`}</p>
+          <p className="text-sm text-gray-600">{[categoryLabel(p.category), String(p.year), p.place].filter(Boolean).join(" · ")}{` · order ${p.sortOrder ?? 0}`}</p>
           {p.caption && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{p.caption}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnSecondary} onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
