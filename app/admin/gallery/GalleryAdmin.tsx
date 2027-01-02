@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
+import { shrinkPhoto } from "@/lib/gallery/shrink";
 import { GALLERY_BATCH_MAX, GALLERY_IMAGE_TYPES, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
@@ -67,7 +68,8 @@ function Fields({ f, set, errors, shared = false }: { f: GalleryForm; set: (k: k
 }
 
 /** One chosen photo in a batch, with its own title and what happened to it. */
-interface Chosen { key: string; file: File; title: string; state: "waiting" | "uploading" | "done" | "failed"; error?: string }
+/** "preparing": being shrunk in the browser (owner 2027-01-02: camera photos over 10 MB); `before`: its size as chosen. */
+interface Chosen { key: string; file: File; title: string; state: "preparing" | "waiting" | "uploading" | "done" | "failed"; error?: string; before?: number }
 
 /**
  * Add photos (owner 2027-01-02: "add many pictures at the same time"): choose one or many (up to GALLERY_BATCH_MAX); each
@@ -89,8 +91,15 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
     const list = Array.from(files ?? []);
     const room = GALLERY_BATCH_MAX - waiting.length;
     if (list.length > room) setError(`At most ${GALLERY_BATCH_MAX} photos at a time: the first ${Math.max(0, room)} were added to the list.`);
-    const added = list.slice(0, Math.max(0, room)).map((file, i) => ({ key: `${Date.now()}-${i}-${file.name}`, file, title: titleFromFileName(file.name), state: "waiting" as const }));
+    const added = list.slice(0, Math.max(0, room)).map((file, i) => ({ key: `${Date.now()}-${i}-${file.name}`, file, title: titleFromFileName(file.name), state: "preparing" as const, before: file.size }));
     setChosen((c) => [...c.filter((x) => x.state !== "done"), ...added]);
+    // Big camera photos are shrunk here (longest side 2,560 px, JPEG), one after another, before anything is uploaded.
+    void (async () => {
+      for (const a of added) {
+        const small = await shrinkPhoto(a.file);
+        setChosen((c) => c.map((x) => (x.key === a.key ? { ...x, file: small, state: "waiting" } : x)));
+      }
+    })();
     if (input.current) input.current.value = "";
   };
   const setTitle = (key: string, title: string) => setChosen((c) => c.map((x) => (x.key === key ? { ...x, title } : x)));
@@ -139,7 +148,7 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
           <h2 className="text-base font-bold text-gray-900">Add photos</h2>
           <p className="mt-0.5 text-sm text-gray-600">Choose one photo or many at once (up to {GALLERY_BATCH_MAX}). Each gets its own title; the year, place and caption below are for all of them.</p>
         </div>
-        <label className={label}>Photos (JPEG, PNG or WebP, at most 10 MB each)
+        <label className={label}>Photos (JPEG, PNG or WebP; big camera photos are made smaller automatically)
           <input ref={input} type="file" multiple accept={GALLERY_IMAGE_TYPES.join(",")} disabled={busy}
             className={`${field} file:mr-3 file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:font-semibold file:text-brand`}
             onChange={(e) => choose(e.target.files)} data-testid="gallery-file" />
@@ -152,10 +161,11 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
                 <Thumb file={c.file} />
                 <div className="min-w-0 flex-1">
                   <input className={`${field} !mt-0`} value={c.title} maxLength={120} disabled={busy || c.state === "done"} aria-label={`Title of ${c.file.name}`} onChange={(e) => setTitle(c.key, e.target.value)} />
-                  <p className="mt-1 truncate text-xs text-gray-500">{c.file.name} · {(c.file.size / (1024 * 1024)).toFixed(1)} MB</p>
+                  <p className="mt-1 truncate text-xs text-gray-500">{c.file.name} · {c.before && c.before !== c.file.size && c.state !== "preparing" ? `${(c.before / (1024 * 1024)).toFixed(1)} MB → ${(c.file.size / (1024 * 1024)).toFixed(1)} MB (made smaller for the web)` : `${(c.file.size / (1024 * 1024)).toFixed(1)} MB`}</p>
                   {c.state === "failed" && c.error && <p className="mt-1 text-xs text-red-700">{c.error}</p>}
                 </div>
                 <div className="flex items-center gap-2 sm:w-32 sm:justify-end">
+                  {c.state === "preparing" && <span className="text-xs font-semibold text-gray-500">Preparing…</span>}
                   {c.state === "uploading" && <span className="text-xs font-semibold text-brand">Uploading…</span>}
                   {c.state === "done" && <span className="text-xs font-semibold text-emerald-700">Added</span>}
                   {(c.state === "waiting" || c.state === "failed") && (
@@ -169,7 +179,7 @@ function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
         <Fields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} errors={errors} shared />
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className={btnPrimary} disabled={busy || waiting.length === 0}>
+          <button type="submit" className={btnPrimary} disabled={busy || waiting.length === 0 || chosen.some((c) => c.state === "preparing")}>
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
             {busy ? `Uploading ${Math.min(uploading + 1, chosen.length)} of ${chosen.length}…` : waiting.length > 1 ? `Add ${waiting.length} photos to the Gallery` : "Add to the Gallery"}
           </button>

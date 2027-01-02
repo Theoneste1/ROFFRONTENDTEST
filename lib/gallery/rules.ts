@@ -44,3 +44,18 @@ export function titleFromFileName(name: string): string {
   const t = base ? base.charAt(0).toUpperCase() + base.slice(1) : "Photo";
   return (t.length < 2 ? `Photo ${t}` : t).slice(0, 120);
 }
+
+/** Photos are shrunk in the browser before upload (owner 2027-01-02: camera photos of 10–15 MB): longest side at most this. */
+export const GALLERY_MAX_SIDE = 2560;
+/** A photo larger than this (or wider than GALLERY_MAX_SIDE) is shrunk; smaller ones go as they are. */
+export const GALLERY_SHRINK_ABOVE_BYTES = 3 * 1024 * 1024;
+
+/** The size a photo is drawn at: its longest side at most `max`, never enlarged. */
+export function shrinkSize(width: number, height: number, max = GALLERY_MAX_SIDE): { width: number; height: number } {
+  const scale = Math.min(1, max / Math.max(width, height, 1));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+/** Whether a photo should be shrunk before upload. */
+export const needsShrink = (bytes: number, width: number, height: number) =>
+  bytes > GALLERY_SHRINK_ABOVE_BYTES || Math.max(width, height) > GALLERY_MAX_SIDE;

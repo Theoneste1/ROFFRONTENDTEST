@@ -34,3 +34,13 @@ test("gallery: many photos at once start with a title from their file name", asy
   assert.equal(titleFromFileName("x".repeat(200) + ".jpg").length, 120);
   assert.equal(GALLERY_BATCH_MAX, 50);
 });
+
+test("gallery: big camera photos are shrunk before upload (longest side 2,560 px), small ones go as they are", async () => {
+  const { shrinkSize, needsShrink } = await import("../lib/gallery/rules.ts");
+  assert.deepEqual(shrinkSize(6000, 4000), { width: 2560, height: 1707 });
+  assert.deepEqual(shrinkSize(4000, 6000), { width: 1707, height: 2560 });
+  assert.deepEqual(shrinkSize(1200, 800), { width: 1200, height: 800 });   // never enlarged
+  assert.equal(needsShrink(14.9 * 1024 * 1024, 6000, 4000), true);
+  assert.equal(needsShrink(2 * 1024 * 1024, 3000, 2000), true);          // too wide
+  assert.equal(needsShrink(1 * 1024 * 1024, 2000, 1500), false);
+});
