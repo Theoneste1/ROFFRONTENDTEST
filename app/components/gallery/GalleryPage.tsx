@@ -11,7 +11,8 @@ import { ChevronLeft, ChevronRight, Expand, ImageOff, X } from "lucide-react";
 import HomeNav from "@/app/components/home/HomeNav";
 import HomeFooter from "@/app/components/home/HomeFooter";
 import { galleryApi, type GalleryCategory, type GalleryPhoto } from "@/lib/api/gallery";
-import { GALLERY_PAGE, categoriesIn, categoryLabel, focusPosition, inCategory, moreLabel, photoCount, showMore, stepIndex } from "@/lib/gallery/rules";
+import { categoriesIn, categoryLabel, clampPage, focusPosition, inCategory, pageOf, pageStart, photoCount, stepIndex } from "@/lib/gallery/rules";
+import Pager from "./Pager";
 import { errorMessage } from "@/lib/api/errors";
 
 export default function GalleryPage() {
@@ -27,8 +28,12 @@ export default function GalleryPage() {
   const shown = kinds.includes(kind as GalleryCategory) ? kind : "ALL";
   const photos = inCategory(yearPhotos, shown);
   // A few at a time (owner 2027-01-02); the viewer still moves through every photo of the year and category.
-  const [limit, setLimit] = useState(GALLERY_PAGE);
-  const visible = photos.slice(0, limit);
+  const [pageWanted, setPage] = useState(0);
+  const page = clampPage(pageWanted, photos.length);
+  const start = pageStart(page, photos.length);
+  const visible = pageOf(photos, page);
+  const top = useRef<HTMLDivElement>(null);
+  const goPage = (p: number) => { setPage(p); setOpen(null); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
     <div className="home-page bg-slate-50 text-slate-900 antialiased">
@@ -64,7 +69,7 @@ export default function GalleryPage() {
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+            <div ref={top} className="flex scroll-mt-28 flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Browse by year</h2>
                 <p className="mt-1 text-sm text-slate-600" data-testid="gallery-summary">
@@ -75,7 +80,7 @@ export default function GalleryPage() {
                 {years.map((y) => {
                   const on = y.year === year.year;
                   return (
-                    <button key={y.year} type="button" role="tab" aria-selected={on} onClick={() => { setChosen(y.year); setKind("ALL"); setLimit(GALLERY_PAGE); setOpen(null); }}
+                    <button key={y.year} type="button" role="tab" aria-selected={on} onClick={() => { setChosen(y.year); setKind("ALL"); setPage(0); setOpen(null); }}
                       className={`rounded-full px-4 py-1.5 text-sm font-bold tabular-nums transition-colors ${on ? "bg-brand text-white shadow-sm" : "text-brand hover:bg-white"}`}
                       data-testid={`gallery-year-${y.year}`}>
                       {y.year}
@@ -90,7 +95,7 @@ export default function GalleryPage() {
                   const on = k === shown;
                   const n = k === "ALL" ? yearPhotos.length : inCategory(yearPhotos, k).length;
                   return (
-                    <button key={k} type="button" aria-pressed={on} onClick={() => { setKind(k); setLimit(GALLERY_PAGE); setOpen(null); }} data-testid={`gallery-category-${k}`}
+                    <button key={k} type="button" aria-pressed={on} onClick={() => { setKind(k); setPage(0); setOpen(null); }} data-testid={`gallery-category-${k}`}
                       className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand hover:text-brand"}`}>
                       {k === "ALL" ? "All" : categoryLabel(k)} <span className={`ml-1 tabular-nums ${on ? "text-blue-100" : "text-slate-500"}`}>{n}</span>
                     </button>
@@ -101,7 +106,7 @@ export default function GalleryPage() {
             <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="gallery-grid">
               {visible.map((p, i) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => setOpen(i)} aria-label={`Open ${p.title}`}
+                  <button type="button" onClick={() => setOpen(start + i)} aria-label={`Open ${p.title}`}
                     className="group block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:border-brand/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                     <span className="relative block aspect-[4/3] overflow-hidden bg-slate-100">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a public photo served by the backend through the /api proxy */}
@@ -118,15 +123,7 @@ export default function GalleryPage() {
                 </li>
               ))}
             </ul>
-            {photos.length > visible.length && (
-              <div className="mt-8 flex flex-col items-center gap-2" data-testid="gallery-more">
-                <p className="text-sm text-slate-600">Showing {visible.length} of {photoCount(photos.length)}</p>
-                <button type="button" onClick={() => setLimit((n) => showMore(n, photos.length))}
-                  className="rounded-full border border-brand bg-white px-5 py-2.5 text-sm font-bold text-brand shadow-sm transition-colors hover:bg-brand hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
-                  {moreLabel(visible.length, photos.length)}
-                </button>
-              </div>
-            )}
+            <Pager page={page} total={photos.length} onPage={goPage} />
           </>
         )}
       </main>
