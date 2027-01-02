@@ -16,7 +16,8 @@ export const EMAIL_RULES = {
   explicitMax: 500,
 } as const;
 
-export const RECIPIENT_MODES = ["ROLE", "DIVISION", "SCHOOL", "EXPLICIT", "ALL"] as const;
+/** GROUP (owner 2027-01-02): one of the e-mail groups (Predefined e-mails → Groups). */
+export const RECIPIENT_MODES = ["ROLE", "DIVISION", "SCHOOL", "GROUP", "EXPLICIT", "ALL"] as const;
 export type RecipientMode = (typeof RECIPIENT_MODES)[number];
 
 /** The roles POST /admin/email/send accepts (recipientRole) and GET /admin/email/users filters by. */
@@ -36,6 +37,7 @@ export const RECIPIENT_MODE_LABEL: Record<RecipientMode, string> = {
   ROLE: "Everyone with a role",
   DIVISION: "Students of a division",
   SCHOOL: "Students of a school",
+  GROUP: "A group",
   EXPLICIT: "Chosen people",
   ALL: "Every user",
 };
@@ -47,6 +49,8 @@ export interface ComposerState {
   role: EmailRole | "";
   divisionId: string;
   schoolId: string;
+  /** GROUP: the chosen e-mail group. */
+  groupId?: string;
   userIds: readonly string[];
   /** ALL only: the sender confirmed that every active, approved user receives it. */
   confirmAll: boolean;
@@ -62,6 +66,7 @@ export interface SendEmailPayload {
   recipientRole?: EmailRole;
   recipientDivisionId?: string;
   recipientSchoolId?: string;
+  recipientGroupId?: string;
   recipientUserIds?: string[];
 }
 
@@ -88,6 +93,9 @@ export function validateComposer(s: ComposerState): ComposerErrors {
     case "SCHOOL":
       if (!s.schoolId) errors.recipients = "Choose a school.";
       break;
+    case "GROUP":
+      if (!s.groupId) errors.recipients = "Choose a group.";
+      break;
     case "EXPLICIT":
       if (s.userIds.length === 0) errors.recipients = "Choose at least one person.";
       else if (s.userIds.length > EMAIL_RULES.explicitMax) errors.recipients = `At most ${EMAIL_RULES.explicitMax} people per e-mail.`;
@@ -111,6 +119,8 @@ export function buildSendPayload(s: ComposerState, idempotencyKey: string): Send
       return { ...base, recipientDivisionId: s.divisionId };
     case "SCHOOL":
       return { ...base, recipientSchoolId: s.schoolId };
+    case "GROUP":
+      return { ...base, recipientGroupId: s.groupId };
     case "EXPLICIT":
       return { ...base, recipientUserIds: [...new Set(s.userIds)] };
     default:

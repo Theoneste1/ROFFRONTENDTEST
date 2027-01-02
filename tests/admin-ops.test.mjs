@@ -36,6 +36,10 @@ test("e-mail: every recipient mode needs its own selection; ALL needs explicit c
   assert.deepEqual(validateComposer({ ...base, mode: "DIVISION", divisionId: U1 }), {});
   assert.ok(validateComposer({ ...base, mode: "SCHOOL" }).recipients);
   assert.deepEqual(validateComposer({ ...base, mode: "SCHOOL", schoolId: U1 }), {});
+  // A group (owner 2027-01-02).
+  assert.ok(validateComposer({ ...base, mode: "GROUP" }).recipients);
+  assert.deepEqual(validateComposer({ ...base, mode: "GROUP", groupId: U1 }), {});
+  assert.deepEqual(buildSendPayload({ ...base, mode: "GROUP", groupId: U1 }, "email-key-123"), { idempotencyKey: "email-key-123", recipientMode: "GROUP", subject: base.subject.trim(), body: base.body.trim(), recipientGroupId: U1 });
   assert.ok(validateComposer({ ...base, mode: "EXPLICIT" }).recipients);
   assert.ok(validateComposer({ ...base, mode: "EXPLICIT", userIds: Array.from({ length: 501 }, (_, i) => String(i)) }).recipients);
   assert.deepEqual(validateComposer({ ...base, mode: "EXPLICIT", userIds: [U1] }), {});
