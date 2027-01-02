@@ -10,12 +10,15 @@ export interface GalleryPhoto {
   url: string;
   /** Administrators only. */
   sortOrder?: number;
+  /** Where the card frame is centred, percent from the left / top (owner 2027-01-02; older servers leave them out). */
+  focusX?: number;
+  focusY?: number;
 }
 
 export interface GalleryYear { year: number; photos: GalleryPhoto[] }
 export interface GalleryList { years: GalleryYear[]; total: number; max?: number }
 
-export interface GalleryPhotoInput { title: string; year: number; place?: string; caption?: string; sortOrder?: number }
+export interface GalleryPhotoInput { title: string; year: number; place?: string; caption?: string; sortOrder?: number; focusX?: number; focusY?: number }
 
 const enc = encodeURIComponent;
 
