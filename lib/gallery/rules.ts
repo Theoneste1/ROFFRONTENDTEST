@@ -1,0 +1,36 @@
+/**
+ * The Gallery (owner 2027-01-02): the rules the pages share — the photo counts, moving through the viewer, and what an
+ * Administrator must give for a photo (the backend checks all of it again).
+ */
+export const GALLERY_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const GALLERY_MAX_BYTES = 10 * 1024 * 1024;
+export const GALLERY_MIN_YEAR = 2000;
+export const GALLERY_MAX_YEAR = 2100;
+
+/** "1 photo", "3 photos". */
+export const photoCount = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
+
+/** The viewer's next (+1) or previous (-1) photo, wrapping around. */
+export function stepIndex(current: number, delta: number, length: number): number {
+  if (length <= 0) return 0;
+  return (((current + delta) % length) + length) % length;
+}
+
+export interface GalleryForm { title: string; year: string; place: string; caption: string; sortOrder: string }
+export type GalleryFormErrors = Partial<Record<keyof GalleryForm | "file", string>>;
+
+/** What is wrong with a photo's details (and its file, when adding); empty: ready. */
+export function galleryFormProblems(f: GalleryForm, file?: { type: string; size: number } | null, needFile = false): GalleryFormErrors {
+  const out: GalleryFormErrors = {};
+  const title = f.title.trim();
+  if (title.length < 2 || title.length > 120) out.title = "Give the photo a title (2 to 120 characters).";
+  const year = Number(f.year);
+  if (!Number.isInteger(year) || year < GALLERY_MIN_YEAR || year > GALLERY_MAX_YEAR) out.year = `Give the year the photo was taken (${GALLERY_MIN_YEAR} to ${GALLERY_MAX_YEAR}).`;
+  if (f.place.trim().length > 120) out.place = "The place is at most 120 characters.";
+  if (f.caption.trim().length > 500) out.caption = "The caption is at most 500 characters.";
+  if (f.sortOrder.trim() && !/^\d{1,5}$/.test(f.sortOrder.trim())) out.sortOrder = "The order is a whole number (0 first).";
+  if (needFile && !file) out.file = "Choose a photo.";
+  if (file && !(GALLERY_IMAGE_TYPES as readonly string[]).includes(file.type)) out.file = "Choose a JPEG, PNG or WebP photo.";
+  else if (file && file.size > GALLERY_MAX_BYTES) out.file = "The photo is larger than 10 MB. Choose a smaller one.";
+  return out;
+}

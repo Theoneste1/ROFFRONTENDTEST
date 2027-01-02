@@ -1,5 +1,6 @@
 'use client';
 
+import { hasFeature } from "@/lib/api/capabilities";
 import React from "react";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -34,7 +35,7 @@ import {
 } from "lucide-react";
 import SidebarNav from "@/app/components/shell/SidebarNav";
 import { useSession } from "@/lib/auth/session";
-import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_COMMUNICATION_GROUPS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_CONTACTS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
+import { ADMIN_ARCHIVE_TESTS, ADMIN_ARCHIVED_MARKS, ADMIN_BANKS, ADMIN_GALLERY, ADMIN_COMMUNICATION_GROUPS, ADMIN_NEWSLETTERS, ADMIN_CAMP_INVITATIONS, ADMIN_COMPETITIONS, ADMIN_GOOGLE_CONTACTS, ADMIN_GOOGLE_WORKSPACE, ADMIN_STUDENT_REQUESTS, ADMIN_COUNTRIES, ADMIN_MARKS_REPORTS, ADMIN_FORMS, ADMIN_MARKING_OVERVIEW, ADMIN_NAV, ADMIN_NOTIFICATION_DELIVERIES, ADMIN_PREDEFINED_EMAILS, ADMIN_REGISTRATION_DATA, ADMIN_SETTINGS, ADMIN_TEACHER_APPLICATIONS, ADMIN_TESTS, canSeeNavItem, visibleNav } from "@/lib/auth/navigation";
 import { registrationDataNavVisible } from "@/lib/admin/registration-data";
 import { groupsNavVisible } from "@/lib/communication-groups/rules";
 import { banksNavVisible } from "@/lib/admin/banks";
@@ -137,6 +138,8 @@ export default function Sidebar({ isOpen }: SidebarProps) {
     ...(groupsNavVisible(detection) ? [ADMIN_COMMUNICATION_GROUPS] : []),
     // Newsletters (owner 2026-12-10): Super Administrators only, with a backend advertising newsletters.
     ...(newslettersNavVisible(detection, role) ? [ADMIN_NEWSLETTERS] : []),
+    // The Gallery (owner 2027-01-02): Administrators (settings.manage), with a backend advertising it.
+    ...(hasFeature(detection, "gallery") && canSeeNavItem(ADMIN_GALLERY, knownPermissions) ? [ADMIN_GALLERY] : []),
     // Competitions (2026-12-08): Registrations and Resources, as a group.
     ...(competitions.length ? [ADMIN_COMPETITIONS] : []),
     // Platform settings (settings.manage). Help, the user's own settings and Sign Out are in the profile menu (top right).
