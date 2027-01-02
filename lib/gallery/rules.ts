@@ -34,3 +34,13 @@ export function galleryFormProblems(f: GalleryForm, file?: { type: string; size:
   else if (file && file.size > GALLERY_MAX_BYTES) out.file = "The photo is larger than 10 MB. Choose a smaller one.";
   return out;
 }
+
+/** At most this many photos chosen at once (owner 2027-01-02: "add many pictures at the same time"). */
+export const GALLERY_BATCH_MAX = 50;
+
+/** A starting title from a file name: "uch_7934-camp.JPG" → "Uch 7934 camp" (at most 120 characters; "Photo" when empty). */
+export function titleFromFileName(name: string): string {
+  const base = name.replace(/\.[^.]+$/, "").replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+  const t = base ? base.charAt(0).toUpperCase() + base.slice(1) : "Photo";
+  return (t.length < 2 ? `Photo ${t}` : t).slice(0, 120);
+}

@@ -4,11 +4,11 @@
  * Admin → Gallery (owner 2027-01-02: "admins upload them"): add a photo with its title, year, place and caption; change
  * its words, year or order; remove it. What is here is what the public Gallery page shows (settings.manage).
  */
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
-import { GALLERY_IMAGE_TYPES, galleryFormProblems, photoCount, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
+import { GALLERY_BATCH_MAX, GALLERY_IMAGE_TYPES, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -53,11 +53,11 @@ function GalleryManager() {
   );
 }
 
-function Fields({ f, set, errors }: { f: GalleryForm; set: (k: keyof GalleryForm, v: string) => void; errors: GalleryFormErrors }) {
+function Fields({ f, set, errors, shared = false }: { f: GalleryForm; set: (k: keyof GalleryForm, v: string) => void; errors: GalleryFormErrors; shared?: boolean }) {
   const err = (k: keyof GalleryForm) => errors[k] && <span className="mt-1 block text-xs font-normal text-red-700">{errors[k]}</span>;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className={`${label} sm:col-span-2`}>Title<input className={field} value={f.title} maxLength={120} onChange={(e) => set("title", e.target.value)} placeholder="e.g. December Camp 2026 full cohort" />{err("title")}</label>
+      {!shared && <label className={`${label} sm:col-span-2`}>Title<input className={field} value={f.title} maxLength={120} onChange={(e) => set("title", e.target.value)} placeholder="e.g. December Camp 2026 full cohort" />{err("title")}</label>}
       <label className={label}>Year<input className={field} inputMode="numeric" value={f.year} onChange={(e) => set("year", e.target.value)} />{err("year")}</label>
       <label className={label}>Place (optional)<input className={field} value={f.place} maxLength={120} onChange={(e) => set("place", e.target.value)} placeholder="e.g. Kigali" />{err("place")}</label>
       <label className={`${label} sm:col-span-2`}>Caption (optional)<textarea className={field} rows={2} value={f.caption} maxLength={500} onChange={(e) => set("caption", e.target.value)} placeholder="What is happening in the photo" />{err("caption")}</label>
@@ -66,42 +66,126 @@ function Fields({ f, set, errors }: { f: GalleryForm; set: (k: keyof GalleryForm
   );
 }
 
+/** One chosen photo in a batch, with its own title and what happened to it. */
+interface Chosen { key: string; file: File; title: string; state: "waiting" | "uploading" | "done" | "failed"; error?: string }
+
+/**
+ * Add photos (owner 2027-01-02: "add many pictures at the same time"): choose one or many (up to GALLERY_BATCH_MAX); each
+ * starts with a title from its file name (editable); the year, place, caption and order are given once for all of them.
+ * They upload one after another, with progress; one that fails does not stop the others and says why.
+ */
 function AddPhoto({ onDone }: { onDone: (text: string) => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<GalleryForm>(blank);
-  const [file, setFile] = useState<File | null>(null);
+  const [chosen, setChosen] = useState<Chosen[]>([]);
   const [errors, setErrors] = useState<GalleryFormErrors>({});
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const add = useMutation({ mutationFn: () => galleryApi.add(file!, asInput(f)), onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) });
+  const waiting = chosen.filter((c) => c.state !== "done");
+
+  const choose = (files: FileList | null) => {
+    setError(null);
+    const list = Array.from(files ?? []);
+    const room = GALLERY_BATCH_MAX - waiting.length;
+    if (list.length > room) setError(`At most ${GALLERY_BATCH_MAX} photos at a time: the first ${Math.max(0, room)} were added to the list.`);
+    const added = list.slice(0, Math.max(0, room)).map((file, i) => ({ key: `${Date.now()}-${i}-${file.name}`, file, title: titleFromFileName(file.name), state: "waiting" as const }));
+    setChosen((c) => [...c.filter((x) => x.state !== "done"), ...added]);
+    if (input.current) input.current.value = "";
+  };
+  const setTitle = (key: string, title: string) => setChosen((c) => c.map((x) => (x.key === key ? { ...x, title } : x)));
+  const drop = (key: string) => setChosen((c) => c.filter((x) => x.key !== key));
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const found = galleryFormProblems(f, file, true);
-    setErrors(found);
-    if (Object.keys(found).length) return;
-    try {
-      const p = await add.mutateAsync();
-      onDone(`"${p.title}" was added to ${p.year} on the Gallery.`);
-      setF(blank()); setFile(null); setErrors({});
-      if (input.current) input.current.value = "";
-    } catch (err) { setError(errorMessage(err)); }
+    const todo = chosen.filter((c) => c.state === "waiting" || c.state === "failed");
+    const shared = galleryFormProblems({ ...f, title: "ok title" });
+    const perFile = todo.map((c) => ({ c, problems: galleryFormProblems({ ...f, title: c.title }, c.file, true) }));
+    setErrors({ ...shared, ...(todo.length === 0 && { file: "Choose one or more photos." }) });
+    if (Object.keys(shared).length || todo.length === 0) return;
+    const bad = perFile.filter((x) => x.problems.title || x.problems.file);
+    if (bad.length) {
+      setChosen((c) => c.map((x) => { const b = bad.find((y) => y.c.key === x.key); return b ? { ...x, state: "failed", error: b.problems.file ?? b.problems.title } : x; }));
+      setError(`${bad.length} of the photos need a change first (see the list).`);
+      return;
+    }
+    setBusy(true);
+    let ok = 0;
+    for (const c of todo) {
+      setChosen((list) => list.map((x) => (x.key === c.key ? { ...x, state: "uploading", error: undefined } : x)));
+      try {
+        await galleryApi.add(c.file, asInput({ ...f, title: c.title }));
+        ok++;
+        setChosen((list) => list.map((x) => (x.key === c.key ? { ...x, state: "done" } : x)));
+      } catch (err) {
+        setChosen((list) => list.map((x) => (x.key === c.key ? { ...x, state: "failed", error: errorMessage(err) } : x)));
+      }
+    }
+    setBusy(false);
+    await qc.invalidateQueries({ queryKey: KEY });
+    const failed = todo.length - ok;
+    if (ok) onDone(`${photoCount(ok)} added to ${f.year} on the Gallery.${failed ? ` ${failed} could not be added: see the list.` : ""}`);
+    if (!failed) { setChosen([]); setF((x) => ({ ...blank(), year: x.year, place: x.place })); setErrors({}); }
+    else setError(`${failed} ${failed === 1 ? "photo" : "photos"} could not be added: see why in the list, then try again.`);
   };
+
+  const done = chosen.filter((c) => c.state === "done").length;
+  const uploading = chosen.findIndex((c) => c.state === "uploading");
   return (
     <Card className="p-4 sm:p-6">
       <form onSubmit={submit} className="space-y-4" data-testid="gallery-add">
-        <h2 className="text-base font-bold text-gray-900">Add a photo</h2>
-        <label className={label}>Photo (JPEG, PNG or WebP, at most 10 MB)
-          <input ref={input} type="file" accept={GALLERY_IMAGE_TYPES.join(",")} className={`${field} file:mr-3 file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:font-semibold file:text-brand`}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="gallery-file" />
+        <div>
+          <h2 className="text-base font-bold text-gray-900">Add photos</h2>
+          <p className="mt-0.5 text-sm text-gray-600">Choose one photo or many at once (up to {GALLERY_BATCH_MAX}). Each gets its own title; the year, place and caption below are for all of them.</p>
+        </div>
+        <label className={label}>Photos (JPEG, PNG or WebP, at most 10 MB each)
+          <input ref={input} type="file" multiple accept={GALLERY_IMAGE_TYPES.join(",")} disabled={busy}
+            className={`${field} file:mr-3 file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:font-semibold file:text-brand`}
+            onChange={(e) => choose(e.target.files)} data-testid="gallery-file" />
           {errors.file && <span className="mt-1 block text-xs font-normal text-red-700">{errors.file}</span>}
         </label>
-        <Fields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} errors={errors} />
+        {chosen.length > 0 && (
+          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200" data-testid="gallery-chosen">
+            {chosen.map((c) => (
+              <li key={c.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+                <Thumb file={c.file} />
+                <div className="min-w-0 flex-1">
+                  <input className={`${field} !mt-0`} value={c.title} maxLength={120} disabled={busy || c.state === "done"} aria-label={`Title of ${c.file.name}`} onChange={(e) => setTitle(c.key, e.target.value)} />
+                  <p className="mt-1 truncate text-xs text-gray-500">{c.file.name} · {(c.file.size / (1024 * 1024)).toFixed(1)} MB</p>
+                  {c.state === "failed" && c.error && <p className="mt-1 text-xs text-red-700">{c.error}</p>}
+                </div>
+                <div className="flex items-center gap-2 sm:w-32 sm:justify-end">
+                  {c.state === "uploading" && <span className="text-xs font-semibold text-brand">Uploading…</span>}
+                  {c.state === "done" && <span className="text-xs font-semibold text-emerald-700">Added</span>}
+                  {(c.state === "waiting" || c.state === "failed") && (
+                    <button type="button" className={`${btnSecondary} !px-2.5 !py-1 text-xs`} disabled={busy} onClick={() => drop(c.key)}>Remove</button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Fields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} errors={errors} shared />
         {error && <Alert tone="error">{error}</Alert>}
-        <button type="submit" className={btnPrimary} disabled={add.isPending}><ImagePlus className="h-4 w-4" aria-hidden="true" /> {add.isPending ? "Uploading…" : "Add to the Gallery"}</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className={btnPrimary} disabled={busy || waiting.length === 0}>
+            <ImagePlus className="h-4 w-4" aria-hidden="true" />
+            {busy ? `Uploading ${Math.min(uploading + 1, chosen.length)} of ${chosen.length}…` : waiting.length > 1 ? `Add ${waiting.length} photos to the Gallery` : "Add to the Gallery"}
+          </button>
+          {busy && <span className="text-sm text-gray-600">{done} of {chosen.length} added</span>}
+        </div>
       </form>
     </Card>
   );
+}
+
+/** A chosen photo's small preview (an object URL, released when it leaves the list). */
+function Thumb({ file }: { file: File }) {
+  const url = useMemo(() => URL.createObjectURL(file), [file]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  // eslint-disable-next-line @next/next/no-img-element -- a local preview of a chosen file
+  return <img src={url} alt="" className="h-14 w-20 flex-none rounded-md bg-gray-100 object-cover" />;
 }
 
 function PhotoCard({ p, onDone }: { p: GalleryPhoto; onDone: (text: string) => void }) {
