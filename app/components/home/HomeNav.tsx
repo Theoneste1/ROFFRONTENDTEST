@@ -20,7 +20,7 @@ const ABOUT_LINKS = [
   { href: "/#partners", label: "Partners" },
 ];
 const LINKS = [{ href: "/#contact", label: "Contact" }];
-/** The Gallery (owner 2027-01-02): its own item, after About Us. */
+/** The Gallery (owner 2027-01-02): its own item, last — next to the Log in button. */
 const GALLERY_LINK = { href: "/gallery", label: "Gallery" };
 
 /**
@@ -60,20 +60,21 @@ export default function HomeNav() {
     ...(resources.length ? [{ key: "resources", label: "Resources", links: resources }] : []),
   ];
   const gallery = hasFeature(detection, "gallery") ? [GALLERY_LINK] : [];
-  const menu: (typeof LINKS[number] | DropdownMenu)[] = [dropdowns[0], ...gallery, ...dropdowns.slice(1), ...LINKS];
+  // Owner 2027-01-02: Gallery sits last, next to the Log in button.
+  const menu: (typeof LINKS[number] | DropdownMenu)[] = [...dropdowns, ...LINKS, ...gallery];
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? "bg-brand-950/95 shadow-lg backdrop-blur" : "bg-transparent"}`}>
-      <nav className="mx-auto flex h-16 md:h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8" aria-label="Main">
+      <nav className="mx-auto flex h-16 md:h-20 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8" aria-label="Main">
         <LogoLink testId="rof-logo-link" className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
           <Image src="/logo.png" alt="" width={44} height={44} className="h-10 w-10 md:h-11 md:w-11 rounded-full" priority />
           <span className="leading-tight text-white">
             <span className="block text-lg font-extrabold tracking-tight">ROF LMS</span>
-            <span className="hidden sm:block text-[11px] font-medium uppercase tracking-[0.18em] text-blue-100/80">Rwanda Olympiad Foundation</span>
+            <span className="hidden sm:block lg:hidden xl:block whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-blue-100/80">Rwanda Olympiad Foundation</span>
           </span>
         </LogoLink>
 
-        <ul className="hidden lg:flex items-center gap-8 text-sm font-medium text-blue-50">
+        <ul className="hidden lg:flex items-center gap-5 xl:gap-8 whitespace-nowrap text-sm font-medium text-blue-50">
           {menu.map((l) =>
             "href" in l ? (
               <li key={l.href}>
@@ -89,7 +90,7 @@ export default function HomeNav() {
           )}
         </ul>
 
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex flex-none items-center gap-3 whitespace-nowrap">
           {signedIn ? (
             <Link href={portalHome(session.role!)} className="rounded-md bg-amber-400 px-5 py-2.5 text-sm font-semibold text-brand-950 hover:bg-amber-300 transition-colors">
               My dashboard
