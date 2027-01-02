@@ -8,7 +8,7 @@ const t = (id: string, paths: string[], title: string, summary: string, steps?: 
 const ADMIN_TOPICS: HelpTopic[] = [
   t("gallery", ["/admin/gallery"], "Gallery",
     "The photos on the public Gallery page, by year: add, change and remove them.",
-    ["Under Add a photo, choose a photo (JPEG, PNG or WebP, at most 10 MB), give it a title and the year it was taken, and click Add to the Gallery.", "Add the place and a caption if you want; they show under the photo when someone opens it.", "Click Edit on a photo to change its words, its year or its order in that year (0 first).", "Click Remove to take a photo off the Gallery."],
+    ["Under Add a photo, choose one photo or many (up to 50; JPEG, PNG or WebP; big camera photos are made smaller automatically), check each title, give the year they were taken, and click Add to the Gallery.", "Add the place and a caption if you want; they show under the photo when someone opens it.", "Click Edit on a photo to change its words, its year or its order in that year (0 first).", "Click Remove to take a photo off the Gallery."],
     ["The public Gallery shows the newest year first; a year appears as soon as it has a photo.", "Click View the Gallery to see the page as visitors do."]),
   t("dashboard", ["/admin/dashboard"], "Menu (dashboard)",
     "The platform at a glance: tests per subject, figures, what needs attention and recent activity.",
