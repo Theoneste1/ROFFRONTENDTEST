@@ -385,6 +385,11 @@ export const KNOWN_FEATURES = [
    * preview and ROF-blue photos (/admin/newsletters). Drafts only. Without it: no menu or page content.
    */
   "newsletters",
+  /**
+   * The Gallery (owner 2027-01-02): GET /public/gallery (photos by year, no sign-in) for the public Gallery page, and
+   * /admin/gallery for Administrators (settings.manage). Without it: no Gallery menu item or page content.
+   */
+  "gallery",
 ] as const;
 export type BackendFeature = (typeof KNOWN_FEATURES)[number];
 

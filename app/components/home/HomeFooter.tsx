@@ -16,11 +16,12 @@ const CONTACT_ROW = "flex items-start gap-2.5";
 const CONTACT_ICON = "mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-amber-400";
 
 const QUICK = [
-  { href: "#top", label: "Home" },
-  { href: "#impact", label: "Our community" },
-  { href: "#why-join", label: "Why join" },
-  { href: "#partners", label: "Partners" },
-  { href: "#contact", label: "Contact" },
+  { href: "/", label: "Home" },
+  { href: "/#impact", label: "Our community" },
+  { href: "/#why-join", label: "Why join" },
+  { href: "/#partners", label: "Partners" },
+  { href: "/gallery", label: "Gallery" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 /** Learning resources need an account; signed-out visitors are taken to sign in and then to the page. */
@@ -104,7 +105,7 @@ export default function HomeFooter() {
             {info?.email && <li className={CONTACT_ROW}><Mail className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><a href={`mailto:${info.email}`} className="break-all hover:text-amber-300">{info.email}</a></li>}
             {info?.phone && <li className={CONTACT_ROW}><Phone className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><a href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="hover:text-amber-300">{info.phone}</a></li>}
             {info?.hours && <li className={CONTACT_ROW}><Clock className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><span>{info.hours}</span></li>}
-            <li className={CONTACT_ROW}><Send className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><a href="#contact" className="hover:text-amber-300">Send us a message</a></li>
+            <li className={CONTACT_ROW}><Send className={CONTACT_ICON} strokeWidth={1.8} aria-hidden="true" /><Link href="/#contact" className="hover:text-amber-300">Send us a message</Link></li>
           </ul>
         </div>
       </div>
@@ -114,7 +115,7 @@ export default function HomeFooter() {
           <p className="flex gap-5">
             <Link href="/competitions/faq" className="hover:text-amber-300" data-testid="footer-faq-link">ROC 2027 Q&amp;A</Link>
             <Link href="/support" className="hover:text-amber-300">Help and support</Link>
-            <a href="#contact" className="hover:text-amber-300">Contact</a>
+            <Link href="/#contact" className="hover:text-amber-300">Contact</Link>
           </p>
         </div>
       </div>

@@ -91,6 +91,8 @@ export const ADMIN_BANKS: NavItem = { href: "/admin/banks", label: "Banks" };
 
 /** Newsletters (owner 2026-12-10): Super Administrators only, with a backend advertising newsletters (lib/admin/newsletters.ts). */
 export const ADMIN_NEWSLETTERS: NavItem = { href: "/admin/newsletters", label: "Newsletters" };
+/** The Gallery (owner 2027-01-02): Administrators (settings.manage), with a backend advertising the gallery. */
+export const ADMIN_GALLERY: NavItem = { href: "/admin/gallery", label: "Gallery", permission: "settings.manage" };
 
 /** Google Workspace (2027-01): Super Administrators only, with a backend advertising googleWorkspace (lib/admin/google-workspace.ts). */
 export const ADMIN_GOOGLE_WORKSPACE: NavItem = { href: "/admin/google-workspace", label: "Google Workspace" };

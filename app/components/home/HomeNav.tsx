@@ -4,20 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import LogoLink from "@/app/components/shell/LogoLink";
 import Image from "@/app/components/ui/Image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { portalHome } from "@/lib/auth/roles";
 import { useBackendCapabilities } from "@/lib/queries/capabilities";
+import { hasFeature } from "@/lib/api/capabilities";
 import { homeCompetitionLinks, homeResourceLinks } from "@/lib/competitions/rules";
 
 /** Owner 2026-12-29: Our community, Why join and Partners sit under one "About Us" menu. */
+// "/#…" (owner 2027-01-02): the home page's sections, also from another public page (the Gallery).
 const ABOUT_LINKS = [
-  { href: "#impact", label: "Our community" },
-  { href: "#why-join", label: "Why join" },
-  { href: "#partners", label: "Partners" },
+  { href: "/#impact", label: "Our community" },
+  { href: "/#why-join", label: "Why join" },
+  { href: "/#partners", label: "Partners" },
 ];
-const LINKS = [{ href: "#contact", label: "Contact" }];
+const LINKS = [{ href: "/#contact", label: "Contact" }];
+/** The Gallery (owner 2027-01-02): its own item, after About Us. */
+const GALLERY_LINK = { href: "/gallery", label: "Gallery" };
 
 /**
  * Sticky public navigation: section links and sign in / join. Signed-in users
@@ -38,9 +42,12 @@ export default function HomeNav() {
   }, []);
 
   const signedIn = session.status === "authenticated" && session.role;
+  // Only the home page sends a signed-in user on to their portal; the Gallery stays open to everyone.
+  const pathname = usePathname();
+  const onHome = pathname === "/";
   useEffect(() => {
-    if (session.status === "authenticated" && session.role) router.replace(portalHome(session.role));
-  }, [session.status, session.role, router]);
+    if (onHome && session.status === "authenticated" && session.role) router.replace(portalHome(session.role));
+  }, [onHome, session.status, session.role, router]);
   const solid = scrolled || open;
   // About Us (owner 2026-12-29), Competitions (2026-12-08) and Resources (owner 2026-12-29: its own item, easier to find): menus just before
   // Contact, only on a backend with the feature.
@@ -52,7 +59,8 @@ export default function HomeNav() {
     ...(competitions.length ? [{ key: "competitions", label: "Competitions", links: competitions }] : []),
     ...(resources.length ? [{ key: "resources", label: "Resources", links: resources }] : []),
   ];
-  const menu: (typeof LINKS[number] | DropdownMenu)[] = [...dropdowns, ...LINKS];
+  const gallery = hasFeature(detection, "gallery") ? [GALLERY_LINK] : [];
+  const menu: (typeof LINKS[number] | DropdownMenu)[] = [dropdowns[0], ...gallery, ...dropdowns.slice(1), ...LINKS];
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? "bg-brand-950/95 shadow-lg backdrop-blur" : "bg-transparent"}`}>
@@ -69,7 +77,7 @@ export default function HomeNav() {
           {menu.map((l) =>
             "href" in l ? (
               <li key={l.href}>
-                <a href={l.href} className="rounded hover:text-amber-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                <a href={l.href} aria-current={pathname === l.href ? "page" : undefined} className={`rounded transition-colors hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${pathname === l.href ? "text-amber-300" : ""}`}>
                   {l.label}
                 </a>
               </li>
@@ -91,9 +99,9 @@ export default function HomeNav() {
               <Link href="/login" className="rounded-md px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/40 hover:bg-white/10 transition-colors">
                 Log in
               </Link>
-              <a href="#join" className="rounded-md bg-amber-400 px-5 py-2.5 text-sm font-semibold text-brand-950 hover:bg-amber-300 transition-colors">
+              <Link href="/#join" className="rounded-md bg-amber-400 px-5 py-2.5 text-sm font-semibold text-brand-950 hover:bg-amber-300 transition-colors">
                 Join the community
-              </a>
+              </Link>
             </>
           )}
         </div>
@@ -137,9 +145,9 @@ export default function HomeNav() {
                 <Link href="/login" className="rounded-md px-5 py-3 text-center font-semibold text-white ring-1 ring-white/40">
                   Log in
                 </Link>
-                <a href="#join" onClick={() => setOpen(false)} className="rounded-md bg-amber-400 px-5 py-3 text-center font-semibold text-brand-950">
+                <Link href="/#join" onClick={() => setOpen(false)} className="rounded-md bg-amber-400 px-5 py-3 text-center font-semibold text-brand-950">
                   Join the community
-                </a>
+                </Link>
               </>
             )}
           </div>
