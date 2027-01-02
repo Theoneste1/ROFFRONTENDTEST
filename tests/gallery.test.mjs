@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriesIn, categoryLabel, galleryFormProblems, inCategory, moreLabel, photoCount, showMore, stepIndex } from "../lib/gallery/rules.ts";
+import { categoriesIn, categoryLabel, galleryFormProblems, inCategory, pageCount, pageOf, pageRange, pageStart, clampPage, photoCount, stepIndex } from "../lib/gallery/rules.ts";
 
 const ok = { title: "December Camp 2026 Full Cohort", year: "2026", place: "Kigali", caption: "", sortOrder: "" };
 
@@ -67,10 +67,17 @@ test("gallery: what a photo is for; the filter offers only the categories a year
   assert.equal(categoryLabel(undefined), "Other");
 });
 
-test("gallery: a few photos at a time, with Show more", () => {
-  assert.equal(showMore(12, 50), 24);
-  assert.equal(showMore(48, 50), 50);
-  assert.equal(moreLabel(12, 50), "Show 12 more (38 left)");
-  assert.equal(moreLabel(12, 20), "Show the last 8 photos");
-  assert.equal(moreLabel(12, 13), "Show the last photo");
+test("gallery: 12 photos a page, Previous / Next", () => {
+  const thirty = Array.from({ length: 30 }, (_, i) => i);
+  assert.equal(pageCount(0), 1);
+  assert.equal(pageCount(12), 1);
+  assert.equal(pageCount(30), 3);
+  assert.deepEqual(pageOf(thirty, 0), thirty.slice(0, 12));
+  assert.deepEqual(pageOf(thirty, 2), [24, 25, 26, 27, 28, 29]);
+  assert.equal(pageStart(1, 30), 12);
+  assert.equal(pageRange(1, 30), "Photos 13–24 of 30");
+  assert.equal(pageRange(2, 30), "Photos 25–30 of 30");
+  // A page past the end (a photo was removed) falls back to the last page.
+  assert.equal(clampPage(3, 24), 1);
+  assert.equal(clampPage(-1, 24), 0);
 });

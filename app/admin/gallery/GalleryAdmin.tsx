@@ -8,8 +8,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus, Move, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
+import Pager from "@/app/components/gallery/Pager";
 import { shrinkPhoto } from "@/lib/gallery/shrink";
-import { GALLERY_BATCH_MAX, GALLERY_CATEGORIES, GALLERY_PAGE, moreLabel, showMore, categoryLabel, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
+import { GALLERY_BATCH_MAX, GALLERY_CATEGORIES, clampPage, pageOf, categoryLabel, GALLERY_FOCUS_DEFAULT, GALLERY_IMAGE_TYPES, coverOverflow, dragFocus, focusPosition, galleryFormProblems, photoCount, titleFromFileName, type GalleryForm, type GalleryFormErrors } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 import { Alert, ErrorState, LoadingBlock } from "@/app/components/ui/feedback";
 import { AdminPage, Card, ConfirmDialog, RequirePermission, btnPrimary, btnSecondary } from "../components/adminUi";
@@ -47,21 +48,18 @@ function GalleryManager() {
   );
 }
 
-/** One year's photos, a few at a time (owner 2027-01-02), with "Show more". */
+/** One year's photos, a page at a time (owner 2027-01-02), with Previous / Next. */
 function YearSection({ year, photos, onDone }: { year: number; photos: GalleryPhoto[]; onDone: (text: string) => void }) {
-  const [limit, setLimit] = useState(GALLERY_PAGE);
+  const [pageWanted, setPage] = useState(0);
+  const page = clampPage(pageWanted, photos.length);
+  const top = useRef<HTMLElement>(null);
   return (
-    <section aria-labelledby={`year-${year}`}>
+    <section ref={top} className="scroll-mt-20" aria-labelledby={`year-${year}`}>
       <h2 id={`year-${year}`} className="mb-3 text-lg font-bold text-gray-900">{year} <span className="text-sm font-semibold text-gray-500">· {photoCount(photos.length)}</span></h2>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {photos.slice(0, limit).map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}:${p.category}`} p={p} onDone={onDone} />)}
+        {pageOf(photos, page).map((p) => <PhotoCard key={`${p.id}:${p.title}:${p.year}:${p.sortOrder}:${p.category}`} p={p} onDone={onDone} />)}
       </ul>
-      {photos.length > limit && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" className={btnSecondary} onClick={() => setLimit((n) => showMore(n, photos.length))}>{moreLabel(limit, photos.length)}</button>
-          <span className="text-sm text-gray-600">Showing {limit} of {photoCount(photos.length)}</span>
-        </div>
-      )}
+      <Pager page={page} total={photos.length} testId={`gallery-pager-${year}`} onPage={(p) => { setPage(p); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
     </section>
   );
 }

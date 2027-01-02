@@ -11,12 +11,17 @@ export const GALLERY_MAX_YEAR = 2100;
 /** "1 photo", "3 photos". */
 export const photoCount = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 
-/** How many photos show at first, and how many more each "Show more photos" adds (owner 2027-01-02: "you cannot put all the pics on one page"). */
+/** Photos per page (owner 2027-01-02: "you cannot put all the pics on one page"; then "go next instead of showing more"). */
 export const GALLERY_PAGE = 12;
-/** The next number of photos to show: GALLERY_PAGE more, never more than there are. */
-export const showMore = (shown: number, total: number) => Math.min(total, shown + GALLERY_PAGE);
-/** "Show more photos" label: how many come next and how many are left (e.g. "Show 12 more (30 left)"). */
-export const moreLabel = (shown: number, total: number) => { const left = Math.max(0, total - shown); const next = Math.min(GALLERY_PAGE, left); return left > next ? `Show ${next} more (${left} left)` : left === 1 ? "Show the last photo" : `Show the last ${photoCount(left)}`; };
+/** How many pages the photos fill (at least 1). */
+export const pageCount = (total: number) => Math.max(1, Math.ceil(total / GALLERY_PAGE));
+/** A page number kept within 0 … last page (e.g. after a photo is removed). */
+export const clampPage = (page: number, total: number) => Math.min(Math.max(0, page), pageCount(total) - 1);
+/** Where a page starts in the whole list, and its photos. */
+export const pageStart = (page: number, total: number) => clampPage(page, total) * GALLERY_PAGE;
+export const pageOf = <T>(photos: T[], page: number): T[] => { const s = pageStart(page, photos.length); return photos.slice(s, s + GALLERY_PAGE); };
+/** "Photos 13–24 of 30". */
+export const pageRange = (page: number, total: number) => { const s = pageStart(page, total); return `Photos ${s + 1}–${Math.min(total, s + GALLERY_PAGE)} of ${total}`; };
 
 /** The viewer's next (+1) or previous (-1) photo, wrapping around. */
 export function stepIndex(current: number, delta: number, length: number): number {
