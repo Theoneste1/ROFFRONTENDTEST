@@ -10,8 +10,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Expand, ImageOff, X } from "lucide-react";
 import HomeNav from "@/app/components/home/HomeNav";
 import HomeFooter from "@/app/components/home/HomeFooter";
-import { galleryApi, type GalleryPhoto } from "@/lib/api/gallery";
-import { focusPosition, photoCount, stepIndex } from "@/lib/gallery/rules";
+import { galleryApi, type GalleryCategory, type GalleryPhoto } from "@/lib/api/gallery";
+import { categoriesIn, categoryLabel, focusPosition, inCategory, photoCount, stepIndex } from "@/lib/gallery/rules";
 import { errorMessage } from "@/lib/api/errors";
 
 export default function GalleryPage() {
@@ -20,7 +20,12 @@ export default function GalleryPage() {
   const [chosen, setChosen] = useState<number | null>(null);
   const year = years.find((y) => y.year === chosen) ?? years[0];
   const [open, setOpen] = useState<number | null>(null);
-  const photos = year?.photos ?? [];
+  // Within a year, one category or all of them (owner 2027-01-02: "by default they should be all").
+  const [kind, setKind] = useState<GalleryCategory | "ALL">("ALL");
+  const yearPhotos = year?.photos ?? [];
+  const kinds = categoriesIn(yearPhotos);
+  const shown = kinds.includes(kind as GalleryCategory) ? kind : "ALL";
+  const photos = inCategory(yearPhotos, shown);
 
   return (
     <div className="home-page bg-slate-50 text-slate-900 antialiased">
@@ -60,14 +65,14 @@ export default function GalleryPage() {
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Browse by year</h2>
                 <p className="mt-1 text-sm text-slate-600" data-testid="gallery-summary">
-                  Showing {year.year}{year.year === years[0].year ? " (latest)" : ""} · {photoCount(photos.length)}
+                  Showing {shown === "ALL" ? "" : `${categoryLabel(shown)}, `}{year.year}{year.year === years[0].year ? " (latest)" : ""} · {photoCount(photos.length)}
                 </p>
               </div>
               <div role="tablist" aria-label="Years" className="inline-flex flex-wrap gap-1 rounded-full bg-brand-light p-1">
                 {years.map((y) => {
                   const on = y.year === year.year;
                   return (
-                    <button key={y.year} type="button" role="tab" aria-selected={on} onClick={() => { setChosen(y.year); setOpen(null); }}
+                    <button key={y.year} type="button" role="tab" aria-selected={on} onClick={() => { setChosen(y.year); setKind("ALL"); setOpen(null); }}
                       className={`rounded-full px-4 py-1.5 text-sm font-bold tabular-nums transition-colors ${on ? "bg-brand text-white shadow-sm" : "text-brand hover:bg-white"}`}
                       data-testid={`gallery-year-${y.year}`}>
                       {y.year}
@@ -76,6 +81,20 @@ export default function GalleryPage() {
                 })}
               </div>
             </div>
+            {kinds.length > 1 && (
+              <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={`Show photos from ${year.year}`} data-testid="gallery-categories">
+                {(["ALL", ...kinds] as const).map((k) => {
+                  const on = k === shown;
+                  const n = k === "ALL" ? yearPhotos.length : inCategory(yearPhotos, k).length;
+                  return (
+                    <button key={k} type="button" aria-pressed={on} onClick={() => { setKind(k); setOpen(null); }} data-testid={`gallery-category-${k}`}
+                      className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand hover:text-brand"}`}>
+                      {k === "ALL" ? "All" : categoryLabel(k)} <span className={`ml-1 tabular-nums ${on ? "text-blue-100" : "text-slate-500"}`}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="gallery-grid">
               {photos.map((p, i) => (
                 <li key={p.id}>
@@ -88,7 +107,7 @@ export default function GalleryPage() {
                     <span className="flex items-start justify-between gap-3 p-4">
                       <span className="min-w-0">
                         <span className="block font-bold text-slate-900">{p.title}</span>
-                        <span className="mt-0.5 block text-sm text-slate-600">{[String(p.year), p.place].filter(Boolean).join(" · ")}</span>
+                        <span className="mt-0.5 block text-sm text-slate-600">{[categoryLabel(p.category), String(p.year), p.place].filter(Boolean).join(" · ")}</span>
                       </span>
                       <Expand className="mt-0.5 h-5 w-5 flex-none text-slate-400 transition-colors group-hover:text-brand" aria-hidden="true" />
                     </span>
@@ -131,7 +150,7 @@ function Viewer({ photos, index, onIndex, onClose }: { photos: GalleryPhoto[]; i
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <h2 id="viewer-title" className="font-bold text-slate-900">{p.title}</h2>
-            <p className="text-sm text-slate-600">{[String(p.year), p.place].filter(Boolean).join(" · ")}{many ? ` · ${index + 1} of ${photos.length}` : ""}</p>
+            <p className="text-sm text-slate-600">{[categoryLabel(p.category), String(p.year), p.place].filter(Boolean).join(" · ")}{many ? ` · ${index + 1} of ${photos.length}` : ""}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <X className="h-5 w-5" aria-hidden="true" />

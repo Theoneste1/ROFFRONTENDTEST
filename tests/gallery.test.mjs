@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { galleryFormProblems, photoCount, stepIndex } from "../lib/gallery/rules.ts";
+import { categoriesIn, categoryLabel, galleryFormProblems, inCategory, photoCount, stepIndex } from "../lib/gallery/rules.ts";
 
 const ok = { title: "December Camp 2026 Full Cohort", year: "2026", place: "Kigali", caption: "", sortOrder: "" };
 
@@ -55,4 +55,14 @@ test("gallery: positioning a photo in its card frame (drag moves the frame's cen
   assert.equal(dragFocus(30, -50, 200), 55);
   assert.equal(dragFocus(50, 80, 0), 50);       // no room that way: unchanged
   assert.equal(dragFocus(95, -400, 100), 100);
+});
+
+test("gallery: what a photo is for; the filter offers only the categories a year has, All by default", () => {
+  const photos = [{ id: "a", category: "COMPETITIONS" }, { id: "b", category: "DECEMBER_CAMP" }, { id: "c" }, { id: "d", category: "DECEMBER_CAMP" }];
+  assert.deepEqual(categoriesIn(photos), ["DECEMBER_CAMP", "COMPETITIONS", "OTHER"]);
+  assert.equal(inCategory(photos, "ALL").length, 4);
+  assert.deepEqual(inCategory(photos, "DECEMBER_CAMP").map((p) => p.id), ["b", "d"]);
+  assert.deepEqual(inCategory(photos, "OTHER").map((p) => p.id), ["c"]);
+  assert.equal(categoryLabel("SUMMER_CAMP"), "Summer Camp");
+  assert.equal(categoryLabel(undefined), "Other");
 });

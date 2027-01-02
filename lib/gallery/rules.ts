@@ -1,3 +1,4 @@
+import type { GalleryCategory } from "@/lib/api/gallery";
 /**
  * The Gallery (owner 2027-01-02): the rules the pages share — the photo counts, moving through the viewer, and what an
  * Administrator must give for a photo (the backend checks all of it again).
@@ -16,7 +17,28 @@ export function stepIndex(current: number, delta: number, length: number): numbe
   return (((current + delta) % length) + length) % length;
 }
 
-export interface GalleryForm { title: string; year: string; place: string; caption: string; sortOrder: string }
+export interface GalleryForm { title: string; year: string; place: string; caption: string; sortOrder: string; category: GalleryCategory }
+
+/** What a photo is of, in the order the choice and the filter show them (owner 2027-01-02). */
+export const GALLERY_CATEGORIES: ReadonlyArray<{ value: GalleryCategory; label: string }> = [
+  { value: "DECEMBER_CAMP", label: "December Camp" },
+  { value: "SUMMER_CAMP", label: "Summer Camp" },
+  { value: "JANUARY_CAMP", label: "January Camp" },
+  { value: "COMPETITIONS", label: "Competitions" },
+  { value: "OTHER", label: "Other" },
+];
+export const categoryLabel = (c: GalleryCategory | undefined) => GALLERY_CATEGORIES.find((x) => x.value === (c ?? "OTHER"))?.label ?? "Other";
+
+/** The categories a year's photos have, in the usual order: the filter only offers these (plus "All"). */
+export function categoriesIn(photos: ReadonlyArray<{ category?: GalleryCategory }>): GalleryCategory[] {
+  const have = new Set(photos.map((p) => p.category ?? "OTHER"));
+  return GALLERY_CATEGORIES.map((c) => c.value).filter((v) => have.has(v));
+}
+
+/** A year's photos for the chosen category; "ALL" (the default) shows every photo. */
+export function inCategory<T extends { category?: GalleryCategory }>(photos: T[], chosen: GalleryCategory | "ALL"): T[] {
+  return chosen === "ALL" ? photos : photos.filter((p) => (p.category ?? "OTHER") === chosen);
+}
 export type GalleryFormErrors = Partial<Record<keyof GalleryForm | "file", string>>;
 
 /** What is wrong with a photo's details (and its file, when adding); empty: ready. */
