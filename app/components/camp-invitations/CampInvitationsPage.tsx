@@ -14,7 +14,7 @@
  */
 import { LIST_PAGE_SIZE } from "@/lib/list-page-size";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Archive, Bell, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Archive, Bell, ChevronDown, Download, Eye, FileText, History, Mail, Megaphone, Pencil, RefreshCw, RotateCcw, Send, UserPlus, X } from "lucide-react";
 import { errorMessage } from "@/lib/api/errors";
 import { saveFile, type DownloadedFile } from "@/lib/api/client";
 import {
@@ -888,8 +888,37 @@ function CampsTab({ options }: { options: CampOptions }) {
       {adding ? <CampForm c={null} options={options} onDone={done} /> : (
         <button type="button" className={btnPrimary} onClick={() => { setAdding(true); setMsg(null); }}><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> New camp</button>
       )}
-      {camps.data.map((c) => <CampForm key={`${c.id}:${c.updatedAt}`} c={c} options={options} onDone={done} />)}
+      {camps.data.map((c) => <CampSummary key={`${c.id}:${c.updatedAt}`} c={c} options={options} onDone={done} />)}
     </div>
+  );
+}
+
+/**
+ * One camp, folded (owner 2027-01-02: "the details should be hidden, unless I click to it or review it"): its name,
+ * subject, dates, venue and answers; "Review details" opens the form to read or change them.
+ */
+function CampSummary({ c, options, onDone }: { c: CampListItem; options: CampOptions; onDone: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="overflow-hidden">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid={`camp-summary-${c.id}`}
+        className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-6">
+        <span className="min-w-0">
+          <span className="block text-base font-bold text-gray-900">{c.campName}{c.subject ? <span className="font-semibold text-gray-600"> · {c.subject}</span> : null}</span>
+          <span className="mt-0.5 block text-sm text-gray-600">{[c.campDates, c.venue].filter(Boolean).join(" · ")}</span>
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            <Badge className={c.open ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-700"}>{c.open ? "Open for answers" : "Closed"}</Badge>
+            <Badge className="bg-brand-light text-brand">{c.published} invited · {c.attending} coming · {c.declined} not coming</Badge>
+            {c.assigned > 0 && <Badge className="bg-amber-50 text-amber-800">{c.assigned} not yet published</Badge>}
+          </span>
+        </span>
+        <span className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold ${open ? "border-brand bg-brand text-white" : "border-brand/30 bg-white text-brand"}`}>
+          {open ? "Hide details" : "Review details"}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </span>
+      </button>
+      {open && <div className="border-t border-gray-100"><CampForm c={c} options={options} onDone={(t) => { setOpen(false); onDone(t); }} /></div>}
+    </Card>
   );
 }
 
